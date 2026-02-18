@@ -21,7 +21,6 @@ export async function registerRoutes(
     }),
   );
 
-  // Auth: Login
   app.post("/api/auth/login", async (req, res) => {
     const { username, password } = req.body;
     if (!username || !password) {
@@ -36,14 +35,12 @@ export async function registerRoutes(
     return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName });
   });
 
-  // Auth: Logout
   app.post("/api/auth/logout", (req, res) => {
     req.session.destroy(() => {
       res.json({ message: "Logged out" });
     });
   });
 
-  // Auth: Get current user
   app.get("/api/auth/me", async (req, res) => {
     const userId = (req.session as any)?.userId;
     if (!userId) return res.json(null);
@@ -52,37 +49,58 @@ export async function registerRoutes(
     return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName });
   });
 
-  // Supervisor: List all hotel users
+  // Supervisor: List all non-supervisor users
   app.get("/api/users", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
     const allUsers = await storage.getUsers();
-    const hotelUsers = allUsers.filter((u) => u.role === "hotel").map((u) => ({
+    const filtered = allUsers.filter((u) => u.role !== "supervisor").map((u) => ({
       id: u.id,
       username: u.username,
+      role: u.role,
       hotelName: u.hotelName,
       createdAt: u.createdAt,
     }));
-    return res.json(hotelUsers);
+    return res.json(filtered);
   });
 
-  // Supervisor: Create hotel user
+  // Supervisor: Create manager or hotel user
   app.post("/api/users", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
-    const { username, password, hotelName } = req.body;
+    const { username, password, hotelName, role: newRole } = req.body;
     if (!username || !password || !hotelName) {
       return res.status(400).json({ message: "Username, password, and hotel name are required" });
+    }
+    const targetRole = newRole === "manager" ? "manager" : "hotel";
+    if (targetRole === "manager") {
+      const allUsers = await storage.getUsers();
+      const existingManager = allUsers.find((u) => u.role === "manager");
+      if (existingManager) {
+        return res.status(409).json({ message: "A Manager account already exists. Only one is allowed." });
+      }
     }
     const existing = await storage.getUserByUsername(username);
     if (existing) {
       return res.status(409).json({ message: "Username already exists" });
     }
-    const user = await storage.createUser({ username, password, role: "hotel", hotelName });
-    return res.status(201).json({ id: user.id, username: user.username, hotelName: user.hotelName });
+    const user = await storage.createUser({ username, password, role: targetRole, hotelName });
+    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName });
   });
 
-  // Supervisor: Delete hotel user
+  // Supervisor: Change password for any user
+  app.patch("/api/users/:id/password", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const { password } = req.body;
+    if (!password) return res.status(400).json({ message: "Password is required" });
+    await storage.updateUserPassword(id, password);
+    return res.json({ message: "Password updated" });
+  });
+
+  // Supervisor: Delete user
   app.delete("/api/users/:id", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -92,18 +110,35 @@ export async function registerRoutes(
     return res.status(204).send();
   });
 
-  // Videos: Get videos for current user
-  app.get("/api/videos", async (req, res) => {
-    const userId = (req.session as any)?.userId;
-    if (!userId) return res.status(401).json({ message: "Not authenticated" });
+  // Manager: List hotel (guest) users for video management
+  app.get("/api/hotel-users", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const allUsers = await storage.getUsers();
+    const hotelUsers = allUsers.filter((u) => u.role === "hotel").map((u) => ({
+      id: u.id,
+      username: u.username,
+      hotelName: u.hotelName,
+    }));
+    return res.json(hotelUsers);
+  });
+
+  // Manager: Get videos for a specific hotel user
+  app.get("/api/videos/user/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
     const vids = await storage.getVideosByUserId(userId);
     return res.json(vids);
   });
 
-  // Videos: Create video for current user
-  app.post("/api/videos", async (req, res) => {
-    const userId = (req.session as any)?.userId;
-    if (!userId) return res.status(401).json({ message: "Not authenticated" });
+  // Manager: Add video for a specific hotel user
+  app.post("/api/videos/user/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
     const result = insertVideoSchema.safeParse({ ...req.body, userId });
     if (!result.success) {
       return res.status(400).json({ message: "Invalid video data" });
@@ -112,18 +147,22 @@ export async function registerRoutes(
     return res.status(201).json(video);
   });
 
-  // Videos: Delete video
-  app.delete("/api/videos/:id", async (req, res) => {
-    const userId = (req.session as any)?.userId;
-    if (!userId) return res.status(401).json({ message: "Not authenticated" });
+  // Manager: Delete video
+  app.delete("/api/videos/manage/:id", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-    const video = await storage.getVideo(id);
-    if (!video || video.userId !== userId) {
-      return res.status(403).json({ message: "Not allowed" });
-    }
     await storage.deleteVideo(id);
     return res.status(204).send();
+  });
+
+  // Hotel guest: Get own videos (read-only)
+  app.get("/api/videos", async (req, res) => {
+    const userId = (req.session as any)?.userId;
+    if (!userId) return res.status(401).json({ message: "Not authenticated" });
+    const vids = await storage.getVideosByUserId(userId);
+    return res.json(vids);
   });
 
   // Seed supervisor account
