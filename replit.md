@@ -2,42 +2,56 @@
 
 ## Overview
 
-TV Tube (StreamDeck.TV) is a personal YouTube video library application designed with a TV/living room interface aesthetic. Users can browse, add, and delete YouTube videos organized by language (English, 中文, Malay, Tamil) and category (Action, Comedy, Horror, Sci-Fi, Fantasy, Romance, Documentary, Musical, Kids). The app features a dark cinematic theme with smooth animations optimized for large-screen/TV navigation with high-contrast focus states.
+StreamDeck.TV is a multi-hotel YouTube video library platform designed for hotel in-room entertainment. Hotel guests scan a QR code in their room, log in, and browse curated YouTube videos organized by language and category, then cast videos to the room's Google TV. The app features a dark cinematic theme with smooth animations optimized for large-screen/TV navigation.
+
+A supervisor account manages hotel accounts. Each hotel has its own isolated video library and login credentials.
 
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserved"
 
 ## System Architecture
 
 ### Frontend
 - **Framework**: React 18 with TypeScript, bundled by Vite
-- **Routing**: Wouter (lightweight client-side router)
 - **State Management**: TanStack React Query for server state (fetch, cache, mutations)
 - **UI Components**: shadcn/ui (new-york style) built on Radix UI primitives with Tailwind CSS
 - **Animations**: Framer Motion for TV-style scaling/focus transitions
 - **Forms**: React Hook Form with Zod validation via @hookform/resolvers
 - **Styling**: Tailwind CSS with CSS variables for theming, dark mode by default. Custom fonts: Outfit (body), Space Grotesk (headings)
 - **Path aliases**: `@/` maps to `client/src/`, `@shared/` maps to `shared/`
+- **Auth flow**: App.tsx checks auth state → shows Login page if not authenticated → routes to Supervisor dashboard or Hotel video library based on user role
 
 ### Backend
 - **Framework**: Express 5 on Node.js with TypeScript (run via tsx)
 - **API Pattern**: RESTful JSON API under `/api/` prefix
+- **Session**: express-session with memorystore for session management
 - **Endpoints**:
-  - `GET /api/videos` — list all videos
-  - `POST /api/videos` — create a video (validated with Zod schema)
-  - `DELETE /api/videos/:id` — delete a video by ID
-- **Server boots with seed data**: If fewer than 4 videos exist, seed videos are inserted across multiple languages and categories
+  - `POST /api/auth/login` — authenticate user
+  - `POST /api/auth/logout` — end session
+  - `GET /api/auth/me` — get current authenticated user
+  - `GET /api/users` — supervisor only: list hotel accounts
+  - `POST /api/users` — supervisor only: create hotel account
+  - `DELETE /api/users/:id` — supervisor only: delete hotel account and its videos
+  - `GET /api/videos` — get videos for current authenticated user
+  - `POST /api/videos` — create video for current user
+  - `DELETE /api/videos/:id` — delete own video
 
 ### Data Layer
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
 - **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
-- **Schema location**: `shared/schema.ts` — single `videos` table with fields: id, youtubeUrl, title, description, imageUrl, language, category, createdAt
-- **Migrations**: Generated via `drizzle-kit push` (config in `drizzle.config.ts`, output to `./migrations`)
+- **Schema location**: `shared/schema.ts`
+  - `users` table: id, username, password, role (supervisor/hotel), hotelName, createdAt
+  - `videos` table: id, userId, youtubeUrl, title, description, imageUrl, language, category, createdAt
+- **Default supervisor**: username "supervisor", password "Aa@1234567890" (seeded on first run)
+
+### User Roles
+- **Supervisor**: Creates and manages hotel accounts. Each hotel gets a username/password and hotel name.
+- **Hotel**: Logs in to manage their own video library. Videos are isolated per hotel user.
 
 ### Shared Code
 - `shared/schema.ts` — Database schema, Zod insert schemas, TypeScript types, and constant arrays (LANGUAGES, CATEGORIES)
-- `shared/routes.ts` — API route type definitions (not used for runtime routing, serves as documentation/type contract)
 
 ### Build & Deploy
 - **Dev**: `npm run dev` runs tsx on `server/index.ts`, Vite dev server is set up as middleware with HMR
@@ -45,15 +59,16 @@ Preferred communication style: Simple, everyday language.
 - **Production**: `npm start` serves the built assets via Express static file serving with SPA fallback
 
 ### Key Design Decisions
-- **Monorepo structure** with `client/`, `server/`, and `shared/` directories — shared code avoids duplication of types and validation logic
-- **No authentication** — this is a personal library app without user accounts
-- **TV-first UI design** — large hit areas, high contrast focus states, dark theme, smooth scaling animations on hover/focus
-- **DatabaseStorage class** implements `IStorage` interface in `server/storage.ts` — provides a clean abstraction over the database layer
+- **Monorepo structure** with `client/`, `server/`, and `shared/` directories
+- **Multi-tenant**: Each hotel user has isolated video library via userId foreign key
+- **Session-based auth**: express-session with memorystore
+- **TV-first UI design**: large hit areas, high contrast focus states, dark theme, smooth scaling animations
+- **DatabaseStorage class** implements `IStorage` interface in `server/storage.ts`
 
 ## External Dependencies
 
-- **PostgreSQL**: Required. Connection via `DATABASE_URL` environment variable. Used with `pg` (node-postgres) pool and Drizzle ORM
-- **Google Fonts**: Outfit, Space Grotesk, DM Sans, Fira Code, Geist Mono, Architects Daughter loaded via CDN
+- **PostgreSQL**: Required. Connection via `DATABASE_URL` environment variable
+- **Google Fonts**: Outfit, Space Grotesk loaded via CDN
 - **YouTube**: Videos link out to YouTube URLs; thumbnail images pulled from `img.youtube.com`
-- **Replit plugins** (dev only): `@replit/vite-plugin-runtime-error-modal`, `@replit/vite-plugin-cartographer`, `@replit/vite-plugin-dev-banner`
-- **No external auth services, no payment providers, no third-party APIs** beyond YouTube link-outs
+- **express-session + memorystore**: Server-side session management
+- **No external auth services, no payment providers**
