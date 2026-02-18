@@ -1,13 +1,9 @@
 import { useState, useMemo } from "react";
-import { useVideos, useDeleteVideo } from "@/hooks/use-videos";
-import { VideoCard } from "@/components/VideoCard";
-import { Header } from "@/components/Header";
-import { AddVideoModal } from "@/components/AddVideoModal";
+import { useVideos } from "@/hooks/use-videos";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Film, ArrowLeft } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Loader2, Film, ArrowLeft, Tv, LogOut, Play } from "lucide-react";
+import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
-import { type AuthUser } from "@/hooks/use-auth";
 
 const LANGUAGE_FLAGS: Record<string, string> = {
   English: "EN",
@@ -18,27 +14,9 @@ const LANGUAGE_FLAGS: Record<string, string> = {
 
 export default function Home({ user }: { user: AuthUser }) {
   const { data: videos, isLoading, isError } = useVideos();
-  const deleteVideo = useDeleteVideo();
-  const { toast } = useToast();
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const logout = useLogout();
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-
-  const handleDelete = async (id: number) => {
-    try {
-      await deleteVideo.mutateAsync(id);
-      toast({
-        title: "Video deleted",
-        description: "The video has been removed from your library.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to delete video.",
-        variant: "destructive",
-      });
-    }
-  };
 
   const filteredVideos = useMemo(() => {
     if (!videos) return [];
@@ -66,9 +44,38 @@ export default function Home({ user }: { user: AuthUser }) {
     }
   };
 
+  const extractVideoId = (url: string) => {
+    const match = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
+    return match ? match[1] : null;
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
-      <Header onAddClick={() => setIsModalOpen(true)} user={user} />
+      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="p-2 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20">
+            <Tv className="w-8 h-8 text-white" />
+          </div>
+          <div>
+            <h1 className="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
+              StreamDeck<span className="text-primary">.TV</span>
+            </h1>
+            <p className="text-xs md:text-sm text-gray-400 font-medium tracking-wide uppercase">
+              {user.hotelName || "Your Ultimate Video Channels During Stays"}
+            </p>
+          </div>
+        </div>
+        <motion.button
+          whileHover={{ scale: 1.05 }}
+          whileTap={{ scale: 0.95 }}
+          onClick={() => logout.mutate()}
+          className="flex items-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-full transition-colors border border-white/5"
+          data-testid="button-logout"
+        >
+          <LogOut className="w-5 h-5" />
+          <span className="hidden sm:inline">Logout</span>
+        </motion.button>
+      </header>
 
       <main className="container mx-auto px-6 py-8 md:px-12">
         {isLoading ? (
@@ -79,11 +86,7 @@ export default function Home({ user }: { user: AuthUser }) {
         ) : isError ? (
           <div className="h-[60vh] flex flex-col items-center justify-center text-destructive">
             <p className="text-lg font-bold">Failed to load videos.</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="mt-4 text-sm text-primary hover:underline"
-              data-testid="button-retry"
-            >
+            <button onClick={() => window.location.reload()} className="mt-4 text-sm text-primary hover:underline" data-testid="button-retry">
               Try Again
             </button>
           </div>
@@ -117,11 +120,7 @@ export default function Home({ user }: { user: AuthUser }) {
           </div>
         ) : !selectedCategory ? (
           <div>
-            <button
-              onClick={handleBack}
-              className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors tv-focus rounded-lg px-3 py-2"
-              data-testid="button-back-languages"
-            >
+            <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-languages">
               <ArrowLeft className="w-5 h-5" />
               <span className="text-lg">Back to Languages</span>
             </button>
@@ -149,11 +148,7 @@ export default function Home({ user }: { user: AuthUser }) {
           </div>
         ) : (
           <div>
-            <button
-              onClick={handleBack}
-              className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors tv-focus rounded-lg px-3 py-2"
-              data-testid="button-back-categories"
-            >
+            <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-categories">
               <ArrowLeft className="w-5 h-5" />
               <span className="text-lg">Back to Categories</span>
             </button>
@@ -167,17 +162,10 @@ export default function Home({ user }: { user: AuthUser }) {
                 <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
                   <Film className="w-10 h-10 opacity-50" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-2">No videos here yet</h3>
-                <p className="max-w-md text-center mb-8">
-                  Add a video in {selectedLanguage} under {selectedCategory} to see it here.
+                <h3 className="text-2xl font-bold text-white mb-2">No videos available</h3>
+                <p className="max-w-md text-center">
+                  No {selectedLanguage} videos in {selectedCategory} category yet.
                 </p>
-                <button
-                  onClick={() => setIsModalOpen(true)}
-                  className="px-8 py-3 rounded-full bg-primary text-white font-semibold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all tv-focus"
-                  data-testid="button-add-first-video"
-                >
-                  Add Video
-                </button>
               </div>
             ) : (
               <motion.div
@@ -187,24 +175,45 @@ export default function Home({ user }: { user: AuthUser }) {
                 className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 md:gap-8"
               >
                 <AnimatePresence>
-                  {filteredVideos.map((video) => (
-                    <VideoCard
-                      key={video.id}
-                      {...video}
-                      onDelete={handleDelete}
-                    />
-                  ))}
+                  {filteredVideos.map((video) => {
+                    const videoId = extractVideoId(video.youtubeUrl);
+                    const bgImage = video.imageUrl || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=1000&auto=format&fit=crop");
+                    return (
+                      <motion.div
+                        key={video.id}
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        whileHover={{ scale: 1.05, zIndex: 20 }}
+                        className="group relative aspect-video rounded-xl overflow-hidden cursor-pointer bg-card border border-white/10 shadow-lg shadow-black/50 tv-focus outline-none"
+                        onClick={() => window.open(video.youtubeUrl, '_blank')}
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`Play ${video.title}`}
+                        data-testid={`card-video-${video.id}`}
+                      >
+                        <div className="absolute inset-0">
+                          <img src={bgImage} alt={video.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+                        </div>
+                        <div className="absolute inset-0 p-6 flex flex-col justify-end">
+                          <h3 className="text-xl md:text-2xl font-bold text-white mb-2 line-clamp-1 drop-shadow-lg">{video.title}</h3>
+                          <p className="text-sm text-gray-300 line-clamp-2 mb-4 max-w-[90%] drop-shadow-md">{video.description || "No description available"}</p>
+                          <div className="flex items-center gap-3">
+                            <span className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg font-medium text-sm transition-colors shadow-lg shadow-primary/20">
+                              <Play className="w-4 h-4 fill-current" />
+                              Watch Now
+                            </span>
+                          </div>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
                 </AnimatePresence>
               </motion.div>
             )}
           </div>
         )}
       </main>
-
-      <AddVideoModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-      />
 
       <div className="fixed bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none z-10" />
 

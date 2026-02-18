@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import Login from "@/pages/Login";
 import Home from "@/pages/Home";
 import Supervisor from "@/pages/Supervisor";
+import Manager from "@/pages/Manager";
 
 function AppContent() {
   const { data: user, isLoading } = useAuth();
@@ -25,6 +26,10 @@ function AppContent() {
 
   if (user.role === "supervisor") {
     return <Supervisor user={user} />;
+  }
+
+  if (user.role === "manager") {
+    return <Manager user={user} />;
   }
 
   return <Home user={user} />;

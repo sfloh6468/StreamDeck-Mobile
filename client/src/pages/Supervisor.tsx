@@ -4,25 +4,29 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key } from "lucide-react";
 
-type HotelUser = {
+type ManagedUser = {
   id: number;
   username: string;
+  role: string;
   hotelName: string;
   createdAt: string;
 };
 
 export default function Supervisor({ user }: { user: AuthUser }) {
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [createRole, setCreateRole] = useState<"manager" | "hotel">("hotel");
   const [newUsername, setNewUsername] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [newHotelName, setNewHotelName] = useState("");
+  const [changePasswordId, setChangePasswordId] = useState<number | null>(null);
+  const [newPasswordValue, setNewPasswordValue] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const logout = useLogout();
 
-  const { data: hotelUsers, isLoading } = useQuery<HotelUser[]>({
+  const { data: managedUsers, isLoading } = useQuery<ManagedUser[]>({
     queryKey: ["/api/users"],
     queryFn: async () => {
       const res = await fetch("/api/users", { credentials: "include" });
@@ -31,8 +35,10 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     },
   });
 
+  const managerExists = managedUsers?.some((u) => u.role === "manager") || false;
+
   const createUser = useMutation({
-    mutationFn: async (data: { username: string; password: string; hotelName: string }) => {
+    mutationFn: async (data: { username: string; password: string; hotelName: string; role: string }) => {
       const res = await apiRequest("POST", "/api/users", data);
       return await res.json();
     },
@@ -42,7 +48,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       setNewUsername("");
       setNewPassword("");
       setNewHotelName("");
-      toast({ title: "Success", description: "Hotel account created." });
+      toast({ title: "Success", description: "Account created." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -55,15 +61,46 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
-      toast({ title: "Deleted", description: "Hotel account and all its videos have been removed." });
+      toast({ title: "Deleted", description: "Account and all its data have been removed." });
+    },
+  });
+
+  const changePassword = useMutation({
+    mutationFn: async ({ id, password }: { id: number; password: string }) => {
+      await apiRequest("PATCH", `/api/users/${id}/password`, { password });
+    },
+    onSuccess: () => {
+      setChangePasswordId(null);
+      setNewPasswordValue("");
+      toast({ title: "Success", description: "Password updated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUsername || !newPassword || !newHotelName) return;
-    createUser.mutate({ username: newUsername, password: newPassword, hotelName: newHotelName });
+    createUser.mutate({ username: newUsername, password: newPassword, hotelName: newHotelName, role: createRole });
   };
+
+  const handleChangePassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!changePasswordId || !newPasswordValue) return;
+    changePassword.mutate({ id: changePasswordId, password: newPasswordValue });
+  };
+
+  const openCreateForm = (role: "manager" | "hotel") => {
+    setCreateRole(role);
+    setNewUsername("");
+    setNewPassword("");
+    setNewHotelName("");
+    setShowCreateForm(true);
+  };
+
+  const managers = managedUsers?.filter((u) => u.role === "manager") || [];
+  const hotelUsers = managedUsers?.filter((u) => u.role === "hotel") || [];
 
   const inputClass = "w-full px-4 py-3 rounded-xl bg-secondary/50 border border-white/10 text-white placeholder:text-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all";
 
@@ -82,15 +119,27 @@ export default function Supervisor({ user }: { user: AuthUser }) {
           </div>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
+          {!managerExists && (
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => openCreateForm("manager")}
+              className="flex items-center gap-2 px-5 py-3 bg-amber-600/20 hover:bg-amber-600/30 text-amber-400 rounded-full font-semibold backdrop-blur-sm border border-amber-500/20 transition-colors"
+              data-testid="button-create-manager"
+            >
+              <Shield className="w-5 h-5" />
+              <span className="hidden sm:inline">Create Manager</span>
+            </motion.button>
+          )}
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={() => setShowCreateForm(true)}
-            className="flex items-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 text-white rounded-full font-semibold backdrop-blur-sm border border-white/5 transition-colors"
+            onClick={() => openCreateForm("hotel")}
+            className="flex items-center gap-2 px-5 py-3 bg-white/10 hover:bg-white/20 text-white rounded-full font-semibold backdrop-blur-sm border border-white/5 transition-colors"
             data-testid="button-create-hotel"
           >
             <Plus className="w-5 h-5" />
-            <span className="hidden sm:inline">Create Hotel Account</span>
+            <span className="hidden sm:inline">Create User Account</span>
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.05 }}
@@ -106,154 +155,127 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       </header>
 
       <main className="container mx-auto px-6 py-8 md:px-12">
-        <div className="flex items-center gap-3 mb-8">
-          <Users className="w-7 h-7 text-primary" />
-          <h2 className="text-2xl md:text-3xl font-bold text-white" data-testid="text-hotel-accounts">
-            Hotel Accounts
-          </h2>
-        </div>
-
         {isLoading ? (
           <div className="h-[40vh] flex flex-col items-center justify-center text-gray-400">
             <Loader2 className="w-12 h-12 animate-spin mb-4 text-primary" />
             <p className="text-lg">Loading accounts...</p>
           </div>
-        ) : !hotelUsers || hotelUsers.length === 0 ? (
-          <div className="h-[40vh] flex flex-col items-center justify-center text-gray-500">
-            <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
-              <Hotel className="w-10 h-10 opacity-50" />
-            </div>
-            <h3 className="text-2xl font-bold text-white mb-2">No hotel accounts yet</h3>
-            <p className="max-w-md text-center mb-8">
-              Create a hotel account to get started. Each hotel will have their own video library.
-            </p>
-          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {hotelUsers.map((hotelUser) => (
-              <motion.div
-                key={hotelUser.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-card border border-white/10 rounded-2xl p-6 relative group"
-                data-testid={`card-hotel-${hotelUser.id}`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="p-2 bg-primary/20 rounded-lg shrink-0">
-                      <Hotel className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-lg font-semibold text-white truncate" data-testid={`text-hotel-name-${hotelUser.id}`}>
-                        {hotelUser.hotelName}
-                      </h3>
-                      <p className="text-sm text-gray-400 truncate">@{hotelUser.username}</p>
-                    </div>
-                  </div>
-                  <motion.button
-                    whileHover={{ scale: 1.1 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => deleteUser.mutate(hotelUser.id)}
-                    className="p-2 rounded-lg text-gray-500 hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
-                    data-testid={`button-delete-hotel-${hotelUser.id}`}
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </motion.button>
+          <>
+            {managers.length > 0 && (
+              <section className="mb-10">
+                <div className="flex items-center gap-3 mb-6">
+                  <Shield className="w-6 h-6 text-amber-400" />
+                  <h2 className="text-xl md:text-2xl font-bold text-white" data-testid="text-manager-section">Manager Account</h2>
                 </div>
-                <p className="text-xs text-gray-500 mt-4">
-                  Created: {new Date(hotelUser.createdAt).toLocaleDateString()}
-                </p>
-              </motion.div>
-            ))}
-          </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {managers.map((u) => (
+                    <UserCard
+                      key={u.id}
+                      user={u}
+                      icon={<Shield className="w-5 h-5 text-amber-400" />}
+                      iconBg="bg-amber-500/20"
+                      onDelete={() => deleteUser.mutate(u.id)}
+                      onChangePassword={() => { setChangePasswordId(u.id); setNewPasswordValue(""); }}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <section>
+              <div className="flex items-center gap-3 mb-6">
+                <Users className="w-6 h-6 text-primary" />
+                <h2 className="text-xl md:text-2xl font-bold text-white" data-testid="text-hotel-accounts">
+                  Hotel Guest Accounts ({hotelUsers.length})
+                </h2>
+              </div>
+              {hotelUsers.length === 0 ? (
+                <div className="h-[30vh] flex flex-col items-center justify-center text-gray-500">
+                  <div className="w-20 h-20 rounded-full bg-secondary flex items-center justify-center mb-4">
+                    <Hotel className="w-8 h-8 opacity-50" />
+                  </div>
+                  <h3 className="text-xl font-bold text-white mb-2">No user accounts yet</h3>
+                  <p className="max-w-md text-center">Create a user account for each hotel/guest room.</p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {hotelUsers.map((u) => (
+                    <UserCard
+                      key={u.id}
+                      user={u}
+                      icon={<Hotel className="w-5 h-5 text-primary" />}
+                      iconBg="bg-primary/20"
+                      onDelete={() => deleteUser.mutate(u.id)}
+                      onChangePassword={() => { setChangePasswordId(u.id); setNewPasswordValue(""); }}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
         )}
       </main>
 
       <AnimatePresence>
         {showCreateForm && (
           <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50"
-              onClick={() => setShowCreateForm(false)}
-            />
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4"
-            >
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setShowCreateForm(false)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
               <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
                 <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
-                  <h2 className="text-xl font-bold text-white">Create Hotel Account</h2>
-                  <button
-                    onClick={() => setShowCreateForm(false)}
-                    className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors"
-                    data-testid="button-close-create"
-                  >
+                  <h2 className="text-xl font-bold text-white">
+                    {createRole === "manager" ? "Create Manager Account" : "Create User Account"}
+                  </h2>
+                  <button onClick={() => setShowCreateForm(false)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-create">
                     <X className="w-6 h-6" />
                   </button>
                 </div>
                 <form onSubmit={handleCreate} className="p-6 space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-400">Hotel Name</label>
-                    <input
-                      type="text"
-                      value={newHotelName}
-                      onChange={(e) => setNewHotelName(e.target.value)}
-                      className={inputClass}
-                      placeholder="e.g. Grand Palace Hotel"
-                      required
-                      autoFocus
-                      data-testid="input-hotel-name"
-                    />
+                    <label className="text-sm font-medium text-gray-400">{createRole === "manager" ? "Name" : "Hotel / Room Name"}</label>
+                    <input type="text" value={newHotelName} onChange={(e) => setNewHotelName(e.target.value)} className={inputClass} placeholder={createRole === "manager" ? "e.g. John Manager" : "e.g. Grand Palace Hotel"} required autoFocus data-testid="input-hotel-name" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400">Login Username</label>
-                    <input
-                      type="text"
-                      value={newUsername}
-                      onChange={(e) => setNewUsername(e.target.value)}
-                      className={inputClass}
-                      placeholder="e.g. grandpalace"
-                      required
-                      data-testid="input-new-username"
-                    />
+                    <input type="text" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className={inputClass} placeholder="e.g. manager1" required data-testid="input-new-username" />
                   </div>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400">Login Password</label>
-                    <input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className={inputClass}
-                      placeholder="Set a password"
-                      required
-                      data-testid="input-new-password"
-                    />
+                    <input type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={inputClass} placeholder="Set a password" required data-testid="input-new-password" />
                   </div>
                   <div className="flex justify-end gap-3 pt-4">
-                    <button
-                      type="button"
-                      onClick={() => setShowCreateForm(false)}
-                      className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
-                      data-testid="button-cancel-create"
-                    >
-                      Cancel
+                    <button type="button" onClick={() => setShowCreateForm(false)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors" data-testid="button-cancel-create">Cancel</button>
+                    <button type="submit" disabled={createUser.isPending} className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2" data-testid="button-submit-create">
+                      {createUser.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Creating...</> : "Create Account"}
                     </button>
-                    <button
-                      type="submit"
-                      disabled={createUser.isPending}
-                      className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
-                      data-testid="button-submit-create"
-                    >
-                      {createUser.isPending ? (
-                        <><Loader2 className="w-5 h-5 animate-spin" /> Creating...</>
-                      ) : (
-                        "Create Account"
-                      )}
+                  </div>
+                </form>
+              </div>
+            </motion.div>
+          </>
+        )}
+
+        {changePasswordId !== null && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setChangePasswordId(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-sm bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white">Change Password</h2>
+                  <button onClick={() => setChangePasswordId(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-password">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <form onSubmit={handleChangePassword} className="p-6 space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-400">New Password</label>
+                    <input type="password" value={newPasswordValue} onChange={(e) => setNewPasswordValue(e.target.value)} className={inputClass} placeholder="Enter new password..." required autoFocus data-testid="input-change-password" />
+                  </div>
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button type="button" onClick={() => setChangePasswordId(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
+                    <button type="submit" disabled={changePassword.isPending} className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2" data-testid="button-submit-password">
+                      {changePassword.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Update Password"}
                     </button>
                   </div>
                 </form>
@@ -269,5 +291,47 @@ export default function Supervisor({ user }: { user: AuthUser }) {
         </p>
       </footer>
     </div>
+  );
+}
+
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword }: {
+  user: ManagedUser;
+  icon: React.ReactNode;
+  iconBg: string;
+  onDelete: () => void;
+  onChangePassword: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="bg-card border border-white/10 rounded-2xl p-6"
+      data-testid={`card-user-${user.id}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className={`p-2 ${iconBg} rounded-lg shrink-0`}>{icon}</div>
+          <div className="min-w-0">
+            <h3 className="text-lg font-semibold text-white truncate" data-testid={`text-user-name-${user.id}`}>{user.hotelName}</h3>
+            <p className="text-sm text-gray-400 truncate">@{user.username}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onChangePassword}
+            className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+            data-testid={`button-change-password-${user.id}`}
+          >
+            <Key className="w-4 h-4" />
+          </motion.button>
+          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onDelete}
+            className="p-2 rounded-lg text-gray-500 hover:text-destructive hover:bg-destructive/10 transition-colors"
+            data-testid={`button-delete-user-${user.id}`}
+          >
+            <Trash2 className="w-4 h-4" />
+          </motion.button>
+        </div>
+      </div>
+      <p className="text-xs text-gray-500 mt-3">Created: {new Date(user.createdAt).toLocaleDateString()}</p>
+    </motion.div>
   );
 }
