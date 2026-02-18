@@ -12,11 +12,65 @@ const LANGUAGE_FLAGS: Record<string, string> = {
   Tamil: "TA",
 };
 
+const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
+  "中文": {
+    News: "新闻",
+    Action: "动作",
+    Comedy: "喜剧",
+    Horror: "恐怖",
+    "Sci-Fi": "科幻",
+    Fantasy: "奇幻",
+    Romance: "爱情",
+    Documentary: "纪录片",
+    Musical: "音乐",
+    Kids: "儿童",
+  },
+};
+
+const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
+  "中文": {
+    "Back to Languages": "返回语言选择",
+    "Videos": "视频",
+    "Choose a category": "选择分类",
+    "video": "个视频",
+    "videos": "个视频",
+    "Back to Categories": "返回分类",
+    "No videos available": "暂无视频",
+    "Loading your library...": "正在加载视频库...",
+    "Failed to load videos.": "加载视频失败。",
+    "Try Again": "重试",
+    "Select Language": "选择语言",
+    "Choose a language to browse videos": "选择语言浏览视频",
+    "Logout": "退出",
+  },
+};
+
 export default function Home({ user }: { user: AuthUser }) {
   const { data: videos, isLoading, isError } = useVideos();
   const logout = useLogout();
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const t = (key: string) => {
+    if (selectedLanguage && UI_TRANSLATIONS[selectedLanguage]) {
+      return UI_TRANSLATIONS[selectedLanguage][key] || key;
+    }
+    return key;
+  };
+
+  const tCat = (category: string) => {
+    if (selectedLanguage && CATEGORY_TRANSLATIONS[selectedLanguage]) {
+      return CATEGORY_TRANSLATIONS[selectedLanguage][category] || category;
+    }
+    return category;
+  };
+
+  const tCount = (count: number) => {
+    if (selectedLanguage && UI_TRANSLATIONS[selectedLanguage]) {
+      return `${count} ${UI_TRANSLATIONS[selectedLanguage]["videos"]}`;
+    }
+    return `${count} video${count !== 1 ? "s" : ""}`;
+  };
 
   const filteredVideos = useMemo(() => {
     if (!videos) return [];
@@ -81,13 +135,13 @@ export default function Home({ user }: { user: AuthUser }) {
         {isLoading ? (
           <div className="h-[60vh] flex flex-col items-center justify-center text-gray-400">
             <Loader2 className="w-12 h-12 animate-spin mb-4 text-primary" />
-            <p className="text-lg font-medium">Loading your library...</p>
+            <p className="text-lg font-medium">{t("Loading your library...")}</p>
           </div>
         ) : isError ? (
           <div className="h-[60vh] flex flex-col items-center justify-center text-destructive">
-            <p className="text-lg font-bold">Failed to load videos.</p>
+            <p className="text-lg font-bold">{t("Failed to load videos.")}</p>
             <button onClick={() => window.location.reload()} className="mt-4 text-sm text-primary hover:underline" data-testid="button-retry">
-              Try Again
+              {t("Try Again")}
             </button>
           </div>
         ) : !selectedLanguage ? (
@@ -122,12 +176,12 @@ export default function Home({ user }: { user: AuthUser }) {
           <div>
             <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-languages">
               <ArrowLeft className="w-5 h-5" />
-              <span className="text-lg">Back to Languages</span>
+              <span className="text-lg">{t("Back to Languages")}</span>
             </button>
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-2" data-testid="text-select-category">
-              {selectedLanguage} Videos
+              {selectedLanguage} {t("Videos")}
             </h2>
-            <p className="text-gray-400 mb-10 text-lg">Choose a category</p>
+            <p className="text-gray-400 mb-10 text-lg">{t("Choose a category")}</p>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {categoriesWithCount.map(({ name, count }) => (
                 <motion.button
@@ -140,8 +194,8 @@ export default function Home({ user }: { user: AuthUser }) {
                   data-testid={`button-category-${name}`}
                 >
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
-                  <span className="text-lg md:text-xl font-semibold text-white">{name}</span>
-                  <span className="text-sm text-gray-400">{count} video{count !== 1 ? "s" : ""}</span>
+                  <span className="text-lg md:text-xl font-semibold text-white">{tCat(name)}</span>
+                  <span className="text-sm text-gray-400">{tCount(count)}</span>
                 </motion.button>
               ))}
             </div>
@@ -150,21 +204,23 @@ export default function Home({ user }: { user: AuthUser }) {
           <div>
             <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-categories">
               <ArrowLeft className="w-5 h-5" />
-              <span className="text-lg">Back to Categories</span>
+              <span className="text-lg">{t("Back to Categories")}</span>
             </button>
             <h2 className="text-3xl md:text-4xl font-bold text-white mb-2" data-testid="text-video-list-title">
-              {selectedLanguage} &middot; {selectedCategory}
+              {selectedLanguage} &middot; {tCat(selectedCategory)}
             </h2>
-            <p className="text-gray-400 mb-10 text-lg">{filteredVideos.length} video{filteredVideos.length !== 1 ? "s" : ""}</p>
+            <p className="text-gray-400 mb-10 text-lg">{tCount(filteredVideos.length)}</p>
 
             {filteredVideos.length === 0 ? (
               <div className="h-[40vh] flex flex-col items-center justify-center text-gray-500">
                 <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
                   <Film className="w-10 h-10 opacity-50" />
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-2">No videos available</h3>
+                <h3 className="text-2xl font-bold text-white mb-2">{t("No videos available")}</h3>
                 <p className="max-w-md text-center">
-                  No {selectedLanguage} videos in {selectedCategory} category yet.
+                  {selectedLanguage === "中文"
+                    ? `暂无${tCat(selectedCategory)}类别的中文视频。`
+                    : `No ${selectedLanguage} videos in ${selectedCategory} category yet.`}
                 </p>
               </div>
             ) : (
@@ -196,7 +252,7 @@ export default function Home({ user }: { user: AuthUser }) {
                           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/60 opacity-80 group-hover:opacity-90 transition-opacity" />
                         </div>
                         <div className="absolute top-4 left-4">
-                          <h3 className="text-lg md:text-xl font-bold text-primary drop-shadow-lg line-clamp-1" data-testid={`text-category-${video.id}`}>{video.category}</h3>
+                          <h3 className="text-lg md:text-xl font-bold text-primary drop-shadow-lg line-clamp-1" data-testid={`text-category-${video.id}`}>{tCat(video.category)}</h3>
                           <p className="text-sm text-gray-200 mt-1 line-clamp-2 max-w-[80%] drop-shadow-md" data-testid={`text-title-${video.id}`}>{video.title}</p>
                         </div>
                         <div className="absolute bottom-4 right-4">
