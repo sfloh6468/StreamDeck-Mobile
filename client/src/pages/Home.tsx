@@ -206,6 +206,12 @@ export default function Home() {
       />
 
       <div className="fixed bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none z-10" />
+
+      <footer className="fixed bottom-2 left-6 z-20">
+        <p className="text-xs text-gray-500" data-testid="text-copyright">
+          Copy Right by Breitkom Network Sdn Bhd (825891-P)
+        </p>
+      </footer>
     </div>
   );
 }
