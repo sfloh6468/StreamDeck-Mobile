@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 type Video = {
   id: number;
+  userId: number;
   youtubeUrl: string;
   title: string;
   description: string | null;
@@ -24,7 +25,7 @@ export function useVideos() {
   return useQuery({
     queryKey: ["/api/videos"],
     queryFn: async () => {
-      const res = await fetch("/api/videos");
+      const res = await fetch("/api/videos", { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch videos");
       return await res.json() as Video[];
     },
@@ -39,6 +40,7 @@ export function useCreateVideo() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data),
+        credentials: "include",
       });
       if (!res.ok) {
         const error = await res.json();
@@ -56,7 +58,7 @@ export function useDeleteVideo() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id: number) => {
-      const res = await fetch(`/api/videos/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/videos/${id}`, { method: "DELETE", credentials: "include" });
       if (!res.ok) throw new Error("Failed to delete video");
     },
     onSuccess: () => {

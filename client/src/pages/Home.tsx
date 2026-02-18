@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Film, ArrowLeft } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
+import { type AuthUser } from "@/hooks/use-auth";
 
 const LANGUAGE_FLAGS: Record<string, string> = {
   English: "EN",
@@ -15,7 +16,7 @@ const LANGUAGE_FLAGS: Record<string, string> = {
   Tamil: "TA",
 };
 
-export default function Home() {
+export default function Home({ user }: { user: AuthUser }) {
   const { data: videos, isLoading, isError } = useVideos();
   const deleteVideo = useDeleteVideo();
   const { toast } = useToast();
@@ -67,7 +68,7 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
-      <Header onAddClick={() => setIsModalOpen(true)} />
+      <Header onAddClick={() => setIsModalOpen(true)} user={user} />
 
       <main className="container mx-auto px-6 py-8 md:px-12">
         {isLoading ? (
@@ -209,7 +210,7 @@ export default function Home() {
 
       <footer className="fixed bottom-2 left-6 z-20">
         <p className="text-xs text-gray-500" data-testid="text-copyright">
-          Copy Right by Breitkom Network Sdn Bhd (825891-P)
+          Copyright &copy; 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserved
         </p>
       </footer>
     </div>
