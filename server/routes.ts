@@ -30,40 +30,5 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
-  // Seed data with variety across languages and categories
-  const existingVideos = await storage.getVideos();
-  if (existingVideos.length <= 3) {
-    const seedVideos = [
-      {
-        youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-        title: "Top 10 Action Movie Scenes",
-        description: "The most iconic action sequences in cinema history.",
-        imageUrl: "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-        language: "English",
-        category: "Action",
-      },
-      {
-        youtubeUrl: "https://www.youtube.com/watch?v=YoHD9XEInc0",
-        title: "Best Comedy Moments",
-        description: "Hilarious comedy clips that will make you laugh.",
-        imageUrl: "https://img.youtube.com/vi/YoHD9XEInc0/maxresdefault.jpg",
-        language: "English",
-        category: "Comedy",
-      },
-      {
-        youtubeUrl: "https://www.youtube.com/watch?v=5qap5aO4i9A",
-        title: "Frozen - Let It Go",
-        description: "Disney's beloved animated musical moment.",
-        imageUrl: "https://img.youtube.com/vi/5qap5aO4i9A/maxresdefault.jpg",
-        language: "English",
-        category: "Kids",
-      },
-    ];
-
-    for (const v of seedVideos) {
-      await storage.createVideo(v);
-    }
-  }
-
   return httpServer;
 }
