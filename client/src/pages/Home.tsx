@@ -25,6 +25,18 @@ const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
     Musical: "音乐",
     Kids: "儿童",
   },
+  Malay: {
+    News: "Berita",
+    Action: "Aksi",
+    Comedy: "Komedi",
+    Horror: "Seram",
+    "Sci-Fi": "Sains Fiksyen",
+    Fantasy: "Fantasi",
+    Romance: "Romantik",
+    Documentary: "Dokumentari",
+    Musical: "Muzikal",
+    Kids: "Kanak-kanak",
+  },
 };
 
 const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
@@ -42,6 +54,21 @@ const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "Select Language": "选择语言",
     "Choose a language to browse videos": "选择语言浏览视频",
     "Logout": "退出",
+  },
+  Malay: {
+    "Back to Languages": "Kembali ke Bahasa",
+    "Videos": "Video",
+    "Choose a category": "Pilih kategori",
+    "video": "video",
+    "videos": "video",
+    "Back to Categories": "Kembali ke Kategori",
+    "No videos available": "Tiada video tersedia",
+    "Loading your library...": "Memuatkan pustaka anda...",
+    "Failed to load videos.": "Gagal memuatkan video.",
+    "Try Again": "Cuba Lagi",
+    "Select Language": "Pilih Bahasa",
+    "Choose a language to browse videos": "Pilih bahasa untuk melayari video",
+    "Logout": "Log Keluar",
   },
 };
 
@@ -220,6 +247,8 @@ export default function Home({ user }: { user: AuthUser }) {
                 <p className="max-w-md text-center">
                   {selectedLanguage === "中文"
                     ? `暂无${tCat(selectedCategory)}类别的中文视频。`
+                    : selectedLanguage === "Malay"
+                    ? `Tiada video Melayu dalam kategori ${tCat(selectedCategory)} lagi.`
                     : `No ${selectedLanguage} videos in ${selectedCategory} category yet.`}
                 </p>
               </div>
