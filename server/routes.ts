@@ -1,4 +1,3 @@
-
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
@@ -39,18 +38,16 @@ export async function registerRoutes(
       title: "COSTA RICA IN 4K 60fps HDR (ULTRA HD)",
       description: "Experience the beauty of Costa Rica in 4K resolution.",
       imageUrl: "https://img.youtube.com/vi/LXb3EKWsInQ/maxresdefault.jpg",
+      language: "English",
+      category: "Documentary",
     });
     await storage.createVideo({
       youtubeUrl: "https://www.youtube.com/watch?v=linlz7-Pnvw",
       title: "Japan in 8K 60fps",
       description: "Exploring the vibrant culture and scenery of Japan.",
       imageUrl: "https://img.youtube.com/vi/linlz7-Pnvw/maxresdefault.jpg",
-    });
-     await storage.createVideo({
-      youtubeUrl: "https://www.youtube.com/watch?v=P7p84QZ_a-Y",
-      title: "Norway 4K - Scenic Relaxation Film",
-      description: "Relaxing music with beautiful nature scenery of Norway.",
-      imageUrl: "https://img.youtube.com/vi/P7p84QZ_a-Y/maxresdefault.jpg",
+      language: "English",
+      category: "Documentary",
     });
   }
 
