@@ -129,6 +129,10 @@ export async function registerRoutes(
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser || targetUser.role !== "hotel") {
+      return res.status(400).json({ message: "Target user must be a hotel guest account" });
+    }
     const vids = await storage.getVideosByUserId(userId);
     return res.json(vids);
   });
@@ -139,6 +143,10 @@ export async function registerRoutes(
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser || targetUser.role !== "hotel") {
+      return res.status(400).json({ message: "Target user must be a hotel guest account" });
+    }
     const result = insertVideoSchema.safeParse({ ...req.body, userId });
     if (!result.success) {
       return res.status(400).json({ message: "Invalid video data" });
@@ -147,12 +155,18 @@ export async function registerRoutes(
     return res.status(201).json(video);
   });
 
-  // Manager: Delete video
+  // Manager: Delete video (verify it belongs to a hotel user)
   app.delete("/api/videos/manage/:id", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const video = await storage.getVideo(id);
+    if (!video) return res.status(404).json({ message: "Video not found" });
+    const videoOwner = await storage.getUser(video.userId);
+    if (!videoOwner || videoOwner.role !== "hotel") {
+      return res.status(403).json({ message: "Cannot delete this video" });
+    }
     await storage.deleteVideo(id);
     return res.status(204).send();
   });
