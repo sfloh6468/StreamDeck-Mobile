@@ -193,17 +193,16 @@ export default function Home({ user }: { user: AuthUser }) {
                       >
                         <div className="absolute inset-0">
                           <img src={bgImage} alt={video.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/60 opacity-80 group-hover:opacity-90 transition-opacity" />
                         </div>
-                        <div className="absolute inset-0 p-6 flex flex-col justify-end">
-                          <h3 className="text-xl md:text-2xl font-bold text-white mb-2 line-clamp-1 drop-shadow-lg">{video.title}</h3>
-                          <p className="text-sm text-gray-300 line-clamp-2 mb-4 max-w-[90%] drop-shadow-md">{video.description || "No description available"}</p>
-                          <div className="flex items-center gap-3">
-                            <span className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg font-medium text-sm transition-colors shadow-lg shadow-primary/20">
-                              <Play className="w-4 h-4 fill-current" />
-                              Watch Now
-                            </span>
-                          </div>
+                        <div className="absolute top-4 left-4">
+                          <h3 className="text-lg md:text-xl font-bold text-primary drop-shadow-lg line-clamp-1" data-testid={`text-category-${video.id}`}>{video.category}</h3>
+                          <p className="text-sm text-gray-200 mt-1 line-clamp-2 max-w-[80%] drop-shadow-md" data-testid={`text-title-${video.id}`}>{video.title}</p>
+                        </div>
+                        <div className="absolute bottom-4 right-4">
+                          <span className="flex items-center justify-center w-12 h-12 bg-primary/90 hover:bg-primary text-white rounded-full transition-colors shadow-lg shadow-primary/30 group-hover:scale-110" data-testid={`button-play-${video.id}`}>
+                            <Play className="w-5 h-5 fill-current ml-0.5" />
+                          </span>
                         </div>
                       </motion.div>
                     );

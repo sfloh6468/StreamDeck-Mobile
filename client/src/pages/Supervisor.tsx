@@ -4,13 +4,14 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power } from "lucide-react";
 
 type ManagedUser = {
   id: number;
   username: string;
   role: string;
   hotelName: string;
+  isActive: boolean;
   createdAt: string;
 };
 
@@ -76,6 +77,17 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const toggleActive = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}/toggle-active`);
+      return await res.json();
+    },
+    onSuccess: (data: { id: number; isActive: boolean }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: data.isActive ? "Activated" : "Deactivated", description: `Account has been ${data.isActive ? "activated" : "deactivated"}.` });
     },
   });
 
@@ -177,6 +189,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                       iconBg="bg-amber-500/20"
                       onDelete={() => deleteUser.mutate(u.id)}
                       onChangePassword={() => { setChangePasswordId(u.id); setNewPasswordValue(""); }}
+                      showToggle={false}
                     />
                   ))}
                 </div>
@@ -208,6 +221,8 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                       iconBg="bg-primary/20"
                       onDelete={() => deleteUser.mutate(u.id)}
                       onChangePassword={() => { setChangePasswordId(u.id); setNewPasswordValue(""); }}
+                      onToggleActive={() => toggleActive.mutate(u.id)}
+                      showToggle={true}
                     />
                   ))}
                 </div>
@@ -294,29 +309,45 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   );
 }
 
-function UserCard({ user, icon, iconBg, onDelete, onChangePassword }: {
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActive, showToggle }: {
   user: ManagedUser;
   icon: React.ReactNode;
   iconBg: string;
   onDelete: () => void;
   onChangePassword: () => void;
+  onToggleActive?: () => void;
+  showToggle: boolean;
 }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-card border border-white/10 rounded-2xl p-6"
+      className={`bg-card border rounded-2xl p-6 ${user.isActive ? "border-white/10" : "border-red-500/30 opacity-60"}`}
       data-testid={`card-user-${user.id}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
           <div className={`p-2 ${iconBg} rounded-lg shrink-0`}>{icon}</div>
           <div className="min-w-0">
-            <h3 className="text-lg font-semibold text-white truncate" data-testid={`text-user-name-${user.id}`}>{user.hotelName}</h3>
+            <div className="flex items-center gap-2">
+              <h3 className="text-lg font-semibold text-white truncate" data-testid={`text-user-name-${user.id}`}>{user.hotelName}</h3>
+              {!user.isActive && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 shrink-0" data-testid={`badge-inactive-${user.id}`}>Inactive</span>
+              )}
+            </div>
             <p className="text-sm text-gray-400 truncate">@{user.username}</p>
           </div>
         </div>
         <div className="flex items-center gap-1 shrink-0">
+          {showToggle && onToggleActive && (
+            <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onToggleActive}
+              className={`p-2 rounded-lg transition-colors ${user.isActive ? "text-green-500 hover:text-red-400 hover:bg-red-500/10" : "text-gray-500 hover:text-green-400 hover:bg-green-500/10"}`}
+              title={user.isActive ? "Deactivate" : "Activate"}
+              data-testid={`button-toggle-active-${user.id}`}
+            >
+              <Power className="w-4 h-4" />
+            </motion.button>
+          )}
           <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onChangePassword}
             className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
             data-testid={`button-change-password-${user.id}`}

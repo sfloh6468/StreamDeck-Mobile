@@ -7,10 +7,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
-type HotelUser = { id: number; username: string; hotelName: string };
+type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean };
 type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; createdAt: string };
 
 const formSchema = z.object({
@@ -48,6 +48,17 @@ export default function Manager({ user }: { user: AuthUser }) {
       return await res.json();
     },
     enabled: !!selectedUser,
+  });
+
+  const toggleActive = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}/toggle-active`);
+      return await res.json();
+    },
+    onSuccess: (data: { id: number; isActive: boolean }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+      toast({ title: data.isActive ? "Activated" : "Deactivated", description: `Account has been ${data.isActive ? "activated" : "deactivated"}.` });
+    },
   });
 
   const deleteVideo = useMutation({
@@ -159,24 +170,44 @@ export default function Manager({ user }: { user: AuthUser }) {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
                 {hotelUsers.map((hu) => (
-                  <motion.button
+                  <div
                     key={hu.id}
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
-                    onClick={() => setSelectedUser(hu)}
-                    className="bg-card border border-white/10 rounded-2xl p-6 text-left group"
-                    data-testid={`button-select-user-${hu.id}`}
+                    className={`bg-card border rounded-2xl p-6 ${hu.isActive ? "border-white/10" : "border-red-500/30 opacity-60"}`}
+                    data-testid={`card-user-${hu.id}`}
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="p-2 bg-primary/20 rounded-lg group-hover:bg-primary/30 transition-colors">
-                        <Hotel className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-semibold text-white">{hu.hotelName}</h3>
-                        <p className="text-sm text-gray-400">@{hu.username}</p>
-                      </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setSelectedUser(hu)}
+                        className="flex items-center gap-3 text-left min-w-0"
+                        data-testid={`button-select-user-${hu.id}`}
+                      >
+                        <div className="p-2 bg-primary/20 rounded-lg shrink-0">
+                          <Hotel className="w-5 h-5 text-primary" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <h3 className="text-lg font-semibold text-white truncate">{hu.hotelName}</h3>
+                            {!hu.isActive && (
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 shrink-0" data-testid={`badge-inactive-${hu.id}`}>Inactive</span>
+                            )}
+                          </div>
+                          <p className="text-sm text-gray-400 truncate">@{hu.username}</p>
+                        </div>
+                      </motion.button>
+                      <motion.button
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.9 }}
+                        onClick={(e) => { e.stopPropagation(); toggleActive.mutate(hu.id); }}
+                        className={`p-2 rounded-lg transition-colors shrink-0 ${hu.isActive ? "text-green-500 hover:text-red-400 hover:bg-red-500/10" : "text-gray-500 hover:text-green-400 hover:bg-green-500/10"}`}
+                        title={hu.isActive ? "Deactivate" : "Activate"}
+                        data-testid={`button-toggle-active-${hu.id}`}
+                      >
+                        <Power className="w-4 h-4" />
+                      </motion.button>
                     </div>
-                  </motion.button>
+                  </div>
                 ))}
               </div>
             )}

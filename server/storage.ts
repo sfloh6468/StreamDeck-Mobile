@@ -8,6 +8,7 @@ export interface IStorage {
   getUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
   updateUserPassword(id: number, password: string): Promise<void>;
+  updateUserActiveStatus(id: number, isActive: boolean): Promise<void>;
   deleteUser(id: number): Promise<void>;
 
   getVideos(): Promise<Video[]>;
@@ -39,6 +40,10 @@ export class DatabaseStorage implements IStorage {
 
   async updateUserPassword(id: number, password: string): Promise<void> {
     await db.update(users).set({ password }).where(eq(users.id, id));
+  }
+
+  async updateUserActiveStatus(id: number, isActive: boolean): Promise<void> {
+    await db.update(users).set({ isActive }).where(eq(users.id, id));
   }
 
   async deleteUser(id: number): Promise<void> {

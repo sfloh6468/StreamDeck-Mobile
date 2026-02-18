@@ -30,6 +30,9 @@ export async function registerRoutes(
     if (!user || user.password !== password) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
+    if (!user.isActive && user.role === "hotel") {
+      return res.status(403).json({ message: "This account has been deactivated. Please contact the administrator." });
+    }
     (req.session as any).userId = user.id;
     (req.session as any).role = user.role;
     return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName });
@@ -59,6 +62,7 @@ export async function registerRoutes(
       username: u.username,
       role: u.role,
       hotelName: u.hotelName,
+      isActive: u.isActive,
       createdAt: u.createdAt,
     }));
     return res.json(filtered);
@@ -85,7 +89,7 @@ export async function registerRoutes(
       return res.status(409).json({ message: "Username already exists" });
     }
     const user = await storage.createUser({ username, password, role: targetRole, hotelName });
-    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName });
+    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, isActive: user.isActive });
   });
 
   // Supervisor: Change password for any user
@@ -98,6 +102,21 @@ export async function registerRoutes(
     if (!password) return res.status(400).json({ message: "Password is required" });
     await storage.updateUserPassword(id, password);
     return res.json({ message: "Password updated" });
+  });
+
+  // Supervisor or Manager: Toggle active status of a hotel user
+  app.patch("/api/users/:id/toggle-active", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor" && role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const targetUser = await storage.getUser(id);
+    if (!targetUser || targetUser.role !== "hotel") {
+      return res.status(400).json({ message: "Can only toggle active status for hotel guest accounts" });
+    }
+    const newStatus = !targetUser.isActive;
+    await storage.updateUserActiveStatus(id, newStatus);
+    return res.json({ id, isActive: newStatus });
   });
 
   // Supervisor: Delete user
@@ -119,6 +138,7 @@ export async function registerRoutes(
       id: u.id,
       username: u.username,
       hotelName: u.hotelName,
+      isActive: u.isActive,
     }));
     return res.json(hotelUsers);
   });
