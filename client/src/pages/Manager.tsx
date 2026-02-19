@@ -15,7 +15,7 @@ type Video = { id: number; userId: number; youtubeUrl: string; title: string; de
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  youtubeUrl: z.string().url("Must be a valid URL").includes("youtube", { message: "Must be a YouTube URL" }),
+  youtubeUrl: z.string().url("Must be a valid URL").refine((url) => /youtube\.com|youtu\.be|dailymotion\.com|dai\.ly/.test(url), { message: "Must be a YouTube or Dailymotion URL" }),
   description: z.string().optional(),
   imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   language: z.string().min(1, "Language is required"),
@@ -99,9 +99,12 @@ export default function Manager({ user }: { user: AuthUser }) {
   const inputClass = "w-full px-4 py-3 rounded-xl bg-secondary/50 border border-white/10 text-white placeholder:text-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all";
   const selectClass = "w-full px-4 py-3 rounded-xl bg-secondary/50 border border-white/10 text-white focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all appearance-none";
 
-  const extractVideoId = (url: string) => {
-    const match = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
-    return match ? match[1] : null;
+  const extractThumbnail = (url: string): string | null => {
+    const ytMatch = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
+    if (ytMatch) return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+    const dmMatch = url.match(/dailymotion\.com\/video\/([^_\s?]+)/) || url.match(/dai\.ly\/([^_\s?]+)/);
+    if (dmMatch) return `https://www.dailymotion.com/thumbnail/video/${dmMatch[1]}`;
+    return null;
   };
 
   return (
@@ -252,8 +255,7 @@ export default function Manager({ user }: { user: AuthUser }) {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {videos.map((video) => {
-                  const videoId = extractVideoId(video.youtubeUrl);
-                  const thumbnail = video.imageUrl || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null);
+                  const thumbnail = video.imageUrl || extractThumbnail(video.youtubeUrl);
                   return (
                     <motion.div
                       key={video.id}
@@ -326,7 +328,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                     {errors.title && <p className="text-destructive text-sm">{errors.title.message}</p>}
                   </div>
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Youtube className="w-4 h-4" /> YouTube URL</label>
+                    <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Youtube className="w-4 h-4" /> Video URL</label>
                     <input {...register("youtubeUrl")} className={inputClass} placeholder="https://youtube.com/watch?v=..." data-testid="input-youtube-url" />
                     {errors.youtubeUrl && <p className="text-destructive text-sm">{errors.youtubeUrl.message}</p>}
                   </div>

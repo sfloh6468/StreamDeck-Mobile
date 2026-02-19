@@ -149,9 +149,12 @@ export default function Home({ user }: { user: AuthUser }) {
     }
   };
 
-  const extractVideoId = (url: string) => {
-    const match = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
-    return match ? match[1] : null;
+  const extractThumbnail = (url: string): string | null => {
+    const ytMatch = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
+    if (ytMatch) return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
+    const dmMatch = url.match(/dailymotion\.com\/video\/([^_\s?]+)/) || url.match(/dai\.ly\/([^_\s?]+)/);
+    if (dmMatch) return `https://www.dailymotion.com/thumbnail/video/${dmMatch[1]}`;
+    return null;
   };
 
   return (
@@ -288,8 +291,7 @@ export default function Home({ user }: { user: AuthUser }) {
               >
                 <AnimatePresence>
                   {filteredVideos.map((video) => {
-                    const videoId = extractVideoId(video.youtubeUrl);
-                    const bgImage = video.imageUrl || (videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=1000&auto=format&fit=crop");
+                    const bgImage = video.imageUrl || extractThumbnail(video.youtubeUrl) || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=1000&auto=format&fit=crop";
                     return (
                       <motion.div
                         key={video.id}

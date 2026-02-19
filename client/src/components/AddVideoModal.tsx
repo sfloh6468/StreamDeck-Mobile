@@ -9,7 +9,7 @@ import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
-  youtubeUrl: z.string().url("Must be a valid URL").includes("youtube", { message: "Must be a YouTube URL" }),
+  youtubeUrl: z.string().url("Must be a valid URL").refine((url) => /youtube\.com|youtu\.be|dailymotion\.com|dai\.ly/.test(url), { message: "Must be a YouTube or Dailymotion URL" }),
   description: z.string().optional(),
   imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
   language: z.string().min(1, "Language is required"),
@@ -145,7 +145,7 @@ export function AddVideoModal({ isOpen, onClose }: AddVideoModalProps) {
 
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400 flex items-center gap-2">
-                      <Youtube className="w-4 h-4" /> YouTube URL
+                      <Youtube className="w-4 h-4" /> Video URL
                     </label>
                     <input
                       {...register("youtubeUrl")}
