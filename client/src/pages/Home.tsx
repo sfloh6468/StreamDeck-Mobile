@@ -258,13 +258,12 @@ export default function Home({ user }: { user: AuthUser }) {
           </div>
         ) : (
           <div>
-            <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-categories">
-              <ArrowLeft className="w-5 h-5" />
-              <span className="text-lg">{t("Back to Categories")}</span>
-            </button>
-            <h2 className="text-3xl md:text-4xl font-bold text-white mb-2" data-testid="text-video-list-title">
-              {selectedLanguage} &middot; {tCat(selectedCategory)}
-            </h2>
+            <div className="sticky top-[73px] md:top-[89px] z-20 bg-background/80 backdrop-blur-md -mx-6 px-6 md:-mx-12 md:px-12 py-4 mb-4">
+              <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-categories">
+                <ArrowLeft className="w-6 h-6" />
+                <span className="text-2xl md:text-3xl font-bold">{t("Back to Categories")}</span>
+              </button>
+            </div>
             <p className="text-gray-400 mb-10 text-lg">{tCount(filteredVideos.length)}</p>
 
             {filteredVideos.length === 0 ? (
