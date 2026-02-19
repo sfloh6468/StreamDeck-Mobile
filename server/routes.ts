@@ -238,16 +238,16 @@ export async function registerRoutes(
     return res.json(vids);
   });
 
-  // Seed supervisor account
-  const supervisor = await storage.getUserByUsername("supervisor");
-  if (!supervisor) {
-    const supervisorPassword = process.env.SUPERVISOR_PASSWORD;
-    if (!supervisorPassword) {
-      console.error("SUPERVISOR_PASSWORD environment variable is not set. Supervisor account will not be created.");
+  // Seed superuser account
+  const superuser = await storage.getUserByUsername("Superuser");
+  if (!superuser) {
+    const superuserPassword = process.env.SUPERVISOR_PASSWORD;
+    if (!superuserPassword) {
+      console.error("SUPERVISOR_PASSWORD environment variable is not set. Superuser account will not be created.");
     } else {
       await storage.createUser({
-        username: "supervisor",
-        password: supervisorPassword,
+        username: "Superuser",
+        password: superuserPassword,
         role: "supervisor",
         hotelName: "System Admin",
       });
