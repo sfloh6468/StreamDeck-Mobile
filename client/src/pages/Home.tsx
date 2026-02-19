@@ -234,10 +234,10 @@ export default function Home({ user }: { user: AuthUser }) {
           </div>
         ) : !selectedCategory ? (
           <div>
-            <div className="sticky top-[73px] md:top-[89px] z-20 bg-background/80 backdrop-blur-md -mx-6 px-6 md:-mx-12 md:px-12 py-4 mb-4">
-              <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-languages">
-                <ArrowLeft className="w-6 h-6" />
-                <span className="text-2xl md:text-3xl font-bold">{t("Back to Languages")}</span>
+            <div className="sticky top-[73px] md:top-[89px] z-20 bg-background/80 backdrop-blur-md -mx-6 px-3 md:-mx-12 md:px-12 py-4 mb-4">
+              <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors tv-focus rounded-lg px-2 py-2" data-testid="button-back-languages">
+                <ArrowLeft className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
+                <span className="text-base md:text-3xl font-bold">{t("Back to Languages")}</span>
               </button>
             </div>
             <p className="text-gray-400 mb-10 text-lg">{t("Choose a category")}</p>
@@ -264,10 +264,10 @@ export default function Home({ user }: { user: AuthUser }) {
           </div>
         ) : (
           <div>
-            <div className="sticky top-[73px] md:top-[89px] z-20 bg-background/80 backdrop-blur-md -mx-6 px-6 md:-mx-12 md:px-12 py-4 mb-4">
-              <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors tv-focus rounded-lg px-3 py-2" data-testid="button-back-categories">
-                <ArrowLeft className="w-6 h-6" />
-                <span className="text-2xl md:text-3xl font-bold">{t("Back to Categories")}</span>
+            <div className="sticky top-[73px] md:top-[89px] z-20 bg-background/80 backdrop-blur-md -mx-6 px-3 md:-mx-12 md:px-12 py-4 mb-4">
+              <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors tv-focus rounded-lg px-2 py-2" data-testid="button-back-categories">
+                <ArrowLeft className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
+                <span className="text-base md:text-3xl font-bold">{t("Back to Categories")}</span>
               </button>
             </div>
             <p className="text-gray-400 mb-10 text-lg">{tCount(filteredVideos.length)}</p>
