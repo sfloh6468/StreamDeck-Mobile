@@ -227,6 +227,46 @@ export async function registerRoutes(
     return res.status(204).send();
   });
 
+  // Manager: Get shares for a specific video
+  app.get("/api/videos/:videoId/shares", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const videoId = parseInt(req.params.videoId);
+    if (isNaN(videoId)) return res.status(400).json({ message: "Invalid video ID" });
+    const video = await storage.getVideo(videoId);
+    if (!video) return res.status(404).json({ message: "Video not found" });
+    const videoOwner = await storage.getUser(video.userId);
+    if (!videoOwner || videoOwner.role !== "hotel") return res.status(403).json({ message: "Cannot manage shares for this video" });
+    const shares = await storage.getSharesByVideoId(videoId);
+    return res.json(shares);
+  });
+
+  // Manager: Bulk update shares for a video (set exact list of shared user IDs)
+  app.put("/api/videos/:videoId/shares", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const videoId = parseInt(req.params.videoId);
+    if (isNaN(videoId)) return res.status(400).json({ message: "Invalid video ID" });
+    const { userIds } = req.body;
+    if (!Array.isArray(userIds)) return res.status(400).json({ message: "userIds must be an array" });
+    const video = await storage.getVideo(videoId);
+    if (!video) return res.status(404).json({ message: "Video not found" });
+    const videoOwner = await storage.getUser(video.userId);
+    if (!videoOwner || videoOwner.role !== "hotel") return res.status(403).json({ message: "Cannot manage shares for this video" });
+    await storage.deleteSharesByVideoId(videoId);
+    const shares = [];
+    for (const uid of userIds) {
+      const parsedUid = parseInt(uid);
+      if (isNaN(parsedUid)) continue;
+      if (parsedUid === video.userId) continue;
+      const targetUser = await storage.getUser(parsedUid);
+      if (!targetUser || targetUser.role !== "hotel") continue;
+      const share = await storage.shareVideo(videoId, parsedUid);
+      shares.push(share);
+    }
+    return res.json(shares);
+  });
+
   // Hotel guest: Get own videos (read-only) - sub-accounts see parent's library
   app.get("/api/videos", async (req, res) => {
     const userId = (req.session as any)?.userId;

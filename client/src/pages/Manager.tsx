@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null };
@@ -29,6 +29,8 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [showAddForm, setShowAddForm] = useState(false);
   const [showSubAccountForm, setShowSubAccountForm] = useState<HotelUser | null>(null);
   const [subAccountPassword, setSubAccountPassword] = useState("");
+  const [shareVideo, setShareVideo] = useState<Video | null>(null);
+  const [shareUserIds, setShareUserIds] = useState<number[]>([]);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const logout = useLogout();
@@ -88,6 +90,42 @@ export default function Manager({ user }: { user: AuthUser }) {
       toast({ title: "Deleted", description: "Video removed." });
     },
   });
+
+  const openShareModal = async (video: Video) => {
+    setShareVideo(video);
+    try {
+      const res = await fetch(`/api/videos/${video.id}/shares`, { credentials: "include" });
+      if (res.ok) {
+        const shares = await res.json();
+        setShareUserIds(shares.map((s: { userId: number }) => s.userId));
+      } else {
+        setShareUserIds([]);
+      }
+    } catch {
+      setShareUserIds([]);
+    }
+  };
+
+  const saveShares = useMutation({
+    mutationFn: async ({ videoId, userIds }: { videoId: number; userIds: number[] }) => {
+      const res = await apiRequest("PUT", `/api/videos/${videoId}/shares`, { userIds });
+      return await res.json();
+    },
+    onSuccess: () => {
+      toast({ title: "Shared", description: "Video sharing updated." });
+      setShareVideo(null);
+      setShareUserIds([]);
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update sharing.", variant: "destructive" });
+    },
+  });
+
+  const toggleShareUser = (userId: number) => {
+    setShareUserIds((prev) =>
+      prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
+    );
+  };
 
   const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -342,7 +380,17 @@ export default function Manager({ user }: { user: AuthUser }) {
                       <div className="p-4">
                         <h3 className="font-semibold text-white text-sm truncate">{video.title}</h3>
                         <p className="text-xs text-gray-400 mt-1">{video.language} / {video.category}</p>
-                        <div className="flex justify-end mt-3">
+                        <div className="flex justify-end gap-1 mt-3">
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={() => openShareModal(video)}
+                            className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+                            title="Share with other users"
+                            data-testid={`button-share-video-${video.id}`}
+                          >
+                            <Share2 className="w-4 h-4" />
+                          </motion.button>
                           <motion.button
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
@@ -467,6 +515,72 @@ export default function Manager({ user }: { user: AuthUser }) {
                       {createSubAccount.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Creating...</> : "Create Login"}
                     </button>
                   </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {shareVideo && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => { setShareVideo(null); setShareUserIds([]); }} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[80vh] flex flex-col">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-share-title">
+                    Share Video
+                  </h2>
+                  <button onClick={() => { setShareVideo(null); setShareUserIds([]); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-share">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                  <div className="bg-white/5 rounded-xl p-4">
+                    <p className="text-sm text-gray-400">Video</p>
+                    <p className="text-lg font-semibold text-white truncate">{shareVideo.title}</p>
+                    <p className="text-xs text-gray-500 mt-1">{shareVideo.language} / {shareVideo.category}</p>
+                  </div>
+                  <p className="text-sm text-gray-400">Select which user accounts should have access to this video:</p>
+                  <div className="space-y-2">
+                    {parentUsers.filter((u) => u.id !== shareVideo.userId).map((u) => (
+                      <button
+                        key={u.id}
+                        onClick={() => toggleShareUser(u.id)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                          shareUserIds.includes(u.id)
+                            ? "bg-primary/20 border border-primary/30"
+                            : "bg-white/5 border border-white/10 hover:bg-white/10"
+                        }`}
+                        data-testid={`button-toggle-share-${u.id}`}
+                      >
+                        <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${
+                          shareUserIds.includes(u.id) ? "bg-primary" : "bg-white/10"
+                        }`}>
+                          {shareUserIds.includes(u.id) && <Check className="w-3 h-3 text-white" />}
+                        </div>
+                        <div className="text-left min-w-0">
+                          <p className="text-sm font-medium text-white truncate">{u.hotelName}</p>
+                          <p className="text-xs text-gray-400 truncate">@{u.username}</p>
+                        </div>
+                      </button>
+                    ))}
+                    {parentUsers.filter((u) => u.id !== shareVideo.userId).length === 0 && (
+                      <p className="text-sm text-gray-500 text-center py-4">No other user accounts available to share with.</p>
+                    )}
+                  </div>
+                </div>
+                <div className="p-6 border-t border-white/10 flex justify-end gap-3">
+                  <button type="button" onClick={() => { setShareVideo(null); setShareUserIds([]); }} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors" data-testid="button-cancel-share">Cancel</button>
+                  <button
+                    onClick={() => saveShares.mutate({ videoId: shareVideo.id, userIds: shareUserIds })}
+                    disabled={saveShares.isPending}
+                    className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                    data-testid="button-save-shares"
+                  >
+                    {saveShares.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Save"}
+                  </button>
                 </div>
               </div>
             </motion.div>

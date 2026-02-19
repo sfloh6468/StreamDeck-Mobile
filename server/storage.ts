@@ -1,6 +1,6 @@
-import { users, videos, type User, type InsertUser, type Video, type InsertVideo } from "@shared/schema";
+import { users, videos, videoShares, type User, type InsertUser, type Video, type InsertVideo, type VideoShare } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and, inArray, or } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -17,6 +17,12 @@ export interface IStorage {
   getVideo(id: number): Promise<Video | undefined>;
   createVideo(video: InsertVideo): Promise<Video>;
   deleteVideo(id: number): Promise<void>;
+
+  getSharesByVideoId(videoId: number): Promise<VideoShare[]>;
+  getSharesByUserId(userId: number): Promise<VideoShare[]>;
+  shareVideo(videoId: number, userId: number): Promise<VideoShare>;
+  unshareVideo(videoId: number, userId: number): Promise<void>;
+  deleteSharesByVideoId(videoId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -65,7 +71,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getVideosByUserId(userId: number): Promise<Video[]> {
-    return await db.select().from(videos).where(eq(videos.userId, userId));
+    const ownedVideos = await db.select().from(videos).where(eq(videos.userId, userId));
+    const shares = await db.select().from(videoShares).where(eq(videoShares.userId, userId));
+    if (shares.length === 0) return ownedVideos;
+    const sharedVideoIds = shares.map((s) => s.videoId);
+    const sharedVideos = await db.select().from(videos).where(inArray(videos.id, sharedVideoIds));
+    const ownedIds = new Set(ownedVideos.map((v) => v.id));
+    const uniqueShared = sharedVideos.filter((v) => !ownedIds.has(v.id));
+    return [...ownedVideos, ...uniqueShared];
   }
 
   async getVideo(id: number): Promise<Video | undefined> {
@@ -79,7 +92,35 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteVideo(id: number): Promise<void> {
+    await db.delete(videoShares).where(eq(videoShares.videoId, id));
     await db.delete(videos).where(eq(videos.id, id));
+  }
+
+  async getSharesByVideoId(videoId: number): Promise<VideoShare[]> {
+    return await db.select().from(videoShares).where(eq(videoShares.videoId, videoId));
+  }
+
+  async getSharesByUserId(userId: number): Promise<VideoShare[]> {
+    return await db.select().from(videoShares).where(eq(videoShares.userId, userId));
+  }
+
+  async shareVideo(videoId: number, userId: number): Promise<VideoShare> {
+    const existing = await db.select().from(videoShares).where(
+      and(eq(videoShares.videoId, videoId), eq(videoShares.userId, userId))
+    );
+    if (existing.length > 0) return existing[0];
+    const [share] = await db.insert(videoShares).values({ videoId, userId }).returning();
+    return share;
+  }
+
+  async unshareVideo(videoId: number, userId: number): Promise<void> {
+    await db.delete(videoShares).where(
+      and(eq(videoShares.videoId, videoId), eq(videoShares.userId, userId))
+    );
+  }
+
+  async deleteSharesByVideoId(videoId: number): Promise<void> {
+    await db.delete(videoShares).where(eq(videoShares.videoId, videoId));
   }
 }
 

@@ -41,7 +41,9 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `GET /api/videos/user/:userId` — manager: get videos for hotel user (resolves to parent library)
   - `POST /api/videos/user/:userId` — manager: add video for hotel user (resolves to parent library)
   - `DELETE /api/videos/manage/:id` — manager: delete video
-  - `GET /api/videos` — hotel guest: get videos (sub-accounts see parent's library)
+  - `GET /api/videos/:videoId/shares` — manager/supervisor: get shares for a video
+  - `PUT /api/videos/:videoId/shares` — manager/supervisor: bulk update shares with {userIds: number[]}
+  - `GET /api/videos` — hotel guest: get videos (sub-accounts see parent's library, includes shared videos)
 
 ### Data Layer
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
@@ -49,7 +51,8 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - **Schema location**: `shared/schema.ts`
   - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt
   - `videos` table: id, userId, youtubeUrl, title, description, imageUrl, language, category, createdAt
-- **Default supervisor**: username "supervisor", password "Aa@1234567890" (seeded on first run)
+  - `video_shares` table: id, videoId, userId, createdAt (unique constraint on videoId+userId)
+- **Default supervisor**: username "Superuser", password stored in SUPERVISOR_PASSWORD secret (seeded on first run)
 - **Shared Library**: Sub-accounts (parentUserId set) share the parent account's video library. Username is NOT unique — multiple hotel guests can have the same username with different passwords.
 
 ### User Roles
@@ -67,7 +70,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 
 ### Key Design Decisions
 - **Monorepo structure** with `client/`, `server/`, and `shared/` directories
-- **Multi-tenant**: Each hotel user has isolated video library via userId foreign key
+- **Multi-tenant**: Each hotel user has isolated video library via userId foreign key. Videos can be shared across users via video_shares table.
 - **Session-based auth**: express-session with memorystore
 - **TV-first UI design**: large hit areas, high contrast focus states, dark theme, smooth scaling animations
 - **DatabaseStorage class** implements `IStorage` interface in `server/storage.ts`
