@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil } from "lucide-react";
 
 type ManagedUser = {
   id: number;
@@ -28,6 +28,9 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [showSubAccountForm, setShowSubAccountForm] = useState<ManagedUser | null>(null);
   const [subAccountPassword, setSubAccountPassword] = useState("");
   const [newLogoPreview, setNewLogoPreview] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
+  const [editUsername, setEditUsername] = useState("");
+  const [editHotelName, setEditHotelName] = useState("");
   const logoInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -122,6 +125,21 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     onSuccess: (data: { id: number; isActive: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       toast({ title: data.isActive ? "Activated" : "Deactivated", description: `Account has been ${data.isActive ? "activated" : "deactivated"}.` });
+    },
+  });
+
+  const updateUser = useMutation({
+    mutationFn: async ({ id, username, hotelName }: { id: number; username: string; hotelName: string }) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}`, { username, hotelName });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setEditingUser(null);
+      toast({ title: "Success", description: "Account updated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
 
@@ -242,6 +260,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                       iconBg="bg-amber-500/20"
                       onDelete={() => deleteUser.mutate(u.id)}
                       onChangePassword={() => { setChangePasswordId(u.id); setNewPasswordValue(""); }}
+                      onEdit={() => { setEditingUser(u); setEditUsername(u.username); setEditHotelName(u.hotelName || ""); }}
                       showToggle={false}
                     />
                   ))}
@@ -276,6 +295,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                           iconBg="bg-primary/20"
                           onDelete={() => deleteUser.mutate(u.id)}
                           onChangePassword={() => { setChangePasswordId(u.id); setNewPasswordValue(""); }}
+                          onEdit={() => { setEditingUser(u); setEditUsername(u.username); setEditHotelName(u.hotelName || ""); }}
                           onToggleActive={() => toggleActive.mutate(u.id)}
                           onAddSubAccount={() => { setShowSubAccountForm(u); setSubAccountPassword(""); }}
                           onUpdateLogo={(logoUrl) => updateLogo.mutate({ id: u.id, logoUrl })}
@@ -398,6 +418,37 @@ export default function Supervisor({ user }: { user: AuthUser }) {
             </motion.div>
           </>
         )}
+        {editingUser && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setEditingUser(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-edit-title">Edit Account</h2>
+                  <button onClick={() => setEditingUser(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-edit">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <form onSubmit={(e) => { e.preventDefault(); if (editingUser && editHotelName) updateUser.mutate({ id: editingUser.id, username: editUsername, hotelName: editHotelName }); }} className="p-6 space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-400">{editingUser.role === "manager" ? "Name" : "Hotel / Room Name"}</label>
+                    <input type="text" value={editHotelName} onChange={(e) => setEditHotelName(e.target.value)} className={inputClass} placeholder="Hotel name" required autoFocus data-testid="input-edit-hotel-name" />
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-400">Login Username</label>
+                    <input type="text" value={editUsername} onChange={(e) => setEditUsername(e.target.value)} className={inputClass} placeholder="Username" required data-testid="input-edit-username" />
+                  </div>
+                  <div className="flex justify-end gap-3 pt-4">
+                    <button type="button" onClick={() => setEditingUser(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
+                    <button type="submit" disabled={updateUser.isPending} className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2" data-testid="button-submit-edit">
+                      {updateUser.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Save Changes"}
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </motion.div>
+          </>
+        )}
       </AnimatePresence>
 
       <AnimatePresence>
@@ -458,12 +509,13 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   );
 }
 
-function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
   user: ManagedUser;
   icon: React.ReactNode;
   iconBg: string;
   onDelete: () => void;
   onChangePassword: () => void;
+  onEdit?: () => void;
   onToggleActive?: () => void;
   onAddSubAccount?: () => void;
   onUpdateLogo?: (logoUrl: string | null) => void;
@@ -537,6 +589,15 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActi
                 <ImagePlus className="w-4 h-4" />
               </motion.button>
             </>
+          )}
+          {onEdit && (
+            <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onEdit}
+              className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+              title="Edit account"
+              data-testid={`button-edit-user-${user.id}`}
+            >
+              <Pencil className="w-4 h-4" />
+            </motion.button>
           )}
           <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onChangePassword}
             className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"

@@ -148,6 +148,42 @@ export async function registerRoutes(
     return res.json({ message: "Password updated" });
   });
 
+  // Supervisor: Update user details (username, hotelName)
+  app.patch("/api/users/:id", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const targetUser = await storage.getUser(id);
+    if (!targetUser) return res.status(404).json({ message: "User not found" });
+    if (targetUser.role === "supervisor") return res.status(403).json({ message: "Cannot edit supervisor account" });
+    const { username, hotelName } = req.body;
+    if (!username && !hotelName) return res.status(400).json({ message: "Nothing to update" });
+    const updateData: { username?: string; hotelName?: string } = {};
+    if (username) updateData.username = username;
+    if (hotelName) updateData.hotelName = hotelName;
+    if (username && targetUser.role !== "hotel") {
+      const existing = await storage.getUserByUsername(username);
+      if (existing && existing.id !== id) {
+        return res.status(409).json({ message: "Username already exists" });
+      }
+    }
+    const updated = await storage.updateUser(id, updateData);
+    if (targetUser.role === "hotel" && !targetUser.parentUserId) {
+      const allUsers = await storage.getUsers();
+      const subs = allUsers.filter((u) => u.parentUserId === id);
+      if (subs.length > 0) {
+        const subUpdate: { username?: string; hotelName?: string } = {};
+        if (updateData.username) subUpdate.username = updateData.username;
+        if (updateData.hotelName) subUpdate.hotelName = updateData.hotelName;
+        for (const sub of subs) {
+          await storage.updateUser(sub.id, subUpdate);
+        }
+      }
+    }
+    return res.json({ id: updated.id, username: updated.username, role: updated.role, hotelName: updated.hotelName, logoUrl: updated.logoUrl, isActive: updated.isActive, parentUserId: updated.parentUserId });
+  });
+
   // Supervisor: Update logo for any user
   app.patch("/api/users/:id/logo", async (req, res) => {
     const role = (req.session as any)?.role;

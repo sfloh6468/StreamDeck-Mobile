@@ -34,8 +34,10 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `GET /api/users` — supervisor only: list all accounts (includes parentUserId)
   - `POST /api/users` — supervisor only: create manager or hotel account
   - `POST /api/users/:id/sub-account` — supervisor/manager: create guest sub-account (shared library)
+  - `PATCH /api/users/:id` — supervisor only: edit account details (username, hotelName; cascades to sub-accounts)
   - `DELETE /api/users/:id` — supervisor only: delete account (cascades to sub-accounts and videos)
   - `PATCH /api/users/:id/password` — supervisor: change user password
+  - `PATCH /api/users/:id/logo` — supervisor: update hotel logo (base64 data URL)
   - `PATCH /api/users/:id/toggle-active` — supervisor/manager: activate/deactivate user
   - `GET /api/hotel-users` — manager only: list hotel guest accounts
   - `GET /api/videos/user/:userId` — manager: get videos for hotel user (resolves to parent library)
