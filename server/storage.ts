@@ -52,6 +52,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteUser(id: number): Promise<void> {
+    const allUsers = await db.select().from(users).where(eq(users.parentUserId, id));
+    for (const sub of allUsers) {
+      await db.delete(users).where(eq(users.id, sub.id));
+    }
     await db.delete(videos).where(eq(videos.userId, id));
     await db.delete(users).where(eq(users.id, id));
   }

@@ -26,8 +26,9 @@ export async function registerRoutes(
     if (!username || !password) {
       return res.status(400).json({ message: "Username and password required" });
     }
-    const user = await storage.getUserByUsername(username);
-    if (!user || user.password !== password) {
+    const matchingUsers = await storage.getUsersByUsername(username);
+    const user = matchingUsers.find((u) => u.password === password);
+    if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
     if (!user.isActive && user.role === "hotel") {
@@ -63,6 +64,7 @@ export async function registerRoutes(
       role: u.role,
       hotelName: u.hotelName,
       isActive: u.isActive,
+      parentUserId: u.parentUserId,
       createdAt: u.createdAt,
     }));
     return res.json(filtered);
@@ -84,12 +86,43 @@ export async function registerRoutes(
         return res.status(409).json({ message: "A Manager account already exists. Only one is allowed." });
       }
     }
-    const existing = await storage.getUserByUsername(username);
-    if (existing) {
-      return res.status(409).json({ message: "Username already exists" });
+    if (targetRole !== "hotel") {
+      const existing = await storage.getUserByUsername(username);
+      if (existing) {
+        return res.status(409).json({ message: "Username already exists" });
+      }
     }
     const user = await storage.createUser({ username, password, role: targetRole, hotelName });
-    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, isActive: user.isActive });
+    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, isActive: user.isActive, parentUserId: user.parentUserId });
+  });
+
+  // Supervisor or Manager: Create sub-account for a hotel user (shared library)
+  app.post("/api/users/:id/sub-account", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor" && role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const parentId = parseInt(req.params.id);
+    if (isNaN(parentId)) return res.status(400).json({ message: "Invalid ID" });
+    const parentUser = await storage.getUser(parentId);
+    if (!parentUser || parentUser.role !== "hotel") {
+      return res.status(400).json({ message: "Parent must be a hotel guest account" });
+    }
+    if (parentUser.parentUserId) {
+      return res.status(400).json({ message: "Cannot create sub-account from another sub-account" });
+    }
+    const { password } = req.body;
+    if (!password) return res.status(400).json({ message: "Password is required" });
+    const allMatching = await storage.getUsersByUsername(parentUser.username);
+    if (allMatching.some((u) => u.password === password)) {
+      return res.status(409).json({ message: "A user with this username and password already exists" });
+    }
+    const sub = await storage.createUser({
+      username: parentUser.username,
+      password,
+      role: "hotel",
+      hotelName: parentUser.hotelName,
+      parentUserId: parentId,
+    });
+    return res.status(201).json({ id: sub.id, username: sub.username, role: sub.role, hotelName: sub.hotelName, isActive: sub.isActive, parentUserId: sub.parentUserId });
   });
 
   // Supervisor: Change password for any user
@@ -139,11 +172,12 @@ export async function registerRoutes(
       username: u.username,
       hotelName: u.hotelName,
       isActive: u.isActive,
+      parentUserId: u.parentUserId,
     }));
     return res.json(hotelUsers);
   });
 
-  // Manager: Get videos for a specific hotel user
+  // Manager: Get videos for a specific hotel user (resolves to parent library)
   app.get("/api/videos/user/:userId", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
@@ -153,11 +187,12 @@ export async function registerRoutes(
     if (!targetUser || targetUser.role !== "hotel") {
       return res.status(400).json({ message: "Target user must be a hotel guest account" });
     }
-    const vids = await storage.getVideosByUserId(userId);
+    const libraryOwnerId = targetUser.parentUserId || targetUser.id;
+    const vids = await storage.getVideosByUserId(libraryOwnerId);
     return res.json(vids);
   });
 
-  // Manager: Add video for a specific hotel user
+  // Manager: Add video for a specific hotel user (resolves to parent library)
   app.post("/api/videos/user/:userId", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
@@ -167,7 +202,8 @@ export async function registerRoutes(
     if (!targetUser || targetUser.role !== "hotel") {
       return res.status(400).json({ message: "Target user must be a hotel guest account" });
     }
-    const result = insertVideoSchema.safeParse({ ...req.body, userId });
+    const libraryOwnerId = targetUser.parentUserId || targetUser.id;
+    const result = insertVideoSchema.safeParse({ ...req.body, userId: libraryOwnerId });
     if (!result.success) {
       return res.status(400).json({ message: "Invalid video data" });
     }
@@ -191,11 +227,14 @@ export async function registerRoutes(
     return res.status(204).send();
   });
 
-  // Hotel guest: Get own videos (read-only)
+  // Hotel guest: Get own videos (read-only) - sub-accounts see parent's library
   app.get("/api/videos", async (req, res) => {
     const userId = (req.session as any)?.userId;
     if (!userId) return res.status(401).json({ message: "Not authenticated" });
-    const vids = await storage.getVideosByUserId(userId);
+    const user = await storage.getUser(userId);
+    if (!user) return res.status(401).json({ message: "Not authenticated" });
+    const libraryOwnerId = user.parentUserId || user.id;
+    const vids = await storage.getVideosByUserId(libraryOwnerId);
     return res.json(vids);
   });
 

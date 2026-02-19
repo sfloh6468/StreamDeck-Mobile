@@ -7,10 +7,10 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
-type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean };
+type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null };
 type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; createdAt: string };
 
 const formSchema = z.object({
@@ -27,6 +27,8 @@ type FormData = z.infer<typeof formSchema>;
 export default function Manager({ user }: { user: AuthUser }) {
   const [selectedUser, setSelectedUser] = useState<HotelUser | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [showSubAccountForm, setShowSubAccountForm] = useState<HotelUser | null>(null);
+  const [subAccountPassword, setSubAccountPassword] = useState("");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const logout = useLogout();
@@ -58,6 +60,22 @@ export default function Manager({ user }: { user: AuthUser }) {
     onSuccess: (data: { id: number; isActive: boolean }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
       toast({ title: data.isActive ? "Activated" : "Deactivated", description: `Account has been ${data.isActive ? "activated" : "deactivated"}.` });
+    },
+  });
+
+  const createSubAccount = useMutation({
+    mutationFn: async ({ parentId, password }: { parentId: number; password: string }) => {
+      const res = await apiRequest("POST", `/api/users/${parentId}/sub-account`, { password });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+      toast({ title: "Sub-account created", description: "New guest login created with shared video library." });
+      setShowSubAccountForm(null);
+      setSubAccountPassword("");
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err?.message || "Failed to create sub-account.", variant: "destructive" });
     },
   });
 
@@ -94,6 +112,16 @@ export default function Manager({ user }: { user: AuthUser }) {
     } catch {
       toast({ title: "Error", description: "Failed to add video.", variant: "destructive" });
     }
+  };
+
+  const parentUsers = useMemo(() => {
+    if (!hotelUsers) return [];
+    return hotelUsers.filter((u) => !u.parentUserId);
+  }, [hotelUsers]);
+
+  const getSubAccounts = (parentId: number) => {
+    if (!hotelUsers) return [];
+    return hotelUsers.filter((u) => u.parentUserId === parentId);
   };
 
   const inputClass = "w-full px-4 py-3 rounded-xl bg-secondary/50 border border-white/10 text-white placeholder:text-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all";
@@ -172,46 +200,88 @@ export default function Manager({ user }: { user: AuthUser }) {
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {hotelUsers.map((hu) => (
-                  <div
-                    key={hu.id}
-                    className={`bg-card border rounded-2xl p-6 ${hu.isActive ? "border-white/10" : "border-red-500/30 opacity-60"}`}
-                    data-testid={`card-user-${hu.id}`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => setSelectedUser(hu)}
-                        className="flex items-center gap-3 text-left min-w-0"
-                        data-testid={`button-select-user-${hu.id}`}
-                      >
-                        <div className="p-2 bg-primary/20 rounded-lg shrink-0">
-                          <Hotel className="w-5 h-5 text-primary" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-lg font-semibold text-white truncate">{hu.hotelName}</h3>
-                            {!hu.isActive && (
-                              <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 shrink-0" data-testid={`badge-inactive-${hu.id}`}>Inactive</span>
-                            )}
+                {parentUsers.map((hu) => {
+                  const subs = getSubAccounts(hu.id);
+                  return (
+                    <div
+                      key={hu.id}
+                      className={`bg-card border rounded-2xl p-6 ${hu.isActive ? "border-white/10" : "border-red-500/30 opacity-60"}`}
+                      data-testid={`card-user-${hu.id}`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => setSelectedUser(hu)}
+                          className="flex items-center gap-3 text-left min-w-0"
+                          data-testid={`button-select-user-${hu.id}`}
+                        >
+                          <div className="p-2 bg-primary/20 rounded-lg shrink-0">
+                            <Hotel className="w-5 h-5 text-primary" />
                           </div>
-                          <p className="text-sm text-gray-400 truncate">@{hu.username}</p>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-lg font-semibold text-white truncate">{hu.hotelName}</h3>
+                              {!hu.isActive && (
+                                <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 shrink-0" data-testid={`badge-inactive-${hu.id}`}>Inactive</span>
+                              )}
+                            </div>
+                            <p className="text-sm text-gray-400 truncate">@{hu.username}</p>
+                          </div>
+                        </motion.button>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={(e) => { e.stopPropagation(); setShowSubAccountForm(hu); }}
+                            className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+                            title="Add guest login"
+                            data-testid={`button-add-sub-${hu.id}`}
+                          >
+                            <Users className="w-4 h-4" />
+                          </motion.button>
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={(e) => { e.stopPropagation(); toggleActive.mutate(hu.id); }}
+                            className={`p-2 rounded-lg transition-colors ${hu.isActive ? "text-green-500 hover:text-red-400 hover:bg-red-500/10" : "text-gray-500 hover:text-green-400 hover:bg-green-500/10"}`}
+                            title={hu.isActive ? "Deactivate" : "Activate"}
+                            data-testid={`button-toggle-active-${hu.id}`}
+                          >
+                            <Power className="w-4 h-4" />
+                          </motion.button>
                         </div>
-                      </motion.button>
-                      <motion.button
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.9 }}
-                        onClick={(e) => { e.stopPropagation(); toggleActive.mutate(hu.id); }}
-                        className={`p-2 rounded-lg transition-colors shrink-0 ${hu.isActive ? "text-green-500 hover:text-red-400 hover:bg-red-500/10" : "text-gray-500 hover:text-green-400 hover:bg-green-500/10"}`}
-                        title={hu.isActive ? "Deactivate" : "Activate"}
-                        data-testid={`button-toggle-active-${hu.id}`}
-                      >
-                        <Power className="w-4 h-4" />
-                      </motion.button>
+                      </div>
+
+                      {subs.length > 0 && (
+                        <div className="mt-4 pt-3 border-t border-white/5 space-y-2">
+                          <p className="text-xs text-gray-500 uppercase tracking-wider font-medium">Guest Logins ({subs.length + 1})</p>
+                          {subs.map((sub) => (
+                            <div key={sub.id} className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/5 ${!sub.isActive ? "opacity-50" : ""}`} data-testid={`sub-account-${sub.id}`}>
+                              <div className="flex items-center gap-2 min-w-0">
+                                <Key className="w-3 h-3 text-gray-500 shrink-0" />
+                                <span className="text-sm text-gray-300 truncate">Guest #{sub.id}</span>
+                                {!sub.isActive && (
+                                  <span className="text-xs px-1.5 py-0.5 rounded-full bg-red-500/20 text-red-400 shrink-0" data-testid={`badge-inactive-${sub.id}`}>Inactive</span>
+                                )}
+                              </div>
+                              <motion.button
+                                whileHover={{ scale: 1.1 }}
+                                whileTap={{ scale: 0.9 }}
+                                onClick={(e) => { e.stopPropagation(); toggleActive.mutate(sub.id); }}
+                                className={`p-1.5 rounded-lg transition-colors ${sub.isActive ? "text-green-500 hover:text-red-400 hover:bg-red-500/10" : "text-gray-500 hover:text-green-400 hover:bg-green-500/10"}`}
+                                title={sub.isActive ? "Deactivate" : "Activate"}
+                                data-testid={`button-toggle-active-${sub.id}`}
+                              >
+                                <Power className="w-3 h-3" />
+                              </motion.button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -347,6 +417,57 @@ export default function Manager({ user }: { user: AuthUser }) {
                     </button>
                   </div>
                 </form>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showSubAccountForm && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-sub-account-title">
+                    Add Guest Login
+                  </h2>
+                  <button onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-sub">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <div className="p-6 space-y-4">
+                  <div className="bg-white/5 rounded-xl p-4">
+                    <p className="text-sm text-gray-400">Hotel Account</p>
+                    <p className="text-lg font-semibold text-white">{showSubAccountForm.hotelName}</p>
+                    <p className="text-sm text-gray-400 mt-1">Login: {showSubAccountForm.username}</p>
+                  </div>
+                  <p className="text-sm text-gray-400">This creates a new guest login that shares the same video library. The guest will use the same username (<span className="text-white font-medium">{showSubAccountForm.username}</span>) but a different password.</p>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Key className="w-4 h-4" /> Guest Password</label>
+                    <input
+                      type="text"
+                      value={subAccountPassword}
+                      onChange={(e) => setSubAccountPassword(e.target.value)}
+                      className={inputClass}
+                      placeholder="Enter a unique password for this guest"
+                      autoFocus
+                      data-testid="input-sub-password"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-3 pt-2">
+                    <button type="button" onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors" data-testid="button-cancel-sub">Cancel</button>
+                    <button
+                      onClick={() => { if (subAccountPassword.trim()) createSubAccount.mutate({ parentId: showSubAccountForm.id, password: subAccountPassword.trim() }); }}
+                      disabled={!subAccountPassword.trim() || createSubAccount.isPending}
+                      className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                      data-testid="button-submit-sub"
+                    >
+                      {createSubAccount.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Creating...</> : "Create Login"}
+                    </button>
+                  </div>
+                </div>
               </div>
             </motion.div>
           </>

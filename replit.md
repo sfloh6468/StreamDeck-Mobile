@@ -28,27 +28,34 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - **API Pattern**: RESTful JSON API under `/api/` prefix
 - **Session**: express-session with memorystore for session management
 - **Endpoints**:
-  - `POST /api/auth/login` — authenticate user
+  - `POST /api/auth/login` — authenticate user (checks all users with matching username against password)
   - `POST /api/auth/logout` — end session
   - `GET /api/auth/me` — get current authenticated user
-  - `GET /api/users` — supervisor only: list hotel accounts
-  - `POST /api/users` — supervisor only: create hotel account
-  - `DELETE /api/users/:id` — supervisor only: delete hotel account and its videos
-  - `GET /api/videos` — get videos for current authenticated user
-  - `POST /api/videos` — create video for current user
-  - `DELETE /api/videos/:id` — delete own video
+  - `GET /api/users` — supervisor only: list all accounts (includes parentUserId)
+  - `POST /api/users` — supervisor only: create manager or hotel account
+  - `POST /api/users/:id/sub-account` — supervisor/manager: create guest sub-account (shared library)
+  - `DELETE /api/users/:id` — supervisor only: delete account (cascades to sub-accounts and videos)
+  - `PATCH /api/users/:id/password` — supervisor: change user password
+  - `PATCH /api/users/:id/toggle-active` — supervisor/manager: activate/deactivate user
+  - `GET /api/hotel-users` — manager only: list hotel guest accounts
+  - `GET /api/videos/user/:userId` — manager: get videos for hotel user (resolves to parent library)
+  - `POST /api/videos/user/:userId` — manager: add video for hotel user (resolves to parent library)
+  - `DELETE /api/videos/manage/:id` — manager: delete video
+  - `GET /api/videos` — hotel guest: get videos (sub-accounts see parent's library)
 
 ### Data Layer
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
 - **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
 - **Schema location**: `shared/schema.ts`
-  - `users` table: id, username, password, role (supervisor/hotel), hotelName, createdAt
+  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt
   - `videos` table: id, userId, youtubeUrl, title, description, imageUrl, language, category, createdAt
 - **Default supervisor**: username "supervisor", password "Aa@1234567890" (seeded on first run)
+- **Shared Library**: Sub-accounts (parentUserId set) share the parent account's video library. Username is NOT unique — multiple hotel guests can have the same username with different passwords.
 
 ### User Roles
-- **Supervisor**: Creates and manages hotel accounts. Each hotel gets a username/password and hotel name.
-- **Hotel**: Logs in to manage their own video library. Videos are isolated per hotel user.
+- **Supervisor**: Creates and manages manager/hotel accounts. Can create sub-accounts, change passwords, activate/deactivate.
+- **Manager**: Manages hotel guest video libraries. Can add/remove videos, create sub-accounts, activate/deactivate guests.
+- **Hotel (Guest)**: Logs in to browse videos (read-only). Sub-accounts share the parent's video library.
 
 ### Shared Code
 - `shared/schema.ts` — Database schema, Zod insert schemas, TypeScript types, and constant arrays (LANGUAGES, CATEGORIES)
