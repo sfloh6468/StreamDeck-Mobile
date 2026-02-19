@@ -4,11 +4,12 @@ import { z } from "zod";
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
-  username: text("username").notNull().unique(),
+  username: text("username").notNull(),
   password: text("password").notNull(),
   role: text("role").notNull().default("hotel"),
   hotelName: text("hotel_name"),
   isActive: boolean("is_active").notNull().default(true),
+  parentUserId: integer("parent_user_id"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
