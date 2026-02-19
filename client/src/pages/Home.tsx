@@ -5,6 +5,30 @@ import { Loader2, Film, ArrowLeft, Tv, LogOut, Play } from "lucide-react";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
+import catNews from "@/assets/images/cat-news.png";
+import catAction from "@/assets/images/cat-action.png";
+import catComedy from "@/assets/images/cat-comedy.png";
+import catHorror from "@/assets/images/cat-horror.png";
+import catSciFi from "@/assets/images/cat-scifi.png";
+import catFantasy from "@/assets/images/cat-fantasy.png";
+import catRomance from "@/assets/images/cat-romance.png";
+import catDocumentary from "@/assets/images/cat-documentary.png";
+import catMusical from "@/assets/images/cat-musical.png";
+import catKids from "@/assets/images/cat-kids.png";
+
+const CATEGORY_IMAGES: Record<string, string> = {
+  News: catNews,
+  Action: catAction,
+  Comedy: catComedy,
+  Horror: catHorror,
+  "Sci-Fi": catSciFi,
+  Fantasy: catFantasy,
+  Romance: catRomance,
+  Documentary: catDocumentary,
+  Musical: catMusical,
+  Kids: catKids,
+};
+
 const LANGUAGE_FLAGS: Record<string, string> = {
   English: "EN",
   "中文": "ZH",
@@ -216,13 +240,16 @@ export default function Home({ user }: { user: AuthUser }) {
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => setSelectedCategory(name)}
-                  className="relative aspect-[3/2] rounded-xl bg-card border border-white/10 flex flex-col items-center justify-center gap-2 tv-focus outline-none overflow-hidden group"
+                  className="relative aspect-[3/2] rounded-xl bg-card border border-white/10 flex flex-col items-end justify-end gap-1 p-4 tv-focus outline-none overflow-hidden group"
                   tabIndex={0}
                   data-testid={`button-category-${name}`}
                 >
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
-                  <span className="text-lg md:text-xl font-semibold text-white">{tCat(name)}</span>
-                  <span className="text-sm text-gray-400">{tCount(count)}</span>
+                  {CATEGORY_IMAGES[name] && (
+                    <img src={CATEGORY_IMAGES[name]} alt={name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  <span className="relative text-lg md:text-xl font-bold text-white drop-shadow-lg">{tCat(name)}</span>
+                  <span className="relative text-sm text-gray-300 drop-shadow-md">{tCount(count)}</span>
                 </motion.button>
               ))}
             </div>
