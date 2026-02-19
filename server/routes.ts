@@ -36,7 +36,12 @@ export async function registerRoutes(
     }
     (req.session as any).userId = user.id;
     (req.session as any).role = user.role;
-    return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName });
+    let logoUrl = user.logoUrl;
+    if (!logoUrl && user.parentUserId) {
+      const parent = await storage.getUser(user.parentUserId);
+      if (parent) logoUrl = parent.logoUrl;
+    }
+    return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl });
   });
 
   app.post("/api/auth/logout", (req, res) => {
@@ -50,7 +55,12 @@ export async function registerRoutes(
     if (!userId) return res.json(null);
     const user = await storage.getUser(userId);
     if (!user) return res.json(null);
-    return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName });
+    let logoUrl = user.logoUrl;
+    if (!logoUrl && user.parentUserId) {
+      const parent = await storage.getUser(user.parentUserId);
+      if (parent) logoUrl = parent.logoUrl;
+    }
+    return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl });
   });
 
   // Supervisor: List all non-supervisor users
@@ -63,6 +73,7 @@ export async function registerRoutes(
       username: u.username,
       role: u.role,
       hotelName: u.hotelName,
+      logoUrl: u.logoUrl,
       isActive: u.isActive,
       parentUserId: u.parentUserId,
       createdAt: u.createdAt,
@@ -74,7 +85,7 @@ export async function registerRoutes(
   app.post("/api/users", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
-    const { username, password, hotelName, role: newRole } = req.body;
+    const { username, password, hotelName, role: newRole, logoUrl } = req.body;
     if (!username || !password || !hotelName) {
       return res.status(400).json({ message: "Username, password, and hotel name are required" });
     }
@@ -92,8 +103,8 @@ export async function registerRoutes(
         return res.status(409).json({ message: "Username already exists" });
       }
     }
-    const user = await storage.createUser({ username, password, role: targetRole, hotelName });
-    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, isActive: user.isActive, parentUserId: user.parentUserId });
+    const user = await storage.createUser({ username, password, role: targetRole, hotelName, logoUrl: logoUrl || null });
+    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl: user.logoUrl, isActive: user.isActive, parentUserId: user.parentUserId });
   });
 
   // Supervisor or Manager: Create sub-account for a hotel user (shared library)
@@ -135,6 +146,17 @@ export async function registerRoutes(
     if (!password) return res.status(400).json({ message: "Password is required" });
     await storage.updateUserPassword(id, password);
     return res.json({ message: "Password updated" });
+  });
+
+  // Supervisor: Update logo for any user
+  app.patch("/api/users/:id/logo", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const { logoUrl } = req.body;
+    await storage.updateUserLogo(id, logoUrl || null);
+    return res.json({ message: "Logo updated" });
   });
 
   // Supervisor or Manager: Toggle active status of a hotel user

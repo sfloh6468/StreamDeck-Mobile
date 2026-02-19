@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus } from "lucide-react";
 
 type ManagedUser = {
   id: number;
   username: string;
   role: string;
   hotelName: string;
+  logoUrl: string | null;
   isActive: boolean;
   parentUserId: number | null;
   createdAt: string;
@@ -26,9 +27,25 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [newPasswordValue, setNewPasswordValue] = useState("");
   const [showSubAccountForm, setShowSubAccountForm] = useState<ManagedUser | null>(null);
   const [subAccountPassword, setSubAccountPassword] = useState("");
+  const [newLogoPreview, setNewLogoPreview] = useState<string | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const logout = useLogout();
+
+  const handleLogoFile = (file: File, callback: (dataUrl: string) => void) => {
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Error", description: "Please select an image file.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: "Error", description: "Image must be under 5MB.", variant: "destructive" });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => callback(reader.result as string);
+    reader.readAsDataURL(file);
+  };
 
   const { data: managedUsers, isLoading } = useQuery<ManagedUser[]>({
     queryKey: ["/api/users"],
@@ -42,7 +59,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const managerExists = managedUsers?.some((u) => u.role === "manager") || false;
 
   const createUser = useMutation({
-    mutationFn: async (data: { username: string; password: string; hotelName: string; role: string }) => {
+    mutationFn: async (data: { username: string; password: string; hotelName: string; role: string; logoUrl?: string | null }) => {
       const res = await apiRequest("POST", "/api/users", data);
       return await res.json();
     },
@@ -52,7 +69,21 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       setNewUsername("");
       setNewPassword("");
       setNewHotelName("");
+      setNewLogoPreview(null);
       toast({ title: "Success", description: "Account created." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const updateLogo = useMutation({
+    mutationFn: async ({ id, logoUrl }: { id: number; logoUrl: string | null }) => {
+      await apiRequest("PATCH", `/api/users/${id}/logo`, { logoUrl });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      toast({ title: "Success", description: "Logo updated." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -113,7 +144,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUsername || !newPassword || !newHotelName) return;
-    createUser.mutate({ username: newUsername, password: newPassword, hotelName: newHotelName, role: createRole });
+    createUser.mutate({ username: newUsername, password: newPassword, hotelName: newHotelName, role: createRole, logoUrl: newLogoPreview });
   };
 
   const handleChangePassword = (e: React.FormEvent) => {
@@ -127,6 +158,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     setNewUsername("");
     setNewPassword("");
     setNewHotelName("");
+    setNewLogoPreview(null);
     setShowCreateForm(true);
   };
 
@@ -246,6 +278,8 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                           onChangePassword={() => { setChangePasswordId(u.id); setNewPasswordValue(""); }}
                           onToggleActive={() => toggleActive.mutate(u.id)}
                           onAddSubAccount={() => { setShowSubAccountForm(u); setSubAccountPassword(""); }}
+                          onUpdateLogo={(logoUrl) => updateLogo.mutate({ id: u.id, logoUrl })}
+                          handleLogoFile={handleLogoFile}
                           showToggle={true}
                           subAccounts={subs}
                           onToggleSubActive={(id) => toggleActive.mutate(id)}
@@ -281,6 +315,42 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                     <label className="text-sm font-medium text-gray-400">{createRole === "manager" ? "Name" : "Hotel / Room Name"}</label>
                     <input type="text" value={newHotelName} onChange={(e) => setNewHotelName(e.target.value)} className={inputClass} placeholder={createRole === "manager" ? "e.g. John Manager" : "e.g. Grand Palace Hotel"} required autoFocus data-testid="input-hotel-name" />
                   </div>
+                  {createRole === "hotel" && (
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium text-gray-400">Hotel Logo (optional)</label>
+                      <div className="flex items-center gap-4">
+                        {newLogoPreview ? (
+                          <div className="relative w-20 h-20 rounded-xl overflow-hidden border border-white/10 shrink-0">
+                            <img src={newLogoPreview} alt="Logo preview" className="w-full h-full object-contain bg-black" />
+                            <button type="button" onClick={() => { setNewLogoPreview(null); if (logoInputRef.current) logoInputRef.current.value = ""; }} className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white" data-testid="button-remove-logo-preview">
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="w-20 h-20 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-gray-500 shrink-0">
+                            <ImagePlus className="w-6 h-6" />
+                          </div>
+                        )}
+                        <div className="flex-1">
+                          <input
+                            ref={logoInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) handleLogoFile(file, setNewLogoPreview);
+                            }}
+                            className="hidden"
+                            data-testid="input-logo-file"
+                          />
+                          <button type="button" onClick={() => logoInputRef.current?.click()} className="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm text-gray-300 hover:text-white border border-white/10 transition-colors" data-testid="button-upload-logo">
+                            Choose Image
+                          </button>
+                          <p className="text-xs text-gray-500 mt-1">PNG, JPG up to 5MB</p>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400">Login Username</label>
                     <input type="text" value={newUsername} onChange={(e) => setNewUsername(e.target.value)} className={inputClass} placeholder="e.g. manager1" required data-testid="input-new-username" />
@@ -388,7 +458,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   );
 }
 
-function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActive, onAddSubAccount, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
   user: ManagedUser;
   icon: React.ReactNode;
   iconBg: string;
@@ -396,12 +466,15 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActi
   onChangePassword: () => void;
   onToggleActive?: () => void;
   onAddSubAccount?: () => void;
+  onUpdateLogo?: (logoUrl: string | null) => void;
+  handleLogoFile?: (file: File, callback: (dataUrl: string) => void) => void;
   showToggle: boolean;
   subAccounts?: ManagedUser[];
   onToggleSubActive?: (id: number) => void;
   onDeleteSub?: (id: number) => void;
   onChangeSubPassword?: (id: number) => void;
 }) {
+  const logoFileRef = useRef<HTMLInputElement>(null);
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -411,7 +484,13 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActi
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-3 min-w-0">
-          <div className={`p-2 ${iconBg} rounded-lg shrink-0`}>{icon}</div>
+          {user.logoUrl ? (
+            <div className="w-10 h-10 rounded-lg overflow-hidden shrink-0 border border-white/10">
+              <img src={user.logoUrl} alt="Logo" className="w-full h-full object-contain bg-black" />
+            </div>
+          ) : (
+            <div className={`p-2 ${iconBg} rounded-lg shrink-0`}>{icon}</div>
+          )}
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-lg font-semibold text-white truncate" data-testid={`text-user-name-${user.id}`}>{user.hotelName}</h3>
@@ -440,6 +519,24 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onToggleActi
             >
               <Users className="w-4 h-4" />
             </motion.button>
+          )}
+          {onUpdateLogo && handleLogoFile && (
+            <>
+              <input ref={logoFileRef} type="file" accept="image/*" className="hidden" data-testid={`input-logo-${user.id}`}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleLogoFile(file, (dataUrl) => onUpdateLogo(dataUrl));
+                  if (logoFileRef.current) logoFileRef.current.value = "";
+                }}
+              />
+              <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => logoFileRef.current?.click()}
+                className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+                title="Upload logo"
+                data-testid={`button-upload-logo-${user.id}`}
+              >
+                <ImagePlus className="w-4 h-4" />
+              </motion.button>
+            </>
           )}
           <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onChangePassword}
             className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"

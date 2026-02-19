@@ -161,9 +161,15 @@ export default function Home({ user }: { user: AuthUser }) {
     <div className="min-h-screen bg-background text-foreground pb-20">
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="p-2 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20">
-            <Tv className="w-8 h-8 text-white" />
-          </div>
+          {user.logoUrl ? (
+            <div className="w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden shadow-lg shrink-0">
+              <img src={user.logoUrl} alt="Hotel Logo" className="w-full h-full object-contain" data-testid="img-hotel-logo" />
+            </div>
+          ) : (
+            <div className="p-2 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20">
+              <Tv className="w-8 h-8 text-white" />
+            </div>
+          )}
           <div>
             <h1 className="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
               StreamDeck<span className="text-primary">.TV</span>

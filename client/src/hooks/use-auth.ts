@@ -6,6 +6,7 @@ export type AuthUser = {
   username: string;
   role: string;
   hotelName: string | null;
+  logoUrl: string | null;
 };
 
 export function useAuth() {
