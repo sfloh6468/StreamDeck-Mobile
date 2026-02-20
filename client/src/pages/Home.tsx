@@ -29,11 +29,18 @@ const CATEGORY_IMAGES: Record<string, string> = {
   Kids: catKids,
 };
 
-const LANGUAGE_FLAGS: Record<string, string> = {
+const LANGUAGE_CODES: Record<string, string> = {
   English: "EN",
   "中文": "ZH",
   Malay: "MY",
   Tamil: "TA",
+};
+
+const LANGUAGE_COLORS: Record<string, { from: string; to: string; border: string; glow: string; accent: string }> = {
+  English: { from: "from-blue-600/30", to: "to-indigo-900/40", border: "border-blue-500/30", glow: "shadow-blue-500/20", accent: "text-blue-400" },
+  "中文": { from: "from-red-600/30", to: "to-amber-900/40", border: "border-red-500/30", glow: "shadow-red-500/20", accent: "text-red-400" },
+  Malay: { from: "from-emerald-600/30", to: "to-teal-900/40", border: "border-emerald-500/30", glow: "shadow-emerald-500/20", accent: "text-emerald-400" },
+  Tamil: { from: "from-orange-600/30", to: "to-rose-900/40", border: "border-orange-500/30", glow: "shadow-orange-500/20", accent: "text-orange-400" },
 };
 
 const CATEGORY_TRANSLATIONS: Record<string, Record<string, string>> = {
@@ -210,23 +217,27 @@ export default function Home({ user }: { user: AuthUser }) {
               Select Language
             </h2>
             <p className="text-gray-400 mb-10 text-lg">Choose a language to browse videos</p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {LANGUAGES.map((lang) => {
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-5 md:gap-6">
+              {LANGUAGES.map((lang, index) => {
                 const count = videos?.filter((v) => v.language === lang).length || 0;
+                const colors = LANGUAGE_COLORS[lang] || LANGUAGE_COLORS["English"];
                 return (
                   <motion.button
                     key={lang}
-                    whileHover={{ scale: 1.05 }}
-                    whileTap={{ scale: 0.95 }}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.1, duration: 0.4 }}
+                    whileHover={{ scale: 1.06, y: -4 }}
+                    whileTap={{ scale: 0.97 }}
                     onClick={() => setSelectedLanguage(lang)}
-                    className="relative aspect-[4/3] rounded-2xl bg-card border border-white/10 flex flex-col items-center justify-center gap-3 tv-focus outline-none overflow-hidden group"
+                    className={`relative aspect-[4/3] rounded-2xl bg-gradient-to-br ${colors.from} ${colors.to} border ${colors.border} flex flex-col items-center justify-center gap-2 tv-focus outline-none overflow-hidden group shadow-lg ${colors.glow} hover:shadow-xl transition-shadow`}
                     tabIndex={0}
                     data-testid={`button-language-${lang}`}
                   >
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity" />
-                    <span className="text-4xl md:text-5xl font-bold text-primary">{LANGUAGE_FLAGS[lang]}</span>
-                    <span className="text-xl md:text-2xl font-semibold text-white">{lang}</span>
-                    <span className="text-sm text-gray-400">{count} video{count !== 1 ? "s" : ""}</span>
+                    <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-300" />
+                    <span className={`text-4xl md:text-5xl font-black ${colors.accent} drop-shadow-lg`}>{LANGUAGE_CODES[lang]}</span>
+                    <span className="text-lg md:text-xl font-bold text-white">{lang}</span>
+                    <span className="text-xs text-white/60 font-medium">{count} video{count !== 1 ? "s" : ""}</span>
                   </motion.button>
                 );
               })}
