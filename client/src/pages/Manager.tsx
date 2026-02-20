@@ -7,11 +7,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null };
 type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; createdAt: string };
+type AccessCode = {
+  id: number; code: string; userId: number; durationDays: number; status: string;
+  activatedAt: string | null; expiresAt: string | null; createdAt: string; computedStatus: string;
+};
 
 const formSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -31,6 +35,10 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [subAccountPassword, setSubAccountPassword] = useState("");
   const [shareVideo, setShareVideo] = useState<Video | null>(null);
   const [shareUserIds, setShareUserIds] = useState<number[]>([]);
+  const [showAccessCodes, setShowAccessCodes] = useState<HotelUser | null>(null);
+  const [generateCount, setGenerateCount] = useState("50");
+  const [generateDuration, setGenerateDuration] = useState("1");
+  const [codeFilter, setCodeFilter] = useState<"all" | "unused" | "active" | "expired">("all");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const logout = useLogout();
@@ -52,6 +60,17 @@ export default function Manager({ user }: { user: AuthUser }) {
       return await res.json();
     },
     enabled: !!selectedUser,
+  });
+
+  const accessCodeUserId = showAccessCodes ? (showAccessCodes.parentUserId || showAccessCodes.id) : null;
+  const { data: accessCodes, isLoading: loadingCodes } = useQuery<AccessCode[]>({
+    queryKey: ["/api/access-codes", accessCodeUserId],
+    queryFn: async () => {
+      const res = await fetch(`/api/access-codes/${accessCodeUserId}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch codes");
+      return await res.json();
+    },
+    enabled: !!accessCodeUserId,
   });
 
   const toggleActive = useMutation({
@@ -88,6 +107,39 @@ export default function Manager({ user }: { user: AuthUser }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
       toast({ title: "Deleted", description: "Video removed." });
+    },
+  });
+
+  const generateCodes = useMutation({
+    mutationFn: async ({ userId, count, durationDays }: { userId: number; count: number; durationDays: number }) => {
+      const res = await apiRequest("POST", `/api/access-codes/${userId}/generate`, { count, durationDays });
+      return await res.json();
+    },
+    onSuccess: (data: AccessCode[]) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/access-codes", accessCodeUserId] });
+      toast({ title: "Generated", description: `${data.length} access codes created.` });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const deleteCode = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/access-codes/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/access-codes", accessCodeUserId] });
+    },
+  });
+
+  const deleteAllCodes = useMutation({
+    mutationFn: async (userId: number) => {
+      await apiRequest("DELETE", `/api/access-codes/user/${userId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/access-codes", accessCodeUserId] });
+      toast({ title: "Cleared", description: "All access codes removed." });
     },
   });
 
@@ -160,6 +212,29 @@ export default function Manager({ user }: { user: AuthUser }) {
   const getSubAccounts = (parentId: number) => {
     if (!hotelUsers) return [];
     return hotelUsers.filter((u) => u.parentUserId === parentId);
+  };
+
+  const filteredCodes = useMemo(() => {
+    if (!accessCodes) return [];
+    if (codeFilter === "all") return accessCodes;
+    return accessCodes.filter((c) => c.computedStatus === codeFilter);
+  }, [accessCodes, codeFilter]);
+
+  const exportCodes = () => {
+    if (!filteredCodes || !showAccessCodes) return;
+    const lines = [`Access Codes for ${showAccessCodes.hotelName} (@${showAccessCodes.username})`, `Generated: ${new Date().toLocaleString()}`, "", "Code | Duration | Status | Activated | Expires", "------|----------|--------|-----------|--------"];
+    for (const c of filteredCodes) {
+      const activated = c.activatedAt ? new Date(c.activatedAt).toLocaleString() : "-";
+      const expires = c.expiresAt ? new Date(c.expiresAt).toLocaleString() : "-";
+      lines.push(`${c.code} | ${c.durationDays} day(s) | ${c.computedStatus} | ${activated} | ${expires}`);
+    }
+    const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `access-codes-${showAccessCodes.username}-${Date.now()}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const inputClass = "w-full px-4 py-3 rounded-xl bg-secondary/50 border border-white/10 text-white placeholder:text-gray-600 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all";
@@ -268,6 +343,16 @@ export default function Manager({ user }: { user: AuthUser }) {
                           </div>
                         </motion.button>
                         <div className="flex items-center gap-1 shrink-0">
+                          <motion.button
+                            whileHover={{ scale: 1.1 }}
+                            whileTap={{ scale: 0.9 }}
+                            onClick={(e) => { e.stopPropagation(); setShowAccessCodes(hu); }}
+                            className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+                            title="Access codes"
+                            data-testid={`button-access-codes-${hu.id}`}
+                          >
+                            <Ticket className="w-4 h-4" />
+                          </motion.button>
                           <motion.button
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
@@ -418,12 +503,8 @@ export default function Manager({ user }: { user: AuthUser }) {
             <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
               <div className="w-full max-w-2xl bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
-                  <h2 className="text-xl font-bold text-white">
-                    Add Video to {selectedUser?.hotelName}
-                  </h2>
-                  <button onClick={() => { setShowAddForm(false); reset(); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-add">
-                    <X className="w-6 h-6" />
-                  </button>
+                  <h2 className="text-xl font-bold text-white">Add Video to {selectedUser?.hotelName}</h2>
+                  <button onClick={() => { setShowAddForm(false); reset(); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-add"><X className="w-6 h-6" /></button>
                 </div>
                 <form onSubmit={handleSubmit(onSubmitVideo)} className="p-8 space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -472,18 +553,121 @@ export default function Manager({ user }: { user: AuthUser }) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {showAccessCodes && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setShowAccessCodes(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-2xl bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] flex flex-col">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-access-codes-title">
+                    <Ticket className="w-5 h-5 inline mr-2" />Access Codes - {showAccessCodes.hotelName}
+                  </h2>
+                  <button onClick={() => setShowAccessCodes(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-codes">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-4 overflow-y-auto flex-1">
+                  <div className="bg-white/5 rounded-xl p-4">
+                    <p className="text-sm text-gray-400 mb-3">Generate guest access codes. Each code is 4 characters. Countdown starts when first used to log in.</p>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <div className="flex-1 space-y-1">
+                        <label className="text-xs text-gray-500">Count (max 500)</label>
+                        <input type="number" min="1" max="500" value={generateCount} onChange={(e) => setGenerateCount(e.target.value)} className={inputClass} data-testid="input-code-count" />
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <label className="text-xs text-gray-500">Duration</label>
+                        <select value={generateDuration} onChange={(e) => setGenerateDuration(e.target.value)} className={selectClass} data-testid="select-duration">
+                          <option value="1" className="bg-card text-white">1 Day</option>
+                          <option value="2" className="bg-card text-white">2 Days</option>
+                          <option value="3" className="bg-card text-white">3 Days</option>
+                        </select>
+                      </div>
+                      <div className="flex items-end">
+                        <button
+                          onClick={() => generateCodes.mutate({ userId: showAccessCodes.id, count: parseInt(generateCount) || 50, durationDays: parseInt(generateDuration) || 1 })}
+                          disabled={generateCodes.isPending}
+                          className="px-6 py-3 rounded-xl font-semibold bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2 whitespace-nowrap"
+                          data-testid="button-generate-codes"
+                        >
+                          {generateCodes.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                          Generate
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex gap-2 flex-wrap">
+                      {(["all", "unused", "active", "expired"] as const).map((f) => (
+                        <button
+                          key={f}
+                          onClick={() => setCodeFilter(f)}
+                          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${codeFilter === f ? "bg-primary/20 text-primary border border-primary/30" : "bg-white/5 text-gray-400 border border-white/5 hover:bg-white/10"}`}
+                          data-testid={`button-filter-${f}`}
+                        >
+                          {f.charAt(0).toUpperCase() + f.slice(1)}
+                          {accessCodes && ` (${f === "all" ? accessCodes.length : accessCodes.filter((c) => c.computedStatus === f).length})`}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
+                      <button onClick={exportCodes} className="px-3 py-1.5 rounded-lg text-sm font-medium bg-white/5 text-gray-400 border border-white/5 hover:bg-white/10 hover:text-white transition-colors flex items-center gap-1" data-testid="button-export-codes">
+                        <Download className="w-3 h-3" /> Export
+                      </button>
+                      {accessCodes && accessCodes.length > 0 && (
+                        <button onClick={() => deleteAllCodes.mutate(accessCodeUserId!)} disabled={deleteAllCodes.isPending} className="px-3 py-1.5 rounded-lg text-sm font-medium bg-destructive/10 text-destructive border border-destructive/20 hover:bg-destructive/20 transition-colors flex items-center gap-1" data-testid="button-clear-codes">
+                          <Trash2 className="w-3 h-3" /> Clear All
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {loadingCodes ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                    </div>
+                  ) : !filteredCodes || filteredCodes.length === 0 ? (
+                    <p className="text-sm text-gray-500 text-center py-8">No access codes found. Generate some above.</p>
+                  ) : (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-[40vh] overflow-y-auto">
+                      {filteredCodes.map((c) => (
+                        <div key={c.id} className={`flex items-center justify-between gap-1 px-3 py-2 rounded-lg border text-sm ${c.computedStatus === "unused" ? "bg-white/5 border-white/10" : c.computedStatus === "active" ? "bg-green-500/10 border-green-500/20" : "bg-red-500/10 border-red-500/20 opacity-60"}`} data-testid={`code-entry-${c.id}`}>
+                          <div className="min-w-0">
+                            <span className="font-mono font-bold text-white" data-testid={`text-code-${c.id}`}>{c.code}</span>
+                            <div className="flex items-center gap-1 text-xs text-gray-400">
+                              <Clock className="w-3 h-3" />
+                              <span>{c.durationDays}d</span>
+                              {c.computedStatus !== "unused" && (
+                                <span className={c.computedStatus === "active" ? "text-green-400" : "text-red-400"}>
+                                  {c.computedStatus}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => deleteCode.mutate(c.id)} className="p-1 rounded text-gray-500 hover:text-destructive transition-colors shrink-0" data-testid={`button-delete-code-${c.id}`}>
+                            <X className="w-3 h-3" />
+                          </motion.button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {showSubAccountForm && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} />
             <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
               <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
                 <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
-                  <h2 className="text-xl font-bold text-white" data-testid="text-sub-account-title">
-                    Add Guest Login
-                  </h2>
-                  <button onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-sub">
-                    <X className="w-6 h-6" />
-                  </button>
+                  <h2 className="text-xl font-bold text-white" data-testid="text-sub-account-title">Add Guest Login</h2>
+                  <button onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-sub"><X className="w-6 h-6" /></button>
                 </div>
                 <div className="p-6 space-y-4">
                   <div className="bg-white/5 rounded-xl p-4">
@@ -494,15 +678,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                   <p className="text-sm text-gray-400">This creates a new guest login that shares the same video library. The guest will use the same username (<span className="text-white font-medium">{showSubAccountForm.username}</span>) but a different password.</p>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Key className="w-4 h-4" /> Guest Password</label>
-                    <input
-                      type="text"
-                      value={subAccountPassword}
-                      onChange={(e) => setSubAccountPassword(e.target.value)}
-                      className={inputClass}
-                      placeholder="Enter a unique password for this guest"
-                      autoFocus
-                      data-testid="input-sub-password"
-                    />
+                    <input type="text" value={subAccountPassword} onChange={(e) => setSubAccountPassword(e.target.value)} className={inputClass} placeholder="Enter a unique password for this guest" autoFocus data-testid="input-sub-password" />
                   </div>
                   <div className="flex justify-end gap-3 pt-2">
                     <button type="button" onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors" data-testid="button-cancel-sub">Cancel</button>
@@ -529,12 +705,8 @@ export default function Manager({ user }: { user: AuthUser }) {
             <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
               <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[80vh] flex flex-col">
                 <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
-                  <h2 className="text-xl font-bold text-white" data-testid="text-share-title">
-                    Share Video
-                  </h2>
-                  <button onClick={() => { setShareVideo(null); setShareUserIds([]); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-share">
-                    <X className="w-6 h-6" />
-                  </button>
+                  <h2 className="text-xl font-bold text-white" data-testid="text-share-title">Share Video</h2>
+                  <button onClick={() => { setShareVideo(null); setShareUserIds([]); }} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-share"><X className="w-6 h-6" /></button>
                 </div>
                 <div className="p-6 space-y-4 overflow-y-auto flex-1">
                   <div className="bg-white/5 rounded-xl p-4">
@@ -545,19 +717,11 @@ export default function Manager({ user }: { user: AuthUser }) {
                   <p className="text-sm text-gray-400">Select which user accounts should have access to this video:</p>
                   <div className="space-y-2">
                     {parentUsers.filter((u) => u.id !== shareVideo.userId).map((u) => (
-                      <button
-                        key={u.id}
-                        onClick={() => toggleShareUser(u.id)}
-                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
-                          shareUserIds.includes(u.id)
-                            ? "bg-primary/20 border border-primary/30"
-                            : "bg-white/5 border border-white/10 hover:bg-white/10"
-                        }`}
+                      <button key={u.id} onClick={() => toggleShareUser(u.id)}
+                        className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${shareUserIds.includes(u.id) ? "bg-primary/20 border border-primary/30" : "bg-white/5 border border-white/10 hover:bg-white/10"}`}
                         data-testid={`button-toggle-share-${u.id}`}
                       >
-                        <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${
-                          shareUserIds.includes(u.id) ? "bg-primary" : "bg-white/10"
-                        }`}>
+                        <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${shareUserIds.includes(u.id) ? "bg-primary" : "bg-white/10"}`}>
                           {shareUserIds.includes(u.id) && <Check className="w-3 h-3 text-white" />}
                         </div>
                         <div className="text-left min-w-0">

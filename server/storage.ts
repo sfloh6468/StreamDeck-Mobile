@@ -1,4 +1,4 @@
-import { users, videos, videoShares, type User, type InsertUser, type Video, type InsertVideo, type VideoShare } from "@shared/schema";
+import { users, videos, videoShares, allowedIps, guestAccessCodes, type User, type InsertUser, type Video, type InsertVideo, type VideoShare, type AllowedIp, type InsertAllowedIp, type GuestAccessCode, type InsertGuestAccessCode } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, inArray, or } from "drizzle-orm";
 
@@ -12,6 +12,7 @@ export interface IStorage {
   updateUserActiveStatus(id: number, isActive: boolean): Promise<void>;
   updateUserLogo(id: number, logoUrl: string | null): Promise<void>;
   updateUser(id: number, data: { username?: string; hotelName?: string }): Promise<User>;
+  updateUserLandingPage(id: number, data: { landingPageEnabled?: boolean; landingImage1?: string | null; landingImage2?: string | null; landingImage3?: string | null }): Promise<User>;
   deleteUser(id: number): Promise<void>;
 
   getVideos(): Promise<Video[]>;
@@ -25,6 +26,17 @@ export interface IStorage {
   shareVideo(videoId: number, userId: number): Promise<VideoShare>;
   unshareVideo(videoId: number, userId: number): Promise<void>;
   deleteSharesByVideoId(videoId: number): Promise<void>;
+
+  getAllowedIps(): Promise<AllowedIp[]>;
+  addAllowedIp(ip: InsertAllowedIp): Promise<AllowedIp>;
+  deleteAllowedIp(id: number): Promise<void>;
+
+  getAccessCodesByUserId(userId: number): Promise<GuestAccessCode[]>;
+  getAccessCodeByCode(code: string, userId: number): Promise<GuestAccessCode | undefined>;
+  createAccessCodes(codes: InsertGuestAccessCode[]): Promise<GuestAccessCode[]>;
+  activateAccessCode(id: number): Promise<GuestAccessCode>;
+  deleteAccessCode(id: number): Promise<void>;
+  deleteAccessCodesByUserId(userId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -71,11 +83,22 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async updateUserLandingPage(id: number, data: { landingPageEnabled?: boolean; landingImage1?: string | null; landingImage2?: string | null; landingImage3?: string | null }): Promise<User> {
+    const updateData: Record<string, any> = {};
+    if (data.landingPageEnabled !== undefined) updateData.landingPageEnabled = data.landingPageEnabled;
+    if (data.landingImage1 !== undefined) updateData.landingImage1 = data.landingImage1;
+    if (data.landingImage2 !== undefined) updateData.landingImage2 = data.landingImage2;
+    if (data.landingImage3 !== undefined) updateData.landingImage3 = data.landingImage3;
+    const [updated] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
   async deleteUser(id: number): Promise<void> {
     const allUsers = await db.select().from(users).where(eq(users.parentUserId, id));
     for (const sub of allUsers) {
       await db.delete(users).where(eq(users.id, sub.id));
     }
+    await db.delete(guestAccessCodes).where(eq(guestAccessCodes.userId, id));
     await db.delete(videos).where(eq(videos.userId, id));
     await db.delete(users).where(eq(users.id, id));
   }
@@ -135,6 +158,56 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSharesByVideoId(videoId: number): Promise<void> {
     await db.delete(videoShares).where(eq(videoShares.videoId, videoId));
+  }
+
+  async getAllowedIps(): Promise<AllowedIp[]> {
+    return await db.select().from(allowedIps);
+  }
+
+  async addAllowedIp(ip: InsertAllowedIp): Promise<AllowedIp> {
+    const [result] = await db.insert(allowedIps).values(ip).returning();
+    return result;
+  }
+
+  async deleteAllowedIp(id: number): Promise<void> {
+    await db.delete(allowedIps).where(eq(allowedIps.id, id));
+  }
+
+  async getAccessCodesByUserId(userId: number): Promise<GuestAccessCode[]> {
+    return await db.select().from(guestAccessCodes).where(eq(guestAccessCodes.userId, userId));
+  }
+
+  async getAccessCodeByCode(code: string, userId: number): Promise<GuestAccessCode | undefined> {
+    const [result] = await db.select().from(guestAccessCodes).where(
+      and(eq(guestAccessCodes.code, code), eq(guestAccessCodes.userId, userId))
+    );
+    return result;
+  }
+
+  async createAccessCodes(codes: InsertGuestAccessCode[]): Promise<GuestAccessCode[]> {
+    const results = await db.insert(guestAccessCodes).values(codes).returning();
+    return results;
+  }
+
+  async activateAccessCode(id: number): Promise<GuestAccessCode> {
+    const [code] = await db.select().from(guestAccessCodes).where(eq(guestAccessCodes.id, id));
+    if (!code) throw new Error("Access code not found");
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + code.durationDays * 24 * 60 * 60 * 1000);
+    const [updated] = await db.update(guestAccessCodes).set({
+      status: "active",
+      activatedAt: now,
+      expiresAt,
+    }).where(eq(guestAccessCodes.id, id)).returning();
+    return updated;
+  }
+
+  async deleteAccessCode(id: number): Promise<void> {
+    await db.delete(guestAccessCodes).where(eq(guestAccessCodes.id, id));
+  }
+
+  async deleteAccessCodesByUserId(userId: number): Promise<void> {
+    await db.delete(guestAccessCodes).where(eq(guestAccessCodes.userId, userId));
   }
 }
 

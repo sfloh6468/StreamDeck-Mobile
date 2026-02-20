@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil, Globe, Image as ImageIcon, Eye } from "lucide-react";
 
 type ManagedUser = {
   id: number;
@@ -14,6 +14,17 @@ type ManagedUser = {
   logoUrl: string | null;
   isActive: boolean;
   parentUserId: number | null;
+  createdAt: string;
+  landingPageEnabled: boolean;
+  landingImage1: string | null;
+  landingImage2: string | null;
+  landingImage3: string | null;
+};
+
+type AllowedIp = {
+  id: number;
+  ip: string;
+  label: string | null;
   createdAt: string;
 };
 
@@ -31,12 +42,30 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [editingUser, setEditingUser] = useState<ManagedUser | null>(null);
   const [editUsername, setEditUsername] = useState("");
   const [editHotelName, setEditHotelName] = useState("");
+  const [showIpSection, setShowIpSection] = useState(false);
+  const [newIp, setNewIp] = useState("");
+  const [newIpLabel, setNewIpLabel] = useState("");
+  const [landingPageUser, setLandingPageUser] = useState<ManagedUser | null>(null);
+  const [lpEnabled, setLpEnabled] = useState(false);
+  const [lpImage1, setLpImage1] = useState<string | null>(null);
+  const [lpImage2, setLpImage2] = useState<string | null>(null);
+  const [lpImage3, setLpImage3] = useState<string | null>(null);
+  const [newLpEnabled, setNewLpEnabled] = useState(false);
+  const [newLpImage1, setNewLpImage1] = useState<string | null>(null);
+  const [newLpImage2, setNewLpImage2] = useState<string | null>(null);
+  const [newLpImage3, setNewLpImage3] = useState<string | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
+  const lpImageRef1 = useRef<HTMLInputElement>(null);
+  const lpImageRef2 = useRef<HTMLInputElement>(null);
+  const lpImageRef3 = useRef<HTMLInputElement>(null);
+  const newLpImageRef1 = useRef<HTMLInputElement>(null);
+  const newLpImageRef2 = useRef<HTMLInputElement>(null);
+  const newLpImageRef3 = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const logout = useLogout();
 
-  const handleLogoFile = (file: File, callback: (dataUrl: string) => void) => {
+  const handleImageFile = (file: File, callback: (dataUrl: string) => void) => {
     if (!file.type.startsWith("image/")) {
       toast({ title: "Error", description: "Please select an image file.", variant: "destructive" });
       return;
@@ -59,10 +88,19 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     },
   });
 
+  const { data: allowedIps } = useQuery<AllowedIp[]>({
+    queryKey: ["/api/allowed-ips"],
+    queryFn: async () => {
+      const res = await fetch("/api/allowed-ips", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch IPs");
+      return await res.json();
+    },
+  });
+
   const managerExists = managedUsers?.some((u) => u.role === "manager") || false;
 
   const createUser = useMutation({
-    mutationFn: async (data: { username: string; password: string; hotelName: string; role: string; logoUrl?: string | null }) => {
+    mutationFn: async (data: { username: string; password: string; hotelName: string; role: string; logoUrl?: string | null; landingPageEnabled?: boolean; landingImage1?: string | null; landingImage2?: string | null; landingImage3?: string | null }) => {
       const res = await apiRequest("POST", "/api/users", data);
       return await res.json();
     },
@@ -73,6 +111,10 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       setNewPassword("");
       setNewHotelName("");
       setNewLogoPreview(null);
+      setNewLpEnabled(false);
+      setNewLpImage1(null);
+      setNewLpImage2(null);
+      setNewLpImage3(null);
       toast({ title: "Success", description: "Account created." });
     },
     onError: (err: Error) => {
@@ -159,10 +201,54 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     },
   });
 
+  const addIp = useMutation({
+    mutationFn: async ({ ip, label }: { ip: string; label: string }) => {
+      const res = await apiRequest("POST", "/api/allowed-ips", { ip, label });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/allowed-ips"] });
+      setNewIp("");
+      setNewIpLabel("");
+      toast({ title: "Success", description: "IP added to whitelist." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const deleteIp = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/allowed-ips/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/allowed-ips"] });
+      toast({ title: "Removed", description: "IP removed from whitelist." });
+    },
+  });
+
+  const updateLandingPage = useMutation({
+    mutationFn: async ({ id, landingPageEnabled, landingImage1, landingImage2, landingImage3 }: { id: number; landingPageEnabled: boolean; landingImage1: string | null; landingImage2: string | null; landingImage3: string | null }) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}/landing-page`, { landingPageEnabled, landingImage1, landingImage2, landingImage3 });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setLandingPageUser(null);
+      toast({ title: "Success", description: "Landing page updated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUsername || !newPassword || !newHotelName) return;
-    createUser.mutate({ username: newUsername, password: newPassword, hotelName: newHotelName, role: createRole, logoUrl: newLogoPreview });
+    createUser.mutate({
+      username: newUsername, password: newPassword, hotelName: newHotelName, role: createRole, logoUrl: newLogoPreview,
+      landingPageEnabled: newLpEnabled, landingImage1: newLpImage1, landingImage2: newLpImage2, landingImage3: newLpImage3,
+    });
   };
 
   const handleChangePassword = (e: React.FormEvent) => {
@@ -177,7 +263,19 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     setNewPassword("");
     setNewHotelName("");
     setNewLogoPreview(null);
+    setNewLpEnabled(false);
+    setNewLpImage1(null);
+    setNewLpImage2(null);
+    setNewLpImage3(null);
     setShowCreateForm(true);
+  };
+
+  const openLandingPage = (u: ManagedUser) => {
+    setLandingPageUser(u);
+    setLpEnabled(u.landingPageEnabled);
+    setLpImage1(u.landingImage1);
+    setLpImage2(u.landingImage2);
+    setLpImage3(u.landingImage3);
   };
 
   const managers = managedUsers?.filter((u) => u.role === "manager") || [];
@@ -202,6 +300,16 @@ export default function Supervisor({ user }: { user: AuthUser }) {
           </div>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => setShowIpSection(!showIpSection)}
+            className={`flex items-center gap-2 px-5 py-3 rounded-full font-semibold backdrop-blur-sm border transition-colors ${showIpSection ? "bg-primary/20 text-primary border-primary/30" : "bg-white/5 text-gray-400 border-white/5 hover:bg-white/10 hover:text-white"}`}
+            data-testid="button-toggle-ip"
+          >
+            <Globe className="w-5 h-5" />
+            <span className="hidden sm:inline">IP Security</span>
+          </motion.button>
           {!managerExists && (
             <motion.button
               whileHover={{ scale: 1.05 }}
@@ -238,6 +346,78 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       </header>
 
       <main className="container mx-auto px-6 py-8 md:px-12">
+        <AnimatePresence>
+          {showIpSection && (
+            <motion.section
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mb-10 overflow-hidden"
+            >
+              <div className="bg-card border border-white/10 rounded-2xl p-6">
+                <div className="flex items-center gap-3 mb-4">
+                  <Globe className="w-6 h-6 text-primary" />
+                  <h2 className="text-xl font-bold text-white" data-testid="text-ip-security">IP Security Whitelist</h2>
+                </div>
+                <p className="text-sm text-gray-400 mb-4">
+                  When IPs are listed here, only these networks can access StreamDeck. Leave empty to allow all IPs. Supervisor is always exempt.
+                </p>
+
+                <div className="flex flex-col sm:flex-row gap-3 mb-4">
+                  <input
+                    type="text"
+                    value={newIp}
+                    onChange={(e) => setNewIp(e.target.value)}
+                    className={`${inputClass} sm:max-w-[200px]`}
+                    placeholder="e.g. 203.0.113.5"
+                    data-testid="input-new-ip"
+                  />
+                  <input
+                    type="text"
+                    value={newIpLabel}
+                    onChange={(e) => setNewIpLabel(e.target.value)}
+                    className={`${inputClass} sm:max-w-[250px]`}
+                    placeholder="Label (e.g. Hotel Lobby WiFi)"
+                    data-testid="input-ip-label"
+                  />
+                  <button
+                    onClick={() => { if (newIp.trim()) addIp.mutate({ ip: newIp.trim(), label: newIpLabel.trim() }); }}
+                    disabled={!newIp.trim() || addIp.isPending}
+                    className="px-6 py-3 rounded-xl font-semibold bg-primary text-white hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all shrink-0"
+                    data-testid="button-add-ip"
+                  >
+                    {addIp.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : "Add IP"}
+                  </button>
+                </div>
+
+                {(!allowedIps || allowedIps.length === 0) ? (
+                  <p className="text-sm text-gray-500 italic">No IPs whitelisted — all networks can access StreamDeck.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {allowedIps.map((ip) => (
+                      <div key={ip.id} className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-white/5 border border-white/5" data-testid={`ip-entry-${ip.id}`}>
+                        <div className="min-w-0">
+                          <span className="text-sm font-mono text-white" data-testid={`text-ip-${ip.id}`}>{ip.ip}</span>
+                          {ip.label && <span className="text-sm text-gray-400 ml-3">{ip.label}</span>}
+                        </div>
+                        <motion.button
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => deleteIp.mutate(ip.id)}
+                          className="p-2 rounded-lg text-gray-500 hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+                          data-testid={`button-delete-ip-${ip.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </motion.button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
+
         {isLoading ? (
           <div className="h-[40vh] flex flex-col items-center justify-center text-gray-400">
             <Loader2 className="w-12 h-12 animate-spin mb-4 text-primary" />
@@ -299,7 +479,8 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                           onToggleActive={() => toggleActive.mutate(u.id)}
                           onAddSubAccount={() => { setShowSubAccountForm(u); setSubAccountPassword(""); }}
                           onUpdateLogo={(logoUrl) => updateLogo.mutate({ id: u.id, logoUrl })}
-                          handleLogoFile={handleLogoFile}
+                          handleLogoFile={handleImageFile}
+                          onOpenLandingPage={() => openLandingPage(u)}
                           showToggle={true}
                           subAccounts={subs}
                           onToggleSubActive={(id) => toggleActive.mutate(id)}
@@ -321,7 +502,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setShowCreateForm(false)} />
             <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
-              <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
+              <div className="w-full max-w-md bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] overflow-y-auto">
                 <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
                   <h2 className="text-xl font-bold text-white">
                     {createRole === "manager" ? "Create Manager Account" : "Create User Account"}
@@ -336,40 +517,61 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                     <input type="text" value={newHotelName} onChange={(e) => setNewHotelName(e.target.value)} className={inputClass} placeholder={createRole === "manager" ? "e.g. John Manager" : "e.g. Grand Palace Hotel"} required autoFocus data-testid="input-hotel-name" />
                   </div>
                   {createRole === "hotel" && (
-                    <div className="space-y-2">
-                      <label className="text-sm font-medium text-gray-400">Hotel Logo (optional)</label>
-                      <div className="flex items-center gap-4">
-                        {newLogoPreview ? (
-                          <div className="relative w-20 h-20 rounded-xl overflow-hidden border border-white/10 shrink-0">
-                            <img src={newLogoPreview} alt="Logo preview" className="w-full h-full object-contain bg-black" />
-                            <button type="button" onClick={() => { setNewLogoPreview(null); if (logoInputRef.current) logoInputRef.current.value = ""; }} className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white" data-testid="button-remove-logo-preview">
-                              <X className="w-3 h-3" />
-                            </button>
+                    <>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-400">Hotel Logo (optional)</label>
+                        <div className="flex items-center gap-4">
+                          {newLogoPreview ? (
+                            <div className="relative w-20 h-20 rounded-xl overflow-hidden border border-white/10 shrink-0">
+                              <img src={newLogoPreview} alt="Logo preview" className="w-full h-full object-contain bg-black" />
+                              <button type="button" onClick={() => { setNewLogoPreview(null); if (logoInputRef.current) logoInputRef.current.value = ""; }} className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white" data-testid="button-remove-logo-preview">
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="w-20 h-20 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-gray-500 shrink-0">
+                              <ImagePlus className="w-6 h-6" />
+                            </div>
+                          )}
+                          <div className="flex-1">
+                            <input ref={logoInputRef} type="file" accept="image/*" onChange={(e) => { const file = e.target.files?.[0]; if (file) handleImageFile(file, setNewLogoPreview); }} className="hidden" data-testid="input-logo-file" />
+                            <button type="button" onClick={() => logoInputRef.current?.click()} className="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm text-gray-300 hover:text-white border border-white/10 transition-colors" data-testid="button-upload-logo">Choose Image</button>
+                            <p className="text-xs text-gray-500 mt-1">PNG, JPG up to 5MB</p>
                           </div>
-                        ) : (
-                          <div className="w-20 h-20 rounded-xl border border-dashed border-white/20 flex items-center justify-center text-gray-500 shrink-0">
-                            <ImagePlus className="w-6 h-6" />
-                          </div>
-                        )}
-                        <div className="flex-1">
-                          <input
-                            ref={logoInputRef}
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) => {
-                              const file = e.target.files?.[0];
-                              if (file) handleLogoFile(file, setNewLogoPreview);
-                            }}
-                            className="hidden"
-                            data-testid="input-logo-file"
-                          />
-                          <button type="button" onClick={() => logoInputRef.current?.click()} className="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm text-gray-300 hover:text-white border border-white/10 transition-colors" data-testid="button-upload-logo">
-                            Choose Image
-                          </button>
-                          <p className="text-xs text-gray-500 mt-1">PNG, JPG up to 5MB</p>
                         </div>
                       </div>
-                    </div>
+
+                      <div className="space-y-2">
+                        <label className="flex items-center gap-3 cursor-pointer">
+                          <input type="checkbox" checked={newLpEnabled} onChange={(e) => setNewLpEnabled(e.target.checked)} className="w-4 h-4 rounded border-white/20 bg-secondary/50 text-primary focus:ring-primary" data-testid="checkbox-landing-page-new" />
+                          <span className="text-sm font-medium text-gray-400">Enable Landing Page (ad slideshow after login)</span>
+                        </label>
+                        {newLpEnabled && (
+                          <div className="grid grid-cols-3 gap-3 mt-2">
+                            {[{ ref: newLpImageRef1, img: newLpImage1, set: setNewLpImage1, label: "Ad 1", tid: "1" },
+                              { ref: newLpImageRef2, img: newLpImage2, set: setNewLpImage2, label: "Ad 2", tid: "2" },
+                              { ref: newLpImageRef3, img: newLpImage3, set: setNewLpImage3, label: "Ad 3", tid: "3" }].map(({ ref, img, set, label, tid }) => (
+                              <div key={tid} className="relative">
+                                <input ref={ref} type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageFile(f, set); }} className="hidden" />
+                                {img ? (
+                                  <div className="relative aspect-video rounded-lg overflow-hidden border border-white/10">
+                                    <img src={img} alt={label} className="w-full h-full object-cover" />
+                                    <button type="button" onClick={() => set(null)} className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white">
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <button type="button" onClick={() => ref.current?.click()} className="w-full aspect-video rounded-lg border border-dashed border-white/20 flex flex-col items-center justify-center text-gray-500 hover:text-gray-400 hover:border-white/30 transition-colors" data-testid={`button-landing-image-new-${tid}`}>
+                                    <ImageIcon className="w-5 h-5 mb-1" />
+                                    <span className="text-xs">{label}</span>
+                                  </button>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </>
                   )}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400">Login Username</label>
@@ -449,6 +651,64 @@ export default function Supervisor({ user }: { user: AuthUser }) {
             </motion.div>
           </>
         )}
+
+        {landingPageUser && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setLandingPageUser(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-lg bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-landing-title">Landing Page - {landingPageUser.hotelName}</h2>
+                  <button onClick={() => setLandingPageUser(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-landing">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <div className="p-6 space-y-4">
+                  <p className="text-sm text-gray-400">Upload up to 3 advertisement images. After login, guests will see a fullscreen slideshow (5 seconds per image) before entering the video library.</p>
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" checked={lpEnabled} onChange={(e) => setLpEnabled(e.target.checked)} className="w-4 h-4 rounded border-white/20 bg-secondary/50 text-primary focus:ring-primary" data-testid="checkbox-landing-page" />
+                    <span className="text-sm font-medium text-white">Enable Landing Page</span>
+                  </label>
+                  {lpEnabled && (
+                    <div className="grid grid-cols-3 gap-3">
+                      {[{ ref: lpImageRef1, img: lpImage1, set: setLpImage1, label: "Ad Image 1", tid: "1" },
+                        { ref: lpImageRef2, img: lpImage2, set: setLpImage2, label: "Ad Image 2", tid: "2" },
+                        { ref: lpImageRef3, img: lpImage3, set: setLpImage3, label: "Ad Image 3", tid: "3" }].map(({ ref, img, set, label, tid }) => (
+                        <div key={tid} className="relative">
+                          <input ref={ref} type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageFile(f, set); }} className="hidden" />
+                          {img ? (
+                            <div className="relative aspect-video rounded-lg overflow-hidden border border-white/10">
+                              <img src={img} alt={label} className="w-full h-full object-cover" />
+                              <button onClick={() => set(null)} className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white">
+                                <X className="w-3 h-3" />
+                              </button>
+                            </div>
+                          ) : (
+                            <button onClick={() => ref.current?.click()} className="w-full aspect-video rounded-lg border border-dashed border-white/20 flex flex-col items-center justify-center text-gray-500 hover:text-gray-400 hover:border-white/30 transition-colors" data-testid={`button-landing-image-${tid}`}>
+                              <ImageIcon className="w-5 h-5 mb-1" />
+                              <span className="text-xs">{label}</span>
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex justify-end gap-3 pt-4">
+                    <button onClick={() => setLandingPageUser(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
+                    <button
+                      onClick={() => updateLandingPage.mutate({ id: landingPageUser.id, landingPageEnabled: lpEnabled, landingImage1: lpImage1, landingImage2: lpImage2, landingImage3: lpImage3 })}
+                      disabled={updateLandingPage.isPending}
+                      className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                      data-testid="button-save-landing"
+                    >
+                      {updateLandingPage.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Save Landing Page"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
       </AnimatePresence>
 
       <AnimatePresence>
@@ -509,7 +769,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   );
 }
 
-function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, onOpenLandingPage, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
   user: ManagedUser;
   icon: React.ReactNode;
   iconBg: string;
@@ -520,6 +780,7 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
   onAddSubAccount?: () => void;
   onUpdateLogo?: (logoUrl: string | null) => void;
   handleLogoFile?: (file: File, callback: (dataUrl: string) => void) => void;
+  onOpenLandingPage?: () => void;
   showToggle: boolean;
   subAccounts?: ManagedUser[];
   onToggleSubActive?: (id: number) => void;
@@ -549,6 +810,9 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
               {!user.isActive && (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 shrink-0" data-testid={`badge-inactive-${user.id}`}>Inactive</span>
               )}
+              {user.landingPageEnabled && user.role === "hotel" && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary shrink-0">Landing</span>
+              )}
             </div>
             <p className="text-sm text-gray-400 truncate">@{user.username}</p>
           </div>
@@ -570,6 +834,15 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
               data-testid={`button-add-sub-${user.id}`}
             >
               <Users className="w-4 h-4" />
+            </motion.button>
+          )}
+          {onOpenLandingPage && user.role === "hotel" && (
+            <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onOpenLandingPage}
+              className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+              title="Landing page"
+              data-testid={`button-landing-page-${user.id}`}
+            >
+              <Eye className="w-4 h-4" />
             </motion.button>
           )}
           {onUpdateLogo && handleLogoFile && (

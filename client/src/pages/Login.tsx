@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Tv, Loader2, LogIn } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Tv, Loader2, LogIn, ShieldX } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLogin } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -7,21 +7,60 @@ import { useToast } from "@/hooks/use-toast";
 export default function Login() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [ipBlocked, setIpBlocked] = useState(false);
+  const [clientIp, setClientIp] = useState("");
   const login = useLogin();
   const { toast } = useToast();
+
+  useEffect(() => {
+    fetch("/api/ip-check", { credentials: "include" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.allowed) {
+          setIpBlocked(true);
+          setClientIp(data.ip);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await login.mutateAsync({ username, password });
-    } catch {
+    } catch (err: any) {
+      const message = err?.message || "Invalid username or password. Please try again.";
       toast({
         title: "Login Failed",
-        description: "Invalid username or password. Please try again.",
+        description: message,
         variant: "destructive",
       });
     }
   };
+
+  if (ipBlocked) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md text-center">
+          <div className="p-3 bg-destructive/20 rounded-xl shadow-lg mb-4 inline-block">
+            <ShieldX className="w-10 h-10 text-destructive" />
+          </div>
+          <h1 className="text-2xl font-bold text-white mb-2" data-testid="text-access-denied">Access Denied</h1>
+          <p className="text-gray-400 mb-4" data-testid="text-ip-blocked">
+            Your network is not authorized to access StreamDeck.TV.
+          </p>
+          {clientIp && (
+            <p className="text-xs text-gray-500">Your IP: {clientIp}</p>
+          )}
+          <footer className="mt-8">
+            <p className="text-xs text-gray-500" data-testid="text-copyright">
+              Copyright &copy; 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserved
+            </p>
+          </footer>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex flex-col items-center justify-center p-4">

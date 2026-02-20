@@ -7,6 +7,10 @@ export type AuthUser = {
   role: string;
   hotelName: string | null;
   logoUrl: string | null;
+  landingPageEnabled: boolean;
+  landingImage1: string | null;
+  landingImage2: string | null;
+  landingImage3: string | null;
 };
 
 export function useAuth() {

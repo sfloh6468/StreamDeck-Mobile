@@ -11,6 +11,10 @@ export const users = pgTable("users", {
   logoUrl: text("logo_url"),
   isActive: boolean("is_active").notNull().default(true),
   parentUserId: integer("parent_user_id"),
+  landingPageEnabled: boolean("landing_page_enabled").notNull().default(false),
+  landingImage1: text("landing_image_1"),
+  landingImage2: text("landing_image_2"),
+  landingImage3: text("landing_image_3"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -35,6 +39,24 @@ export const videoShares = pgTable("video_shares", {
   unique().on(table.videoId, table.userId),
 ]);
 
+export const allowedIps = pgTable("allowed_ips", {
+  id: serial("id").primaryKey(),
+  ip: text("ip").notNull().unique(),
+  label: text("label"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const guestAccessCodes = pgTable("guest_access_codes", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull(),
+  userId: integer("user_id").notNull(),
+  durationDays: integer("duration_days").notNull(),
+  status: text("status").notNull().default("unused"),
+  activatedAt: timestamp("activated_at"),
+  expiresAt: timestamp("expires_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -50,12 +72,26 @@ export const insertVideoShareSchema = createInsertSchema(videoShares).omit({
   createdAt: true,
 });
 
+export const insertAllowedIpSchema = createInsertSchema(allowedIps).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertGuestAccessCodeSchema = createInsertSchema(guestAccessCodes).omit({
+  id: true,
+  createdAt: true,
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Video = typeof videos.$inferSelect;
 export type InsertVideo = z.infer<typeof insertVideoSchema>;
 export type VideoShare = typeof videoShares.$inferSelect;
 export type InsertVideoShare = z.infer<typeof insertVideoShareSchema>;
+export type AllowedIp = typeof allowedIps.$inferSelect;
+export type InsertAllowedIp = z.infer<typeof insertAllowedIpSchema>;
+export type GuestAccessCode = typeof guestAccessCodes.$inferSelect;
+export type InsertGuestAccessCode = z.infer<typeof insertGuestAccessCodeSchema>;
 
 export const LANGUAGES = ["English", "中文", "Malay", "Tamil"] as const;
 export const CATEGORIES = [

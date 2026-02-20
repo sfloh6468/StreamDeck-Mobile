@@ -46,20 +46,41 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `GET /api/videos/:videoId/shares` — manager/supervisor: get shares for a video
   - `PUT /api/videos/:videoId/shares` — manager/supervisor: bulk update shares with {userIds: number[]}
   - `GET /api/videos` — hotel guest: get videos (sub-accounts see parent's library, includes shared videos)
+  - `GET /api/ip-check` — public: check if client IP is allowed (returns {allowed, ip})
+  - `GET /api/allowed-ips` — supervisor only: list whitelisted IPs
+  - `POST /api/allowed-ips` — supervisor only: add IP {ip, label}
+  - `DELETE /api/allowed-ips/:id` — supervisor only: remove IP
+  - `PATCH /api/users/:id/landing-page` — supervisor only: update landing page settings {landingPageEnabled, landingImage1, landingImage2, landingImage3}
+  - `GET /api/access-codes/:userId` — manager/supervisor: list access codes for user
+  - `POST /api/access-codes/:userId/generate` — manager/supervisor: generate codes {count, durationDays}
+  - `DELETE /api/access-codes/user/:userId` — manager/supervisor: delete all codes for user
+  - `DELETE /api/access-codes/:id` — manager/supervisor: delete single code
 
 ### Data Layer
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
 - **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
 - **Schema location**: `shared/schema.ts`
-  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt
+  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt, landingPageEnabled, landingImage1, landingImage2, landingImage3
   - `videos` table: id, userId, youtubeUrl, title, description, imageUrl, language, category, createdAt
   - `video_shares` table: id, videoId, userId, createdAt (unique constraint on videoId+userId)
+  - `allowed_ips` table: id, ip, label, createdAt (IP whitelist for access control)
+  - `guest_access_codes` table: id, code, userId, durationDays, status, activatedAt, expiresAt, createdAt (4-char alphanumeric codes)
 - **Default supervisor**: username "Superuser", password stored in SUPERVISOR_PASSWORD secret (seeded on first run)
 - **Shared Library**: Sub-accounts (parentUserId set) share the parent account's video library. Username is NOT unique — multiple hotel guests can have the same username with different passwords.
 
+### Security Features
+- **IP Whitelist**: Supervisor can whitelist IPs. Empty list allows all. Supervisor is always exempt from IP restrictions.
+- **Concurrent Session Limits**: Hotel guest accounts limited to 5 active sessions. Supervisor/manager unlimited. Tracked via in-memory Map.
+- **Guest Access Codes**: 4-char alphanumeric codes with 1/2/3 day validity. Up to 500 per batch. Auto-activate on first use.
+
+### Landing Page
+- Optional per hotel account. Up to 3 advertisement images (base64, max 5MB each).
+- Shows fullscreen slideshow for 15 seconds total (5 seconds per image rotation) after login, before video library.
+- Sub-accounts inherit parent's landing page settings. Can be skipped by user.
+
 ### User Roles
-- **Supervisor**: Creates and manages manager/hotel accounts. Can create sub-accounts, change passwords, activate/deactivate.
-- **Manager**: Manages hotel guest video libraries. Can add/remove videos, create sub-accounts, activate/deactivate guests.
+- **Supervisor**: Creates and manages manager/hotel accounts. Can create sub-accounts, change passwords, activate/deactivate. Manages IP whitelist and landing pages.
+- **Manager**: Manages hotel guest video libraries. Can add/remove videos, create sub-accounts, activate/deactivate guests. Manages guest access codes.
 - **Hotel (Guest)**: Logs in to browse videos (read-only). Sub-accounts share the parent's video library.
 
 ### Shared Code

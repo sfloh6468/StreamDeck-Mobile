@@ -5,46 +5,172 @@ import { insertVideoSchema } from "@shared/schema";
 import session from "express-session";
 import MemoryStore from "memorystore";
 
+const activeSessions = new Map<number, Set<string>>();
+const MAX_GUEST_SESSIONS = 5;
+
+function trackSession(userId: number, sessionId: string) {
+  if (!activeSessions.has(userId)) {
+    activeSessions.set(userId, new Set());
+  }
+  activeSessions.get(userId)!.add(sessionId);
+}
+
+function removeSession(userId: number, sessionId: string) {
+  const sessions = activeSessions.get(userId);
+  if (sessions) {
+    sessions.delete(sessionId);
+    if (sessions.size === 0) activeSessions.delete(userId);
+  }
+}
+
+function getSessionCount(userId: number): number {
+  return activeSessions.get(userId)?.size || 0;
+}
+
+function generateCode(): string {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
+  let code = "";
+  for (let i = 0; i < 4; i++) {
+    code += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return code;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express,
 ): Promise<Server> {
   const MemStore = MemoryStore(session);
 
-  app.use(
-    session({
-      secret: process.env.SESSION_SECRET || "streamdeck-tv-secret",
-      resave: false,
-      saveUninitialized: false,
-      store: new MemStore({ checkPeriod: 86400000 }),
-      cookie: { maxAge: 24 * 60 * 60 * 1000 },
-    }),
-  );
+  const sessionMiddleware = session({
+    secret: process.env.SESSION_SECRET || "streamdeck-tv-secret",
+    resave: false,
+    saveUninitialized: false,
+    store: new MemStore({ checkPeriod: 86400000 }),
+    cookie: { maxAge: 24 * 60 * 60 * 1000 },
+  });
+
+  app.use(sessionMiddleware);
+
+  app.use(async (req, res, next) => {
+    if (req.path.startsWith("/api/auth/login") || req.path.startsWith("/api/auth/me") || req.path.startsWith("/api/ip-check")) {
+      return next();
+    }
+    const role = (req.session as any)?.role;
+    if (role === "supervisor" || role === "manager") {
+      return next();
+    }
+    const ips = await storage.getAllowedIps();
+    if (ips.length === 0) {
+      return next();
+    }
+    const clientIp = req.headers["x-forwarded-for"]
+      ? (req.headers["x-forwarded-for"] as string).split(",")[0].trim()
+      : req.ip || req.socket.remoteAddress || "";
+    const normalizedIp = clientIp.replace(/^::ffff:/, "");
+    const allowed = ips.some((entry) => entry.ip === normalizedIp || entry.ip === clientIp);
+    if (!allowed && role) {
+      return next();
+    }
+    if (!allowed && !role) {
+      if (req.path.startsWith("/api/")) {
+        return res.status(403).json({ message: "Access denied. Your IP is not authorized." });
+      }
+    }
+    return next();
+  });
+
+  app.get("/api/ip-check", async (req, res) => {
+    const ips = await storage.getAllowedIps();
+    if (ips.length === 0) {
+      return res.json({ allowed: true, ip: "" });
+    }
+    const clientIp = req.headers["x-forwarded-for"]
+      ? (req.headers["x-forwarded-for"] as string).split(",")[0].trim()
+      : req.ip || req.socket.remoteAddress || "";
+    const normalizedIp = clientIp.replace(/^::ffff:/, "");
+    const allowed = ips.some((entry) => entry.ip === normalizedIp || entry.ip === clientIp);
+    return res.json({ allowed, ip: normalizedIp });
+  });
 
   app.post("/api/auth/login", async (req, res) => {
     const { username, password } = req.body;
     if (!username || !password) {
       return res.status(400).json({ message: "Username and password required" });
     }
+
     const matchingUsers = await storage.getUsersByUsername(username);
-    const user = matchingUsers.find((u) => u.password === password);
+    let user = matchingUsers.find((u) => u.password === password);
+
+    if (!user) {
+      for (const u of matchingUsers) {
+        if (u.role !== "hotel") continue;
+        const parentId = u.parentUserId || u.id;
+        const accessCode = await storage.getAccessCodeByCode(password, parentId);
+        if (accessCode) {
+          if (accessCode.status === "expired") {
+            return res.status(401).json({ message: "This access code has expired." });
+          }
+          if (accessCode.status === "active" && accessCode.expiresAt && new Date() > accessCode.expiresAt) {
+            return res.status(401).json({ message: "This access code has expired." });
+          }
+          if (accessCode.status === "unused") {
+            await storage.activateAccessCode(accessCode.id);
+          }
+          user = u;
+          break;
+        }
+      }
+    }
+
     if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
     if (!user.isActive && user.role === "hotel") {
       return res.status(403).json({ message: "This account has been deactivated. Please contact the administrator." });
     }
+
+    if (user.role === "hotel") {
+      const currentSessions = getSessionCount(user.id);
+      if (currentSessions >= MAX_GUEST_SESSIONS) {
+        return res.status(429).json({ message: `Too many active sessions (max ${MAX_GUEST_SESSIONS}). Please try again later or ask another device to log out.` });
+      }
+    }
+
     (req.session as any).userId = user.id;
     (req.session as any).role = user.role;
-    let logoUrl = user.logoUrl;
-    if (!logoUrl && user.parentUserId) {
-      const parent = await storage.getUser(user.parentUserId);
-      if (parent) logoUrl = parent.logoUrl;
+
+    if (user.role === "hotel") {
+      trackSession(user.id, req.session.id);
     }
-    return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl });
+
+    let logoUrl = user.logoUrl;
+    let landingPageEnabled = user.landingPageEnabled;
+    let landingImage1 = user.landingImage1;
+    let landingImage2 = user.landingImage2;
+    let landingImage3 = user.landingImage3;
+    if (user.parentUserId) {
+      const parent = await storage.getUser(user.parentUserId);
+      if (parent) {
+        if (!logoUrl) logoUrl = parent.logoUrl;
+        landingPageEnabled = parent.landingPageEnabled;
+        landingImage1 = parent.landingImage1;
+        landingImage2 = parent.landingImage2;
+        landingImage3 = parent.landingImage3;
+      }
+    }
+    return res.json({
+      id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl,
+      landingPageEnabled, landingImage1, landingImage2, landingImage3,
+    });
   });
 
   app.post("/api/auth/logout", (req, res) => {
+    const userId = (req.session as any)?.userId;
+    const role = (req.session as any)?.role;
+    if (userId && role === "hotel") {
+      removeSession(userId, req.session.id);
+    }
     req.session.destroy(() => {
       res.json({ message: "Logged out" });
     });
@@ -56,36 +182,42 @@ export async function registerRoutes(
     const user = await storage.getUser(userId);
     if (!user) return res.json(null);
     let logoUrl = user.logoUrl;
-    if (!logoUrl && user.parentUserId) {
+    let landingPageEnabled = user.landingPageEnabled;
+    let landingImage1 = user.landingImage1;
+    let landingImage2 = user.landingImage2;
+    let landingImage3 = user.landingImage3;
+    if (user.parentUserId) {
       const parent = await storage.getUser(user.parentUserId);
-      if (parent) logoUrl = parent.logoUrl;
+      if (parent) {
+        if (!logoUrl) logoUrl = parent.logoUrl;
+        landingPageEnabled = parent.landingPageEnabled;
+        landingImage1 = parent.landingImage1;
+        landingImage2 = parent.landingImage2;
+        landingImage3 = parent.landingImage3;
+      }
     }
-    return res.json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl });
+    return res.json({
+      id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl,
+      landingPageEnabled, landingImage1, landingImage2, landingImage3,
+    });
   });
 
-  // Supervisor: List all non-supervisor users
   app.get("/api/users", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
     const allUsers = await storage.getUsers();
     const filtered = allUsers.filter((u) => u.role !== "supervisor").map((u) => ({
-      id: u.id,
-      username: u.username,
-      role: u.role,
-      hotelName: u.hotelName,
-      logoUrl: u.logoUrl,
-      isActive: u.isActive,
-      parentUserId: u.parentUserId,
-      createdAt: u.createdAt,
+      id: u.id, username: u.username, role: u.role, hotelName: u.hotelName, logoUrl: u.logoUrl,
+      isActive: u.isActive, parentUserId: u.parentUserId, createdAt: u.createdAt,
+      landingPageEnabled: u.landingPageEnabled, landingImage1: u.landingImage1, landingImage2: u.landingImage2, landingImage3: u.landingImage3,
     }));
     return res.json(filtered);
   });
 
-  // Supervisor: Create manager or hotel user
   app.post("/api/users", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
-    const { username, password, hotelName, role: newRole, logoUrl } = req.body;
+    const { username, password, hotelName, role: newRole, logoUrl, landingPageEnabled, landingImage1, landingImage2, landingImage3 } = req.body;
     if (!username || !password || !hotelName) {
       return res.status(400).json({ message: "Username, password, and hotel name are required" });
     }
@@ -103,11 +235,18 @@ export async function registerRoutes(
         return res.status(409).json({ message: "Username already exists" });
       }
     }
-    const user = await storage.createUser({ username, password, role: targetRole, hotelName, logoUrl: logoUrl || null });
-    return res.status(201).json({ id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl: user.logoUrl, isActive: user.isActive, parentUserId: user.parentUserId });
+    const user = await storage.createUser({
+      username, password, role: targetRole, hotelName, logoUrl: logoUrl || null,
+      landingPageEnabled: landingPageEnabled || false,
+      landingImage1: landingImage1 || null, landingImage2: landingImage2 || null, landingImage3: landingImage3 || null,
+    });
+    return res.status(201).json({
+      id: user.id, username: user.username, role: user.role, hotelName: user.hotelName,
+      logoUrl: user.logoUrl, isActive: user.isActive, parentUserId: user.parentUserId,
+      landingPageEnabled: user.landingPageEnabled, landingImage1: user.landingImage1, landingImage2: user.landingImage2, landingImage3: user.landingImage3,
+    });
   });
 
-  // Supervisor or Manager: Create sub-account for a hotel user (shared library)
   app.post("/api/users/:id/sub-account", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor" && role !== "manager") return res.status(403).json({ message: "Forbidden" });
@@ -136,7 +275,6 @@ export async function registerRoutes(
     return res.status(201).json({ id: sub.id, username: sub.username, role: sub.role, hotelName: sub.hotelName, isActive: sub.isActive, parentUserId: sub.parentUserId });
   });
 
-  // Supervisor: Change password for any user
   app.patch("/api/users/:id/password", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -148,7 +286,6 @@ export async function registerRoutes(
     return res.json({ message: "Password updated" });
   });
 
-  // Supervisor: Update user details (username, hotelName)
   app.patch("/api/users/:id", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -184,7 +321,6 @@ export async function registerRoutes(
     return res.json({ id: updated.id, username: updated.username, role: updated.role, hotelName: updated.hotelName, logoUrl: updated.logoUrl, isActive: updated.isActive, parentUserId: updated.parentUserId });
   });
 
-  // Supervisor: Update logo for any user
   app.patch("/api/users/:id/logo", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -195,7 +331,19 @@ export async function registerRoutes(
     return res.json({ message: "Logo updated" });
   });
 
-  // Supervisor or Manager: Toggle active status of a hotel user
+  app.patch("/api/users/:id/landing-page", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const { landingPageEnabled, landingImage1, landingImage2, landingImage3 } = req.body;
+    const updated = await storage.updateUserLandingPage(id, { landingPageEnabled, landingImage1, landingImage2, landingImage3 });
+    return res.json({
+      id: updated.id, landingPageEnabled: updated.landingPageEnabled,
+      landingImage1: updated.landingImage1, landingImage2: updated.landingImage2, landingImage3: updated.landingImage3,
+    });
+  });
+
   app.patch("/api/users/:id/toggle-active", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor" && role !== "manager") return res.status(403).json({ message: "Forbidden" });
@@ -210,7 +358,6 @@ export async function registerRoutes(
     return res.json({ id, isActive: newStatus });
   });
 
-  // Supervisor: Delete user
   app.delete("/api/users/:id", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -220,22 +367,114 @@ export async function registerRoutes(
     return res.status(204).send();
   });
 
-  // Manager: List hotel (guest) users for video management
+  app.get("/api/allowed-ips", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const ips = await storage.getAllowedIps();
+    return res.json(ips);
+  });
+
+  app.post("/api/allowed-ips", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const { ip, label } = req.body;
+    if (!ip) return res.status(400).json({ message: "IP address is required" });
+    try {
+      const result = await storage.addAllowedIp({ ip, label: label || null });
+      return res.status(201).json(result);
+    } catch (err: any) {
+      if (err.message?.includes("unique") || err.code === "23505") {
+        return res.status(409).json({ message: "This IP is already in the whitelist" });
+      }
+      throw err;
+    }
+  });
+
+  app.delete("/api/allowed-ips/:id", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    await storage.deleteAllowedIp(id);
+    return res.status(204).send();
+  });
+
   app.get("/api/hotel-users", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
     const allUsers = await storage.getUsers();
     const hotelUsers = allUsers.filter((u) => u.role === "hotel").map((u) => ({
-      id: u.id,
-      username: u.username,
-      hotelName: u.hotelName,
-      isActive: u.isActive,
-      parentUserId: u.parentUserId,
+      id: u.id, username: u.username, hotelName: u.hotelName, isActive: u.isActive, parentUserId: u.parentUserId,
     }));
     return res.json(hotelUsers);
   });
 
-  // Manager: Get videos for a specific hotel user (resolves to parent library)
+  app.get("/api/access-codes/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const codes = await storage.getAccessCodesByUserId(userId);
+    const now = new Date();
+    const enriched = codes.map((c) => {
+      let computedStatus = c.status;
+      if (c.status === "active" && c.expiresAt && now > c.expiresAt) {
+        computedStatus = "expired";
+      }
+      return { ...c, computedStatus };
+    });
+    return res.json(enriched);
+  });
+
+  app.post("/api/access-codes/:userId/generate", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser || targetUser.role !== "hotel") {
+      return res.status(400).json({ message: "Target must be a hotel guest account" });
+    }
+    const parentId = targetUser.parentUserId || targetUser.id;
+    const { count, durationDays } = req.body;
+    const codeCount = Math.min(Math.max(parseInt(count) || 1, 1), 500);
+    const duration = [1, 2, 3].includes(parseInt(durationDays)) ? parseInt(durationDays) : 1;
+
+    const existingCodes = await storage.getAccessCodesByUserId(parentId);
+    const existingSet = new Set(existingCodes.map((c) => c.code));
+
+    const newCodes: { code: string; userId: number; durationDays: number; status: string }[] = [];
+    let attempts = 0;
+    while (newCodes.length < codeCount && attempts < codeCount * 10) {
+      attempts++;
+      const code = generateCode();
+      if (!existingSet.has(code) && !newCodes.some((c) => c.code === code)) {
+        newCodes.push({ code, userId: parentId, durationDays: duration, status: "unused" });
+      }
+    }
+
+    const created = await storage.createAccessCodes(newCodes);
+    return res.status(201).json(created);
+  });
+
+  app.delete("/api/access-codes/user/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    await storage.deleteAccessCodesByUserId(userId);
+    return res.status(204).send();
+  });
+
+  app.delete("/api/access-codes/:id", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    await storage.deleteAccessCode(id);
+    return res.status(204).send();
+  });
+
   app.get("/api/videos/user/:userId", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
@@ -250,7 +489,6 @@ export async function registerRoutes(
     return res.json(vids);
   });
 
-  // Manager: Add video for a specific hotel user (resolves to parent library)
   app.post("/api/videos/user/:userId", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
@@ -269,7 +507,6 @@ export async function registerRoutes(
     return res.status(201).json(video);
   });
 
-  // Manager: Delete video (verify it belongs to a hotel user)
   app.delete("/api/videos/manage/:id", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
@@ -285,7 +522,6 @@ export async function registerRoutes(
     return res.status(204).send();
   });
 
-  // Manager: Get shares for a specific video
   app.get("/api/videos/:videoId/shares", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -299,7 +535,6 @@ export async function registerRoutes(
     return res.json(shares);
   });
 
-  // Manager: Bulk update shares for a video (set exact list of shared user IDs)
   app.put("/api/videos/:videoId/shares", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -325,7 +560,6 @@ export async function registerRoutes(
     return res.json(shares);
   });
 
-  // Hotel guest: Get own videos (read-only) - sub-accounts see parent's library
   app.get("/api/videos", async (req, res) => {
     const userId = (req.session as any)?.userId;
     if (!userId) return res.status(401).json({ message: "Not authenticated" });
@@ -336,7 +570,6 @@ export async function registerRoutes(
     return res.json(vids);
   });
 
-  // Seed superuser account
   const superuser = await storage.getUserByUsername("Superuser");
   if (!superuser) {
     const superuserPassword = process.env.SUPERVISOR_PASSWORD;
