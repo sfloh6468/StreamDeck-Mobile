@@ -49,7 +49,7 @@ export default function LandingPage({ images, onComplete }: { images: string[]; 
           <img
             src={images[currentIndex]}
             alt={`Advertisement ${currentIndex + 1}`}
-            className="w-full h-full object-cover"
+            className="w-full h-full object-contain"
             data-testid={`landing-image-${currentIndex}`}
           />
         </motion.div>
