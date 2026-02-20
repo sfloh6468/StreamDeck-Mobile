@@ -222,17 +222,18 @@ export default function Manager({ user }: { user: AuthUser }) {
 
   const exportCodes = () => {
     if (!filteredCodes || !showAccessCodes) return;
-    const lines = [`Access Codes for ${showAccessCodes.hotelName} (@${showAccessCodes.username})`, `Generated: ${new Date().toLocaleString()}`, "", "Code | Duration | Status | Activated | Expires", "------|----------|--------|-----------|--------"];
+    const lines: string[] = [];
+    lines.push("Code,Duration (Days),Status,Activated,Expires");
     for (const c of filteredCodes) {
-      const activated = c.activatedAt ? new Date(c.activatedAt).toLocaleString() : "-";
-      const expires = c.expiresAt ? new Date(c.expiresAt).toLocaleString() : "-";
-      lines.push(`${c.code} | ${c.durationDays} day(s) | ${c.computedStatus} | ${activated} | ${expires}`);
+      const activated = c.activatedAt ? new Date(c.activatedAt).toLocaleString() : "";
+      const expires = c.expiresAt ? new Date(c.expiresAt).toLocaleString() : "";
+      lines.push(`${c.code},${c.durationDays},${c.computedStatus},"${activated}","${expires}"`);
     }
-    const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `access-codes-${showAccessCodes.username}-${Date.now()}.txt`;
+    a.download = `access-codes-${showAccessCodes.username}-${Date.now()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
