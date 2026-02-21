@@ -507,6 +507,26 @@ export async function registerRoutes(
     return res.status(201).json(video);
   });
 
+  app.patch("/api/videos/manage/:id", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const video = await storage.getVideo(id);
+    if (!video) return res.status(404).json({ message: "Video not found" });
+    const videoOwner = await storage.getUser(video.userId);
+    if (!videoOwner || videoOwner.role !== "hotel") {
+      return res.status(403).json({ message: "Cannot edit this video" });
+    }
+    const updateSchema = insertVideoSchema.partial().omit({ userId: true });
+    const result = updateSchema.safeParse(req.body);
+    if (!result.success) {
+      return res.status(400).json({ message: "Invalid data", errors: result.error.flatten() });
+    }
+    const updated = await storage.updateVideo(id, result.data);
+    return res.json(updated);
+  });
+
   app.delete("/api/videos/manage/:id", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });

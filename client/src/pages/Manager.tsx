@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock, Pencil } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null };
@@ -35,6 +35,7 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [subAccountPassword, setSubAccountPassword] = useState("");
   const [shareVideo, setShareVideo] = useState<Video | null>(null);
   const [shareUserIds, setShareUserIds] = useState<number[]>([]);
+  const [editVideo, setEditVideo] = useState<Video | null>(null);
   const [showAccessCodes, setShowAccessCodes] = useState<HotelUser | null>(null);
   const [generateCount, setGenerateCount] = useState("50");
   const [generateDuration, setGenerateDuration] = useState("1");
@@ -107,6 +108,21 @@ export default function Manager({ user }: { user: AuthUser }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
       toast({ title: "Deleted", description: "Video removed." });
+    },
+  });
+
+  const updateVideo = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<FormData> }) => {
+      const res = await apiRequest("PATCH", `/api/videos/manage/${id}`, data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
+      setEditVideo(null);
+      toast({ title: "Updated", description: "Video updated successfully." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
 
@@ -462,31 +478,41 @@ export default function Manager({ user }: { user: AuthUser }) {
                         {thumbnail && (
                           <img src={thumbnail} alt={video.title} className="w-full h-full object-cover" />
                         )}
-                      </div>
-                      <div className="p-4">
-                        <h3 className="font-semibold text-white text-sm truncate">{video.title}</h3>
-                        <p className="text-xs text-gray-400 mt-1">{video.language} / {video.category}</p>
-                        <div className="flex justify-end gap-1 mt-3">
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => openShareModal(video)}
-                            className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
-                            title="Share with other users"
-                            data-testid={`button-share-video-${video.id}`}
-                          >
-                            <Share2 className="w-4 h-4" />
-                          </motion.button>
-                          <motion.button
-                            whileHover={{ scale: 1.1 }}
-                            whileTap={{ scale: 0.9 }}
-                            onClick={() => deleteVideo.mutate(video.id)}
-                            className="p-2 rounded-lg text-gray-500 hover:text-destructive hover:bg-destructive/10 transition-colors"
-                            data-testid={`button-delete-video-${video.id}`}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </motion.button>
+                        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-transparent" />
+                        <div className="absolute top-3 left-3 right-12">
+                          <h3 className="font-bold text-white text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] line-clamp-2" data-testid={`text-title-${video.id}`}>{video.title}</h3>
                         </div>
+                      </div>
+                      <div className="px-3 py-2 flex justify-end gap-1">
+                        <motion.button
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => setEditVideo(video)}
+                          className="p-2 rounded-lg text-gray-500 hover:text-blue-400 hover:bg-blue-400/10 transition-colors"
+                          title="Edit video"
+                          data-testid={`button-edit-video-${video.id}`}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => openShareModal(video)}
+                          className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+                          title="Share with other users"
+                          data-testid={`button-share-video-${video.id}`}
+                        >
+                          <Share2 className="w-4 h-4" />
+                        </motion.button>
+                        <motion.button
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.9 }}
+                          onClick={() => deleteVideo.mutate(video.id)}
+                          className="p-2 rounded-lg text-gray-500 hover:text-destructive hover:bg-destructive/10 transition-colors"
+                          data-testid={`button-delete-video-${video.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </motion.button>
                       </div>
                     </motion.div>
                   );
@@ -547,6 +573,23 @@ export default function Manager({ user }: { user: AuthUser }) {
                     </button>
                   </div>
                 </form>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {editVideo && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setEditVideo(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-2xl bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white">Edit Video</h2>
+                  <button onClick={() => setEditVideo(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-edit"><X className="w-6 h-6" /></button>
+                </div>
+                <EditVideoForm video={editVideo} onSave={(data) => updateVideo.mutate({ id: editVideo.id, data })} onCancel={() => setEditVideo(null)} isPending={updateVideo.isPending} inputClass={inputClass} selectClass={selectClass} />
               </div>
             </motion.div>
           </>
@@ -759,5 +802,69 @@ export default function Manager({ user }: { user: AuthUser }) {
         </p>
       </footer>
     </div>
+  );
+}
+
+function EditVideoForm({ video, onSave, onCancel, isPending, inputClass, selectClass }: {
+  video: Video;
+  onSave: (data: Partial<FormData>) => void;
+  onCancel: () => void;
+  isPending: boolean;
+  inputClass: string;
+  selectClass: string;
+}) {
+  const editForm = useForm<FormData>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      title: video.title,
+      youtubeUrl: video.youtubeUrl,
+      description: video.description || "",
+      imageUrl: video.imageUrl || "",
+      language: video.language,
+      category: video.category,
+    },
+  });
+
+  return (
+    <form onSubmit={editForm.handleSubmit(onSave)} className="p-8 space-y-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Globe className="w-4 h-4" /> Language</label>
+          <select {...editForm.register("language")} className={selectClass} data-testid="edit-select-language">
+            {LANGUAGES.map((lang) => <option key={lang} value={lang} className="bg-card text-white">{lang}</option>)}
+          </select>
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Tag className="w-4 h-4" /> Category</label>
+          <select {...editForm.register("category")} className={selectClass} data-testid="edit-select-category">
+            {CATEGORIES.map((cat) => <option key={cat} value={cat} className="bg-card text-white">{cat}</option>)}
+          </select>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Type className="w-4 h-4" /> Title</label>
+        <input {...editForm.register("title")} className={inputClass} data-testid="edit-input-title" />
+        {editForm.formState.errors.title && <p className="text-destructive text-sm">{editForm.formState.errors.title.message}</p>}
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><Youtube className="w-4 h-4" /> Video URL</label>
+        <input {...editForm.register("youtubeUrl")} className={inputClass} data-testid="edit-input-youtube-url" />
+        {editForm.formState.errors.youtubeUrl && <p className="text-destructive text-sm">{editForm.formState.errors.youtubeUrl.message}</p>}
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Cover Image URL (Optional)</label>
+        <input {...editForm.register("imageUrl")} className={inputClass} data-testid="edit-input-image-url" />
+      </div>
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-400 flex items-center gap-2"><FileText className="w-4 h-4" /> Description (Optional)</label>
+        <textarea {...editForm.register("description")} rows={3} className={inputClass + " resize-none"} data-testid="edit-input-description" />
+      </div>
+      <div className="flex justify-end gap-3 pt-4">
+        <button type="button" onClick={onCancel} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors" data-testid="button-cancel-edit">Cancel</button>
+        <button type="submit" disabled={isPending} className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2" data-testid="button-save-edit">
+          {isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Save Changes"}
+        </button>
+      </div>
+    </form>
   );
 }

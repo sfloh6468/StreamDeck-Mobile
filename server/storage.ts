@@ -18,6 +18,7 @@ export interface IStorage {
   getVideos(): Promise<Video[]>;
   getVideosByUserId(userId: number): Promise<Video[]>;
   getVideo(id: number): Promise<Video | undefined>;
+  updateVideo(id: number, data: Partial<InsertVideo>): Promise<Video>;
   createVideo(video: InsertVideo): Promise<Video>;
   deleteVideo(id: number): Promise<void>;
 
@@ -125,6 +126,11 @@ export class DatabaseStorage implements IStorage {
 
   async createVideo(insertVideo: InsertVideo): Promise<Video> {
     const [video] = await db.insert(videos).values(insertVideo).returning();
+    return video;
+  }
+
+  async updateVideo(id: number, data: Partial<InsertVideo>): Promise<Video> {
+    const [video] = await db.update(videos).set(data).where(eq(videos.id, id)).returning();
     return video;
   }
 

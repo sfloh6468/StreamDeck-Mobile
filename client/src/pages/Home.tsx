@@ -324,9 +324,8 @@ export default function Home({ user }: { user: AuthUser }) {
                           <img src={bgImage} alt={video.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/60 opacity-80 group-hover:opacity-90 transition-opacity" />
                         </div>
-                        <div className="absolute top-4 left-4">
-                          <h3 className="text-lg md:text-xl font-bold text-primary drop-shadow-lg line-clamp-1" data-testid={`text-category-${video.id}`}>{tCat(video.category)}</h3>
-                          <p className="text-sm text-gray-200 mt-1 line-clamp-2 max-w-[80%] drop-shadow-md" data-testid={`text-title-${video.id}`}>{video.title}</p>
+                        <div className="absolute top-3 left-3">
+                          <h3 className="text-base md:text-lg font-bold text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] line-clamp-2 max-w-[70%]" data-testid={`text-title-${video.id}`}>{video.title}</h3>
                         </div>
                         <div className="absolute bottom-4 right-4">
                           <span className="flex items-center justify-center w-12 h-12 bg-primary/90 hover:bg-primary text-white rounded-full transition-colors shadow-lg shadow-primary/30 group-hover:scale-110" data-testid={`button-play-${video.id}`}>

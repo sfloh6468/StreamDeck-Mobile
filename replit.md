@@ -42,6 +42,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `GET /api/hotel-users` — manager only: list hotel guest accounts
   - `GET /api/videos/user/:userId` — manager: get videos for hotel user (resolves to parent library)
   - `POST /api/videos/user/:userId` — manager: add video for hotel user (resolves to parent library)
+  - `PATCH /api/videos/manage/:id` — manager: update video details (title, url, language, category, description, imageUrl)
   - `DELETE /api/videos/manage/:id` — manager: delete video
   - `GET /api/videos/:videoId/shares` — manager/supervisor: get shares for a video
   - `PUT /api/videos/:videoId/shares` — manager/supervisor: bulk update shares with {userIds: number[]}
