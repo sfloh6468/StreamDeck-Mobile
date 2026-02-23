@@ -1,7 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { useVideos } from "@/hooks/use-videos";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Film, ArrowLeft, Tv, LogOut, Play } from "lucide-react";
+import { Loader2, Film, ArrowLeft, Tv, LogOut, Play, Search, X } from "lucide-react";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
@@ -85,6 +85,9 @@ const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "Select Language": "选择语言",
     "Choose a language to browse videos": "选择语言浏览视频",
     "Logout": "退出",
+    "Search videos...": "搜索视频...",
+    "No videos found": "未找到视频",
+    "Try a different search term": "尝试不同的搜索词",
   },
   Malay: {
     "Back to Languages": "Kembali ke Bahasa",
@@ -100,6 +103,9 @@ const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
     "Select Language": "Pilih Bahasa",
     "Choose a language to browse videos": "Pilih bahasa untuk melayari video",
     "Logout": "Log Keluar",
+    "Search videos...": "Cari video...",
+    "No videos found": "Tiada video ditemui",
+    "Try a different search term": "Cuba istilah carian lain",
   },
 };
 
@@ -108,6 +114,43 @@ export default function Home({ user }: { user: AuthUser }) {
   const logout = useLogout();
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const selectLanguage = useCallback((lang: string) => {
+    setSelectedLanguage(lang);
+    window.history.pushState({ view: "category", language: lang }, "");
+  }, []);
+
+  const selectCategory = useCallback((cat: string) => {
+    setSelectedCategory(cat);
+    setSearchQuery("");
+    window.history.pushState({ view: "videos", language: selectedLanguage, category: cat }, "");
+  }, [selectedLanguage]);
+
+  const handleBack = useCallback(() => {
+    window.history.back();
+  }, []);
+
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      const state = e.state;
+      if (!state) {
+        setSelectedLanguage(null);
+        setSelectedCategory(null);
+        setSearchQuery("");
+      } else if (state.view === "category") {
+        setSelectedLanguage(state.language);
+        setSelectedCategory(null);
+        setSearchQuery("");
+      } else if (state.view === "videos") {
+        setSelectedLanguage(state.language);
+        setSelectedCategory(state.category);
+        setSearchQuery("");
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
   const t = (key: string) => {
     if (selectedLanguage && UI_TRANSLATIONS[selectedLanguage]) {
@@ -135,9 +178,13 @@ export default function Home({ user }: { user: AuthUser }) {
     return videos.filter((v) => {
       if (selectedLanguage && v.language !== selectedLanguage) return false;
       if (selectedCategory && v.category !== selectedCategory) return false;
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        if (!v.title.toLowerCase().includes(q) && !(v.description || "").toLowerCase().includes(q)) return false;
+      }
       return true;
     });
-  }, [videos, selectedLanguage, selectedCategory]);
+  }, [videos, selectedLanguage, selectedCategory, searchQuery]);
 
   const categoriesWithCount = useMemo(() => {
     if (!videos || !selectedLanguage) return [];
@@ -147,14 +194,6 @@ export default function Home({ user }: { user: AuthUser }) {
       count: langVideos.filter((v) => v.category === cat).length,
     }));
   }, [videos, selectedLanguage]);
-
-  const handleBack = () => {
-    if (selectedCategory) {
-      setSelectedCategory(null);
-    } else {
-      setSelectedLanguage(null);
-    }
-  };
 
   const extractThumbnail = (url: string): string | null => {
     const ytMatch = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
@@ -229,7 +268,7 @@ export default function Home({ user }: { user: AuthUser }) {
                     transition={{ delay: index * 0.1, duration: 0.4 }}
                     whileHover={{ scale: 1.06, y: -4 }}
                     whileTap={{ scale: 0.97 }}
-                    onClick={() => setSelectedLanguage(lang)}
+                    onClick={() => selectLanguage(lang)}
                     className={`relative aspect-[4/3] rounded-2xl bg-gradient-to-br ${colors.from} ${colors.to} border ${colors.border} flex flex-col items-center justify-center gap-2 tv-focus outline-none overflow-hidden group shadow-lg ${colors.glow} hover:shadow-xl transition-shadow`}
                     tabIndex={0}
                     data-testid={`button-language-${lang}`}
@@ -258,7 +297,7 @@ export default function Home({ user }: { user: AuthUser }) {
                   key={name}
                   whileHover={{ scale: 1.05 }}
                   whileTap={{ scale: 0.95 }}
-                  onClick={() => setSelectedCategory(name)}
+                  onClick={() => selectCategory(name)}
                   className="relative aspect-[3/2] rounded-xl bg-card border border-white/10 flex flex-col items-end justify-end gap-1 p-4 tv-focus outline-none overflow-hidden group"
                   tabIndex={0}
                   data-testid={`button-category-${name}`}
@@ -276,21 +315,47 @@ export default function Home({ user }: { user: AuthUser }) {
         ) : (
           <div>
             <div className="sticky top-[73px] md:top-[89px] z-20 bg-background/80 backdrop-blur-md -mx-6 px-3 md:-mx-12 md:px-12 py-4 mb-4">
-              <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors tv-focus rounded-lg px-2 py-2" data-testid="button-back-categories">
-                <ArrowLeft className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
-                <span className="text-base md:text-3xl font-bold">{t("Back to Categories")}</span>
-              </button>
+              <div className="flex items-center justify-between gap-4">
+                <button onClick={handleBack} className="flex items-center gap-2 text-gray-400 hover:text-white transition-colors tv-focus rounded-lg px-2 py-2 shrink-0" data-testid="button-back-categories">
+                  <ArrowLeft className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
+                  <span className="text-base md:text-3xl font-bold">{t("Back to Categories")}</span>
+                </button>
+                <div className="relative max-w-xs w-full">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t("Search videos...")}
+                    className="w-full pl-9 pr-9 py-2.5 bg-white/5 border border-white/10 rounded-full text-sm text-white placeholder-gray-500 focus:outline-none focus:border-primary/50 focus:bg-white/10 transition-colors"
+                    data-testid="input-search-videos"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-white transition-colors"
+                      data-testid="button-clear-search"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
             <p className="text-gray-400 mb-10 text-lg">{tCount(filteredVideos.length)}</p>
 
             {filteredVideos.length === 0 ? (
               <div className="h-[40vh] flex flex-col items-center justify-center text-gray-500">
                 <div className="w-24 h-24 rounded-full bg-secondary flex items-center justify-center mb-6">
-                  <Film className="w-10 h-10 opacity-50" />
+                  {searchQuery ? <Search className="w-10 h-10 opacity-50" /> : <Film className="w-10 h-10 opacity-50" />}
                 </div>
-                <h3 className="text-2xl font-bold text-white mb-2">{t("No videos available")}</h3>
+                <h3 className="text-2xl font-bold text-white mb-2">
+                  {searchQuery ? t("No videos found") : t("No videos available")}
+                </h3>
                 <p className="max-w-md text-center">
-                  {selectedLanguage === "中文"
+                  {searchQuery
+                    ? t("Try a different search term")
+                    : selectedLanguage === "中文"
                     ? `暂无${tCat(selectedCategory)}类别的中文视频。`
                     : selectedLanguage === "Malay"
                     ? `Tiada video Melayu dalam kategori ${tCat(selectedCategory)} lagi.`
