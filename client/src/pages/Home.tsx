@@ -231,7 +231,7 @@ export default function Home({ user }: { user: AuthUser }) {
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => window.open(user.webrtcUrl!, '_blank')}
-              className="w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden shadow-lg shadow-primary/20 border-2 border-primary/30 hover:border-primary/60 transition-colors"
+              className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden shadow-xl shadow-primary/30 border-2 border-primary/40 hover:border-primary/70 transition-colors"
               data-testid="button-webrtc-service"
             >
               <img src={user.webrtcButtonImage} alt="Customer Service" className="w-full h-full object-cover" />
