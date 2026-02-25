@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil, Globe, Image as ImageIcon, Eye } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil, Globe, Image as ImageIcon, Eye, Headphones } from "lucide-react";
 
 type ManagedUser = {
   id: number;
@@ -19,6 +19,8 @@ type ManagedUser = {
   landingImage1: string | null;
   landingImage2: string | null;
   landingImage3: string | null;
+  webrtcButtonImage: string | null;
+  webrtcUrl: string | null;
 };
 
 type AllowedIp = {
@@ -54,6 +56,10 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [newLpImage1, setNewLpImage1] = useState<string | null>(null);
   const [newLpImage2, setNewLpImage2] = useState<string | null>(null);
   const [newLpImage3, setNewLpImage3] = useState<string | null>(null);
+  const [webrtcUser, setWebrtcUser] = useState<ManagedUser | null>(null);
+  const [webrtcImage, setWebrtcImage] = useState<string | null>(null);
+  const [webrtcUrl, setWebrtcUrl] = useState("");
+  const webrtcImageRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const lpImageRef1 = useRef<HTMLInputElement>(null);
   const lpImageRef2 = useRef<HTMLInputElement>(null);
@@ -241,6 +247,27 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
+
+  const updateWebrtc = useMutation({
+    mutationFn: async ({ id, webrtcButtonImage, webrtcUrl }: { id: number; webrtcButtonImage: string | null; webrtcUrl: string | null }) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}/webrtc`, { webrtcButtonImage, webrtcUrl });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      setWebrtcUser(null);
+      toast({ title: "Success", description: "Customer service button updated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const openWebrtcSettings = (u: ManagedUser) => {
+    setWebrtcUser(u);
+    setWebrtcImage(u.webrtcButtonImage);
+    setWebrtcUrl(u.webrtcUrl || "");
+  };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -481,6 +508,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                           onUpdateLogo={(logoUrl) => updateLogo.mutate({ id: u.id, logoUrl })}
                           handleLogoFile={handleImageFile}
                           onOpenLandingPage={() => openLandingPage(u)}
+                          onOpenWebrtc={() => openWebrtcSettings(u)}
                           showToggle={true}
                           subAccounts={subs}
                           onToggleSubActive={(id) => toggleActive.mutate(id)}
@@ -712,6 +740,66 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {webrtcUser && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setWebrtcUser(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-lg bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-webrtc-title">Customer Service Button - {webrtcUser.hotelName}</h2>
+                  <button onClick={() => setWebrtcUser(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-webrtc">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <div className="p-6 space-y-4">
+                  <p className="text-sm text-gray-400">Upload a button image and enter a WebRTC URL. Guests will see this button in the top-right corner of their screen to contact customer service.</p>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-400">Button Image</label>
+                    <input ref={webrtcImageRef} type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageFile(f, setWebrtcImage); }} className="hidden" />
+                    {webrtcImage ? (
+                      <div className="relative w-24 h-24 rounded-xl overflow-hidden border border-white/10">
+                        <img src={webrtcImage} alt="Button" className="w-full h-full object-cover" />
+                        <button onClick={() => setWebrtcImage(null)} className="absolute top-1 right-1 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white" data-testid="button-remove-webrtc-image">
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button onClick={() => webrtcImageRef.current?.click()} className="w-24 h-24 rounded-xl border border-dashed border-white/20 flex flex-col items-center justify-center text-gray-500 hover:text-gray-400 hover:border-white/30 transition-colors" data-testid="button-upload-webrtc-image">
+                        <ImageIcon className="w-6 h-6 mb-1" />
+                        <span className="text-xs">Upload</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-400">WebRTC URL</label>
+                    <input
+                      type="url"
+                      value={webrtcUrl}
+                      onChange={(e) => setWebrtcUrl(e.target.value)}
+                      className={inputClass}
+                      placeholder="https://example.com/webrtc-room"
+                      data-testid="input-webrtc-url"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-3 pt-4">
+                    <button onClick={() => setWebrtcUser(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
+                    <button
+                      onClick={() => updateWebrtc.mutate({ id: webrtcUser.id, webrtcButtonImage: webrtcImage, webrtcUrl: webrtcUrl || null })}
+                      disabled={updateWebrtc.isPending}
+                      className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                      data-testid="button-save-webrtc"
+                    >
+                      {updateWebrtc.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Save Settings"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {showSubAccountForm && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} />
@@ -769,7 +857,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   );
 }
 
-function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, onOpenLandingPage, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, onOpenLandingPage, onOpenWebrtc, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
   user: ManagedUser;
   icon: React.ReactNode;
   iconBg: string;
@@ -781,6 +869,7 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
   onUpdateLogo?: (logoUrl: string | null) => void;
   handleLogoFile?: (file: File, callback: (dataUrl: string) => void) => void;
   onOpenLandingPage?: () => void;
+  onOpenWebrtc?: () => void;
   showToggle: boolean;
   subAccounts?: ManagedUser[];
   onToggleSubActive?: (id: number) => void;
@@ -843,6 +932,15 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
               data-testid={`button-landing-page-${user.id}`}
             >
               <Eye className="w-4 h-4" />
+            </motion.button>
+          )}
+          {onOpenWebrtc && user.role === "hotel" && (
+            <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onOpenWebrtc}
+              className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+              title="Customer service button"
+              data-testid={`button-webrtc-${user.id}`}
+            >
+              <Headphones className="w-4 h-4" />
             </motion.button>
           )}
           {onUpdateLogo && handleLogoFile && (

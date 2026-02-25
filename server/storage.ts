@@ -13,6 +13,7 @@ export interface IStorage {
   updateUserLogo(id: number, logoUrl: string | null): Promise<void>;
   updateUser(id: number, data: { username?: string; hotelName?: string }): Promise<User>;
   updateUserLandingPage(id: number, data: { landingPageEnabled?: boolean; landingImage1?: string | null; landingImage2?: string | null; landingImage3?: string | null }): Promise<User>;
+  updateUserWebrtc(id: number, data: { webrtcButtonImage?: string | null; webrtcUrl?: string | null }): Promise<User>;
   deleteUser(id: number): Promise<void>;
 
   getVideos(): Promise<Video[]>;
@@ -90,6 +91,14 @@ export class DatabaseStorage implements IStorage {
     if (data.landingImage1 !== undefined) updateData.landingImage1 = data.landingImage1;
     if (data.landingImage2 !== undefined) updateData.landingImage2 = data.landingImage2;
     if (data.landingImage3 !== undefined) updateData.landingImage3 = data.landingImage3;
+    const [updated] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async updateUserWebrtc(id: number, data: { webrtcButtonImage?: string | null; webrtcUrl?: string | null }): Promise<User> {
+    const updateData: Record<string, any> = {};
+    if (data.webrtcButtonImage !== undefined) updateData.webrtcButtonImage = data.webrtcButtonImage;
+    if (data.webrtcUrl !== undefined) updateData.webrtcUrl = data.webrtcUrl;
     const [updated] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
     return updated;
   }

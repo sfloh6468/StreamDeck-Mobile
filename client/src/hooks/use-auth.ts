@@ -11,6 +11,8 @@ export type AuthUser = {
   landingImage1: string | null;
   landingImage2: string | null;
   landingImage3: string | null;
+  webrtcButtonImage: string | null;
+  webrtcUrl: string | null;
 };
 
 export function useAuth() {

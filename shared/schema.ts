@@ -15,6 +15,8 @@ export const users = pgTable("users", {
   landingImage1: text("landing_image_1"),
   landingImage2: text("landing_image_2"),
   landingImage3: text("landing_image_3"),
+  webrtcButtonImage: text("webrtc_button_image"),
+  webrtcUrl: text("webrtc_url"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

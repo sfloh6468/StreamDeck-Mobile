@@ -149,6 +149,8 @@ export async function registerRoutes(
     let landingImage1 = user.landingImage1;
     let landingImage2 = user.landingImage2;
     let landingImage3 = user.landingImage3;
+    let webrtcButtonImage = user.webrtcButtonImage;
+    let webrtcUrl = user.webrtcUrl;
     if (user.parentUserId) {
       const parent = await storage.getUser(user.parentUserId);
       if (parent) {
@@ -157,11 +159,14 @@ export async function registerRoutes(
         landingImage1 = parent.landingImage1;
         landingImage2 = parent.landingImage2;
         landingImage3 = parent.landingImage3;
+        webrtcButtonImage = parent.webrtcButtonImage;
+        webrtcUrl = parent.webrtcUrl;
       }
     }
     return res.json({
       id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl,
       landingPageEnabled, landingImage1, landingImage2, landingImage3,
+      webrtcButtonImage, webrtcUrl,
     });
   });
 
@@ -186,6 +191,8 @@ export async function registerRoutes(
     let landingImage1 = user.landingImage1;
     let landingImage2 = user.landingImage2;
     let landingImage3 = user.landingImage3;
+    let webrtcButtonImage = user.webrtcButtonImage;
+    let webrtcUrl = user.webrtcUrl;
     if (user.parentUserId) {
       const parent = await storage.getUser(user.parentUserId);
       if (parent) {
@@ -194,11 +201,14 @@ export async function registerRoutes(
         landingImage1 = parent.landingImage1;
         landingImage2 = parent.landingImage2;
         landingImage3 = parent.landingImage3;
+        webrtcButtonImage = parent.webrtcButtonImage;
+        webrtcUrl = parent.webrtcUrl;
       }
     }
     return res.json({
       id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl,
       landingPageEnabled, landingImage1, landingImage2, landingImage3,
+      webrtcButtonImage, webrtcUrl,
     });
   });
 
@@ -210,6 +220,7 @@ export async function registerRoutes(
       id: u.id, username: u.username, role: u.role, hotelName: u.hotelName, logoUrl: u.logoUrl,
       isActive: u.isActive, parentUserId: u.parentUserId, createdAt: u.createdAt,
       landingPageEnabled: u.landingPageEnabled, landingImage1: u.landingImage1, landingImage2: u.landingImage2, landingImage3: u.landingImage3,
+      webrtcButtonImage: u.webrtcButtonImage, webrtcUrl: u.webrtcUrl,
     }));
     return res.json(filtered);
   });
@@ -341,6 +352,18 @@ export async function registerRoutes(
     return res.json({
       id: updated.id, landingPageEnabled: updated.landingPageEnabled,
       landingImage1: updated.landingImage1, landingImage2: updated.landingImage2, landingImage3: updated.landingImage3,
+    });
+  });
+
+  app.patch("/api/users/:id/webrtc", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const { webrtcButtonImage, webrtcUrl } = req.body;
+    const updated = await storage.updateUserWebrtc(id, { webrtcButtonImage, webrtcUrl });
+    return res.json({
+      id: updated.id, webrtcButtonImage: updated.webrtcButtonImage, webrtcUrl: updated.webrtcUrl,
     });
   });
 

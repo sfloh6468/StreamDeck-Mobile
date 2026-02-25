@@ -225,16 +225,29 @@ export default function Home({ user }: { user: AuthUser }) {
             </p>
           </div>
         </div>
-        <motion.button
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          onClick={() => logout.mutate()}
-          className="flex items-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-full transition-colors border border-white/5"
-          data-testid="button-logout"
-        >
-          <LogOut className="w-5 h-5" />
-          <span className="hidden sm:inline">Logout</span>
-        </motion.button>
+        <div className="flex items-center gap-3">
+          {user.webrtcButtonImage && user.webrtcUrl && (
+            <motion.button
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={() => window.open(user.webrtcUrl!, '_blank')}
+              className="w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden shadow-lg shadow-primary/20 border-2 border-primary/30 hover:border-primary/60 transition-colors"
+              data-testid="button-webrtc-service"
+            >
+              <img src={user.webrtcButtonImage} alt="Customer Service" className="w-full h-full object-cover" />
+            </motion.button>
+          )}
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => logout.mutate()}
+            className="flex items-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-full transition-colors border border-white/5"
+            data-testid="button-logout"
+          >
+            <LogOut className="w-5 h-5" />
+            <span className="hidden sm:inline">Logout</span>
+          </motion.button>
+        </div>
       </header>
 
       <main className="container mx-auto px-6 py-8 md:px-12">

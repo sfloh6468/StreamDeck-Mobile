@@ -52,6 +52,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `POST /api/allowed-ips` — supervisor only: add IP {ip, label}
   - `DELETE /api/allowed-ips/:id` — supervisor only: remove IP
   - `PATCH /api/users/:id/landing-page` — supervisor only: update landing page settings {landingPageEnabled, landingImage1, landingImage2, landingImage3}
+  - `PATCH /api/users/:id/webrtc` — supervisor only: update WebRTC customer service button {webrtcButtonImage, webrtcUrl}
   - `GET /api/access-codes/:userId` — manager/supervisor: list access codes for user
   - `POST /api/access-codes/:userId/generate` — manager/supervisor: generate codes {count, durationDays}
   - `DELETE /api/access-codes/user/:userId` — manager/supervisor: delete all codes for user
@@ -61,7 +62,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
 - **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
 - **Schema location**: `shared/schema.ts`
-  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt, landingPageEnabled, landingImage1, landingImage2, landingImage3
+  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt, landingPageEnabled, landingImage1, landingImage2, landingImage3, webrtcButtonImage, webrtcUrl
   - `videos` table: id, userId, youtubeUrl, title, description, imageUrl, language, category, createdAt
   - `video_shares` table: id, videoId, userId, createdAt (unique constraint on videoId+userId)
   - `allowed_ips` table: id, ip, label, createdAt (IP whitelist for access control)
