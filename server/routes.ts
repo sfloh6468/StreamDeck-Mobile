@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
-import { insertVideoSchema } from "@shared/schema";
+import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
 import MemoryStore from "memorystore";
 
@@ -611,6 +611,49 @@ export async function registerRoutes(
     const libraryOwnerId = user.parentUserId || user.id;
     const vids = await storage.getVideosByUserId(libraryOwnerId);
     return res.json(vids);
+  });
+
+  app.get("/api/service-buttons/:userId", async (req, res) => {
+    const sessionUserId = (req.session as any)?.userId;
+    if (!sessionUserId) return res.status(401).json({ message: "Unauthorized" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid ID" });
+    const targetUser = await storage.getUser(userId);
+    const resolvedUserId = targetUser?.parentUserId || userId;
+    const buttons = await storage.getServiceButtonsByUserId(resolvedUserId);
+    buttons.sort((a, b) => a.sortOrder - b.sortOrder);
+    return res.json(buttons);
+  });
+
+  app.post("/api/service-buttons/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid ID" });
+    const parsed = insertServiceButtonSchema.safeParse({ ...req.body, userId });
+    if (!parsed.success) return res.status(400).json({ message: "Validation failed", errors: parsed.error.errors });
+    const button = await storage.createServiceButton(parsed.data);
+    return res.json(button);
+  });
+
+  app.patch("/api/service-buttons/:id", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const partial = insertServiceButtonSchema.partial().safeParse(req.body);
+    if (!partial.success) return res.status(400).json({ message: "Validation failed", errors: partial.error.errors });
+    const updated = await storage.updateServiceButton(id, partial.data);
+    return res.json(updated);
+  });
+
+  app.delete("/api/service-buttons/:id", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    await storage.deleteServiceButton(id);
+    return res.json({ message: "Deleted" });
   });
 
   const superuser = await storage.getUserByUsername("Superuser");

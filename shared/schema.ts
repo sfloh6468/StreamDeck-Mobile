@@ -59,6 +59,16 @@ export const guestAccessCodes = pgTable("guest_access_codes", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const serviceButtons = pgTable("service_buttons", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  label: text("label").notNull(),
+  buttonImage: text("button_image"),
+  buttonUrl: text("button_url"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
   createdAt: true,
@@ -94,6 +104,13 @@ export type AllowedIp = typeof allowedIps.$inferSelect;
 export type InsertAllowedIp = z.infer<typeof insertAllowedIpSchema>;
 export type GuestAccessCode = typeof guestAccessCodes.$inferSelect;
 export type InsertGuestAccessCode = z.infer<typeof insertGuestAccessCodeSchema>;
+
+export const insertServiceButtonSchema = createInsertSchema(serviceButtons).omit({
+  id: true,
+  createdAt: true,
+});
+export type ServiceButton = typeof serviceButtons.$inferSelect;
+export type InsertServiceButton = z.infer<typeof insertServiceButtonSchema>;
 
 export const LANGUAGES = ["English", "中文", "Malay", "Tamil"] as const;
 export const CATEGORIES = [

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useVideos } from "@/hooks/use-videos";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Film, ArrowLeft, Tv, LogOut, Play, Search, X } from "lucide-react";
@@ -109,9 +110,19 @@ const UI_TRANSLATIONS: Record<string, Record<string, string>> = {
   },
 };
 
+type ServiceButton = { id: number; label: string; buttonImage: string | null; buttonUrl: string | null; sortOrder: number };
+
 export default function Home({ user }: { user: AuthUser }) {
   const { data: videos, isLoading, isError } = useVideos();
   const logout = useLogout();
+  const { data: serviceButtons } = useQuery<ServiceButton[]>({
+    queryKey: ["/api/service-buttons", user.id],
+    queryFn: async () => {
+      const res = await fetch(`/api/service-buttons/${user.id}`);
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
   const [selectedLanguage, setSelectedLanguage] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -236,19 +247,6 @@ export default function Home({ user }: { user: AuthUser }) {
             <LogOut className="w-5 h-5" />
           </motion.button>
         </div>
-        {user.webrtcButtonImage && user.webrtcUrl && (
-          <div className="flex justify-end mt-1">
-            <motion.button
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={() => window.open(user.webrtcUrl!, '_blank')}
-              className="w-16 h-16 md:w-24 md:h-24 rounded-2xl overflow-hidden shadow-xl shadow-primary/30 border-2 border-primary/40 hover:border-primary/70 transition-colors"
-              data-testid="button-webrtc-service"
-            >
-              <img src={user.webrtcButtonImage} alt="Customer Service" className="w-full h-full object-cover" />
-            </motion.button>
-          </div>
-        )}
       </header>
 
       <main className="container mx-auto px-6 py-8 md:px-12">
@@ -295,6 +293,53 @@ export default function Home({ user }: { user: AuthUser }) {
                 );
               })}
             </div>
+
+            {((serviceButtons && serviceButtons.length > 0) || (user.webrtcButtonImage && user.webrtcUrl)) && (
+              <div className="mt-12">
+                <div className="flex flex-wrap justify-center gap-4 md:gap-6">
+                  {user.webrtcButtonImage && user.webrtcUrl && (
+                    <motion.button
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      whileHover={{ scale: 1.08, y: -3 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => window.open(user.webrtcUrl!, '_blank')}
+                      className="flex flex-col items-center gap-2 group"
+                      data-testid="button-webrtc-service"
+                    >
+                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg shadow-primary/20 border-2 border-primary/30 group-hover:border-primary/60 transition-all">
+                        <img src={user.webrtcButtonImage} alt="Customer Service" className="w-full h-full object-cover" />
+                      </div>
+                      <span className="text-xs md:text-sm text-gray-400 font-medium group-hover:text-white transition-colors">Customer Care</span>
+                    </motion.button>
+                  )}
+                  {serviceButtons?.map((btn, index) => (
+                    <motion.button
+                      key={btn.id}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: (index + 1) * 0.08 }}
+                      whileHover={{ scale: 1.08, y: -3 }}
+                      whileTap={{ scale: 0.95 }}
+                      onClick={() => btn.buttonUrl && window.open(btn.buttonUrl, '_blank')}
+                      className="flex flex-col items-center gap-2 group"
+                      data-testid={`button-service-${btn.id}`}
+                    >
+                      <div className="w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden shadow-lg shadow-white/5 border-2 border-white/10 group-hover:border-primary/50 transition-all">
+                        {btn.buttonImage ? (
+                          <img src={btn.buttonImage} alt={btn.label} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full bg-white/10 flex items-center justify-center">
+                            <Film className="w-6 h-6 text-gray-500" />
+                          </div>
+                        )}
+                      </div>
+                      <span className="text-xs md:text-sm text-gray-400 font-medium group-hover:text-white transition-colors">{btn.label}</span>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         ) : !selectedCategory ? (
           <div>

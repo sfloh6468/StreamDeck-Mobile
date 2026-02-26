@@ -1,4 +1,4 @@
-import { users, videos, videoShares, allowedIps, guestAccessCodes, type User, type InsertUser, type Video, type InsertVideo, type VideoShare, type AllowedIp, type InsertAllowedIp, type GuestAccessCode, type InsertGuestAccessCode } from "@shared/schema";
+import { users, videos, videoShares, allowedIps, guestAccessCodes, serviceButtons, type User, type InsertUser, type Video, type InsertVideo, type VideoShare, type AllowedIp, type InsertAllowedIp, type GuestAccessCode, type InsertGuestAccessCode, type ServiceButton, type InsertServiceButton } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, inArray, or } from "drizzle-orm";
 
@@ -39,6 +39,13 @@ export interface IStorage {
   activateAccessCode(id: number): Promise<GuestAccessCode>;
   deleteAccessCode(id: number): Promise<void>;
   deleteAccessCodesByUserId(userId: number): Promise<void>;
+
+  getServiceButtonsByUserId(userId: number): Promise<ServiceButton[]>;
+  getServiceButton(id: number): Promise<ServiceButton | undefined>;
+  createServiceButton(button: InsertServiceButton): Promise<ServiceButton>;
+  updateServiceButton(id: number, data: Partial<InsertServiceButton>): Promise<ServiceButton>;
+  deleteServiceButton(id: number): Promise<void>;
+  deleteServiceButtonsByUserId(userId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -109,6 +116,7 @@ export class DatabaseStorage implements IStorage {
       await db.delete(users).where(eq(users.id, sub.id));
     }
     await db.delete(guestAccessCodes).where(eq(guestAccessCodes.userId, id));
+    await db.delete(serviceButtons).where(eq(serviceButtons.userId, id));
     await db.delete(videos).where(eq(videos.userId, id));
     await db.delete(users).where(eq(users.id, id));
   }
@@ -223,6 +231,33 @@ export class DatabaseStorage implements IStorage {
 
   async deleteAccessCodesByUserId(userId: number): Promise<void> {
     await db.delete(guestAccessCodes).where(eq(guestAccessCodes.userId, userId));
+  }
+
+  async getServiceButtonsByUserId(userId: number): Promise<ServiceButton[]> {
+    return await db.select().from(serviceButtons).where(eq(serviceButtons.userId, userId));
+  }
+
+  async getServiceButton(id: number): Promise<ServiceButton | undefined> {
+    const [button] = await db.select().from(serviceButtons).where(eq(serviceButtons.id, id));
+    return button;
+  }
+
+  async createServiceButton(button: InsertServiceButton): Promise<ServiceButton> {
+    const [created] = await db.insert(serviceButtons).values(button).returning();
+    return created;
+  }
+
+  async updateServiceButton(id: number, data: Partial<InsertServiceButton>): Promise<ServiceButton> {
+    const [updated] = await db.update(serviceButtons).set(data).where(eq(serviceButtons.id, id)).returning();
+    return updated;
+  }
+
+  async deleteServiceButton(id: number): Promise<void> {
+    await db.delete(serviceButtons).where(eq(serviceButtons.id, id));
+  }
+
+  async deleteServiceButtonsByUserId(userId: number): Promise<void> {
+    await db.delete(serviceButtons).where(eq(serviceButtons.userId, userId));
   }
 }
 

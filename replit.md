@@ -57,6 +57,10 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `POST /api/access-codes/:userId/generate` — manager/supervisor: generate codes {count, durationDays}
   - `DELETE /api/access-codes/user/:userId` — manager/supervisor: delete all codes for user
   - `DELETE /api/access-codes/:id` — manager/supervisor: delete single code
+  - `GET /api/service-buttons/:userId` — get service buttons for a user (sub-accounts resolve to parent)
+  - `POST /api/service-buttons/:userId` — supervisor only: create service button {label, buttonImage, buttonUrl, sortOrder}
+  - `PATCH /api/service-buttons/:id` — supervisor only: update service button
+  - `DELETE /api/service-buttons/:id` — supervisor only: delete service button
 
 ### Data Layer
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
@@ -67,6 +71,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `video_shares` table: id, videoId, userId, createdAt (unique constraint on videoId+userId)
   - `allowed_ips` table: id, ip, label, createdAt (IP whitelist for access control)
   - `guest_access_codes` table: id, code, userId, durationDays, status, activatedAt, expiresAt, createdAt (4-char alphanumeric codes)
+  - `service_buttons` table: id, userId, label, buttonImage (text), buttonUrl (text), sortOrder (integer), createdAt
 - **Default supervisor**: username "Superuser", password stored in SUPERVISOR_PASSWORD secret (seeded on first run)
 - **Shared Library**: Sub-accounts (parentUserId set) share the parent account's video library. Username is NOT unique — multiple hotel guests can have the same username with different passwords.
 
@@ -79,6 +84,13 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - Optional per hotel account. Up to 3 advertisement images (base64, max 5MB each).
 - Shows fullscreen slideshow for 15 seconds total (5 seconds per image rotation) after login, before video library.
 - Sub-accounts inherit parent's landing page settings. Can be skipped by user.
+
+### Service Buttons
+- Configurable per hotel account by Supervisor. Displayed on the guest's Select Language page only (not on category or video pages).
+- Customer care (WebRTC) button also appears on Select Language page alongside service buttons.
+- Each button has: label, image (base64), URL (opens in new tab), sort order.
+- Sub-accounts inherit parent account's service buttons.
+- Supervisor manages via LayoutGrid icon in hotel user card.
 
 ### User Roles
 - **Supervisor**: Creates and manages manager/hotel accounts. Can create sub-accounts, change passwords, activate/deactivate. Manages IP whitelist and landing pages.

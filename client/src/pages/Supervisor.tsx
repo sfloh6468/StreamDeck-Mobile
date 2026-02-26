@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil, Globe, Image as ImageIcon, Eye, Headphones } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil, Globe, Image as ImageIcon, Eye, Headphones, LayoutGrid } from "lucide-react";
 
 type ManagedUser = {
   id: number;
@@ -59,6 +59,13 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [webrtcUser, setWebrtcUser] = useState<ManagedUser | null>(null);
   const [webrtcImage, setWebrtcImage] = useState<string | null>(null);
   const [webrtcUrl, setWebrtcUrl] = useState("");
+  const [serviceBtnUser, setServiceBtnUser] = useState<ManagedUser | null>(null);
+  const [newBtnLabel, setNewBtnLabel] = useState("");
+  const [newBtnImage, setNewBtnImage] = useState<string | null>(null);
+  const [newBtnUrl, setNewBtnUrl] = useState("");
+  const [editingBtn, setEditingBtn] = useState<{ id: number; label: string; buttonImage: string | null; buttonUrl: string | null } | null>(null);
+  const newBtnImageRef = useRef<HTMLInputElement>(null);
+  const editBtnImageRef = useRef<HTMLInputElement>(null);
   const webrtcImageRef = useRef<HTMLInputElement>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const lpImageRef1 = useRef<HTMLInputElement>(null);
@@ -267,6 +274,59 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     setWebrtcUser(u);
     setWebrtcImage(u.webrtcButtonImage);
     setWebrtcUrl(u.webrtcUrl || "");
+  };
+
+  const serviceBtnsQuery = useQuery<{ id: number; label: string; buttonImage: string | null; buttonUrl: string | null; sortOrder: number }[]>({
+    queryKey: ["/api/service-buttons", serviceBtnUser?.id],
+    queryFn: async () => {
+      if (!serviceBtnUser) return [];
+      const res = await fetch(`/api/service-buttons/${serviceBtnUser.id}`);
+      return res.json();
+    },
+    enabled: !!serviceBtnUser,
+  });
+
+  const createServiceBtn = useMutation({
+    mutationFn: async (data: { userId: number; label: string; buttonImage: string | null; buttonUrl: string; sortOrder: number }) => {
+      const res = await apiRequest("POST", `/api/service-buttons/${data.userId}`, data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/service-buttons", serviceBtnUser?.id] });
+      setNewBtnLabel(""); setNewBtnImage(null); setNewBtnUrl("");
+      toast({ title: "Success", description: "Service button added." });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const updateServiceBtn = useMutation({
+    mutationFn: async (data: { id: number; label: string; buttonImage: string | null; buttonUrl: string | null }) => {
+      const res = await apiRequest("PATCH", `/api/service-buttons/${data.id}`, data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/service-buttons", serviceBtnUser?.id] });
+      setEditingBtn(null);
+      toast({ title: "Success", description: "Service button updated." });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const deleteServiceBtn = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/service-buttons/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/service-buttons", serviceBtnUser?.id] });
+      toast({ title: "Success", description: "Service button deleted." });
+    },
+    onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
+  });
+
+  const openServiceButtons = (u: ManagedUser) => {
+    setServiceBtnUser(u);
+    setNewBtnLabel(""); setNewBtnImage(null); setNewBtnUrl("");
+    setEditingBtn(null);
   };
 
   const handleCreate = (e: React.FormEvent) => {
@@ -509,6 +569,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                           handleLogoFile={handleImageFile}
                           onOpenLandingPage={() => openLandingPage(u)}
                           onOpenWebrtc={() => openWebrtcSettings(u)}
+                          onOpenServiceButtons={() => openServiceButtons(u)}
                           showToggle={true}
                           subAccounts={subs}
                           onToggleSubActive={(id) => toggleActive.mutate(id)}
@@ -800,6 +861,115 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {serviceBtnUser && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setServiceBtnUser(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-2xl bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-service-buttons-title">Service Buttons - {serviceBtnUser.hotelName}</h2>
+                  <button onClick={() => setServiceBtnUser(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-service-btns">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <div className="p-6 space-y-6">
+                  <p className="text-sm text-gray-400">Add service buttons (F&B, House Keeping, Room Service, etc.) that appear on the guest's language selection page. Upload an image and enter a URL for each button.</p>
+
+                  {serviceBtnsQuery.data && serviceBtnsQuery.data.length > 0 && (
+                    <div className="space-y-3">
+                      <p className="text-sm font-medium text-gray-300">Existing Buttons</p>
+                      {serviceBtnsQuery.data.map((btn) => (
+                        <div key={btn.id} className="flex items-center gap-4 p-3 rounded-xl bg-white/5 border border-white/10" data-testid={`service-btn-${btn.id}`}>
+                          {editingBtn?.id === btn.id ? (
+                            <div className="flex-1 space-y-3">
+                              <input type="text" value={editingBtn.label} onChange={(e) => setEditingBtn({ ...editingBtn, label: e.target.value })} className={inputClass} placeholder="Button label" data-testid="input-edit-btn-label" />
+                              <input ref={editBtnImageRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageFile(f, (url) => setEditingBtn({ ...editingBtn, buttonImage: url })); }} />
+                              <div className="flex items-center gap-3">
+                                {editingBtn.buttonImage ? (
+                                  <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 shrink-0">
+                                    <img src={editingBtn.buttonImage} alt="" className="w-full h-full object-cover" />
+                                    <button onClick={() => setEditingBtn({ ...editingBtn, buttonImage: null })} className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white"><X className="w-3 h-3" /></button>
+                                  </div>
+                                ) : (
+                                  <button onClick={() => editBtnImageRef.current?.click()} className="w-16 h-16 rounded-lg border border-dashed border-white/20 flex flex-col items-center justify-center text-gray-500 hover:text-gray-400 shrink-0">
+                                    <ImageIcon className="w-4 h-4" /><span className="text-[10px]">Image</span>
+                                  </button>
+                                )}
+                                <input type="url" value={editingBtn.buttonUrl || ""} onChange={(e) => setEditingBtn({ ...editingBtn, buttonUrl: e.target.value })} className={`${inputClass} flex-1`} placeholder="https://..." data-testid="input-edit-btn-url" />
+                              </div>
+                              <div className="flex justify-end gap-2">
+                                <button onClick={() => setEditingBtn(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5">Cancel</button>
+                                <button onClick={() => updateServiceBtn.mutate({ id: editingBtn.id, label: editingBtn.label, buttonImage: editingBtn.buttonImage, buttonUrl: editingBtn.buttonUrl })} disabled={!editingBtn.label || updateServiceBtn.isPending} className="px-4 py-2 rounded-lg text-sm font-semibold bg-primary text-white hover:bg-primary/90 disabled:opacity-50" data-testid="button-save-edit-btn">
+                                  {updateServiceBtn.isPending ? "Saving..." : "Save"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              {btn.buttonImage ? (
+                                <div className="w-14 h-14 rounded-lg overflow-hidden border border-white/10 shrink-0">
+                                  <img src={btn.buttonImage} alt={btn.label} className="w-full h-full object-cover" />
+                                </div>
+                              ) : (
+                                <div className="w-14 h-14 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                                  <LayoutGrid className="w-6 h-6 text-gray-500" />
+                                </div>
+                              )}
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-semibold text-white truncate">{btn.label}</p>
+                                {btn.buttonUrl && <p className="text-xs text-gray-500 truncate">{btn.buttonUrl}</p>}
+                              </div>
+                              <div className="flex items-center gap-1 shrink-0">
+                                <button onClick={() => setEditingBtn({ id: btn.id, label: btn.label, buttonImage: btn.buttonImage, buttonUrl: btn.buttonUrl })} className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10" data-testid={`button-edit-svc-${btn.id}`}>
+                                  <Pencil className="w-4 h-4" />
+                                </button>
+                                <button onClick={() => deleteServiceBtn.mutate(btn.id)} className="p-2 rounded-lg text-gray-500 hover:text-destructive hover:bg-destructive/10" data-testid={`button-delete-svc-${btn.id}`}>
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="border-t border-white/10 pt-4 space-y-3">
+                    <p className="text-sm font-medium text-gray-300">Add New Button</p>
+                    <input type="text" value={newBtnLabel} onChange={(e) => setNewBtnLabel(e.target.value)} className={inputClass} placeholder="Button label (e.g. F&B, House Keeping)" data-testid="input-new-btn-label" />
+                    <input ref={newBtnImageRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageFile(f, setNewBtnImage); }} />
+                    <div className="flex items-center gap-3">
+                      {newBtnImage ? (
+                        <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 shrink-0">
+                          <img src={newBtnImage} alt="" className="w-full h-full object-cover" />
+                          <button onClick={() => setNewBtnImage(null)} className="absolute top-0.5 right-0.5 p-0.5 rounded-full bg-black/70 text-white/70 hover:text-white"><X className="w-3 h-3" /></button>
+                        </div>
+                      ) : (
+                        <button onClick={() => newBtnImageRef.current?.click()} className="w-16 h-16 rounded-lg border border-dashed border-white/20 flex flex-col items-center justify-center text-gray-500 hover:text-gray-400 shrink-0" data-testid="button-upload-new-btn-image">
+                          <ImageIcon className="w-4 h-4" /><span className="text-[10px]">Image</span>
+                        </button>
+                      )}
+                      <input type="url" value={newBtnUrl} onChange={(e) => setNewBtnUrl(e.target.value)} className={`${inputClass} flex-1`} placeholder="https://service-url.com" data-testid="input-new-btn-url" />
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        onClick={() => { if (newBtnLabel.trim()) createServiceBtn.mutate({ userId: serviceBtnUser.id, label: newBtnLabel.trim(), buttonImage: newBtnImage, buttonUrl: newBtnUrl, sortOrder: (serviceBtnsQuery.data?.length || 0) }); }}
+                        disabled={!newBtnLabel.trim() || createServiceBtn.isPending}
+                        className="px-6 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                        data-testid="button-add-service-btn"
+                      >
+                        {createServiceBtn.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Adding...</> : <><Plus className="w-5 h-5" /> Add Button</>}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {showSubAccountForm && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} />
@@ -857,7 +1027,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   );
 }
 
-function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, onOpenLandingPage, onOpenWebrtc, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, onOpenLandingPage, onOpenWebrtc, onOpenServiceButtons, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
   user: ManagedUser;
   icon: React.ReactNode;
   iconBg: string;
@@ -870,6 +1040,7 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
   handleLogoFile?: (file: File, callback: (dataUrl: string) => void) => void;
   onOpenLandingPage?: () => void;
   onOpenWebrtc?: () => void;
+  onOpenServiceButtons?: () => void;
   showToggle: boolean;
   subAccounts?: ManagedUser[];
   onToggleSubActive?: (id: number) => void;
@@ -941,6 +1112,15 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
               data-testid={`button-webrtc-${user.id}`}
             >
               <Headphones className="w-4 h-4" />
+            </motion.button>
+          )}
+          {onOpenServiceButtons && user.role === "hotel" && (
+            <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onOpenServiceButtons}
+              className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10 transition-colors"
+              title="Service buttons"
+              data-testid={`button-service-btns-${user.id}`}
+            >
+              <LayoutGrid className="w-4 h-4" />
             </motion.button>
           )}
           {onUpdateLogo && handleLogoFile && (
