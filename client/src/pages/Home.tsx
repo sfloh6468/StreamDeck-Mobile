@@ -205,33 +205,33 @@ export default function Home({ user }: { user: AuthUser }) {
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-20">
-      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
+      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-3 py-3 md:px-12 md:py-6 flex items-center justify-between gap-2 md:gap-4">
+        <div className="flex items-center gap-2 md:gap-4 min-w-0">
           {user.logoUrl ? (
-            <div className="w-16 h-16 md:w-20 md:h-20 rounded-xl overflow-hidden shadow-lg shrink-0">
+            <div className="w-10 h-10 md:w-20 md:h-20 rounded-lg md:rounded-xl overflow-hidden shadow-lg shrink-0">
               <img src={user.logoUrl} alt="Hotel Logo" className="w-full h-full object-contain" data-testid="img-hotel-logo" />
             </div>
           ) : (
-            <div className="p-2 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20">
-              <Tv className="w-8 h-8 text-white" />
+            <div className="p-1.5 md:p-2 bg-gradient-to-br from-primary to-purple-600 rounded-lg md:rounded-xl shadow-lg shadow-primary/20 shrink-0">
+              <Tv className="w-5 h-5 md:w-8 md:h-8 text-white" />
             </div>
           )}
-          <div>
-            <h1 className="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
+          <div className="min-w-0">
+            <h1 className="text-lg md:text-3xl font-display font-bold text-white tracking-tight truncate">
               StreamDeck<span className="text-primary">.TV</span>
             </h1>
-            <p className="text-xs md:text-sm text-gray-400 font-medium tracking-wide uppercase">
+            <p className="text-[10px] md:text-sm text-gray-400 font-medium tracking-wide uppercase truncate">
               {user.hotelName || "Your Ultimate Video Channels During Stays"}
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 md:gap-3 shrink-0">
           {user.webrtcButtonImage && user.webrtcUrl && (
             <motion.button
               whileHover={{ scale: 1.1 }}
               whileTap={{ scale: 0.95 }}
               onClick={() => window.open(user.webrtcUrl!, '_blank')}
-              className="w-20 h-20 md:w-24 md:h-24 rounded-2xl overflow-hidden shadow-xl shadow-primary/30 border-2 border-primary/40 hover:border-primary/70 transition-colors"
+              className="w-14 h-14 md:w-24 md:h-24 rounded-xl md:rounded-2xl overflow-hidden shadow-xl shadow-primary/30 border-2 border-primary/40 hover:border-primary/70 transition-colors shrink-0"
               data-testid="button-webrtc-service"
             >
               <img src={user.webrtcButtonImage} alt="Customer Service" className="w-full h-full object-cover" />
@@ -241,10 +241,10 @@ export default function Home({ user }: { user: AuthUser }) {
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => logout.mutate()}
-            className="flex items-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-full transition-colors border border-white/5"
+            className="flex items-center gap-2 px-3 py-2 md:px-4 md:py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-full transition-colors border border-white/5"
             data-testid="button-logout"
           >
-            <LogOut className="w-5 h-5" />
+            <LogOut className="w-4 h-4 md:w-5 md:h-5" />
             <span className="hidden sm:inline">Logout</span>
           </motion.button>
         </div>
