@@ -187,10 +187,9 @@ class PmsConnectionManager {
           }
         }
 
-        for (const room of existingRooms) {
-          if (!polledRooms.has(room)) {
-            await storage.deactivatePmsGuestByRoom(userId, room);
-          }
+        const roomsToDeactivate = Array.from(existingRooms).filter(room => !polledRooms.has(room));
+        for (let i = 0; i < roomsToDeactivate.length; i++) {
+          await storage.deactivatePmsGuestByRoom(userId, roomsToDeactivate[i]);
         }
 
         info.lastPollTime = new Date();
