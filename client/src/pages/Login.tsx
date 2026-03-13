@@ -79,7 +79,7 @@ export default function Login() {
           <h1 className="text-3xl font-display font-bold text-white tracking-tight">
             StreamDeck <span className="text-primary">Mobile</span>
           </h1>
-          <p className="text-sm text-gray-400 mt-1 uppercase tracking-wide">YOUR ULTIMATE IN-ROOM ENTERTAINMENT DECK</p>
+          <p className="text-gray-400 mt-1 uppercase tracking-wide text-[13px]">YOUR ULTIMATE IN-ROOM ENTERTAINMENT DECK</p>
         </div>
 
         <div className="bg-card border border-white/10 rounded-2xl p-8 shadow-2xl">
