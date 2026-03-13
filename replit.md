@@ -28,7 +28,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - **API Pattern**: RESTful JSON API under `/api/` prefix
 - **Session**: express-session with memorystore for session management
 - **Endpoints**:
-  - `POST /api/auth/login` — authenticate user (checks all users with matching username against password)
+  - `POST /api/auth/login` — authenticate user (checks password, then access codes, then PMS room+name)
   - `POST /api/auth/logout` — end session
   - `GET /api/auth/me` — get current authenticated user
   - `GET /api/users` — supervisor only: list all accounts (includes parentUserId)
@@ -61,17 +61,22 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `POST /api/service-buttons/:userId` — supervisor only: create service button {label, buttonImage, buttonUrl, sortOrder}
   - `PATCH /api/service-buttons/:id` — supervisor only: update service button
   - `DELETE /api/service-buttons/:id` — supervisor only: delete service button
+  - `PATCH /api/users/:id/pms` — supervisor only: update PMS settings {pmsEnabled, pmsHost, pmsPort}
+  - `GET /api/pms-guests/:userId` — supervisor/manager: list active PMS guests for a hotel
+  - `POST /api/pms/reconnect/:userId` — supervisor only: force reconnect FIAS connection
+  - `GET /api/pms/status/:userId` — supervisor only: get FIAS connection status
 
 ### Data Layer
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
 - **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
 - **Schema location**: `shared/schema.ts`
-  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt, landingPageEnabled, landingImage1, landingImage2, landingImage3, webrtcButtonImage, webrtcUrl
+  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt, landingPageEnabled, landingImage1, landingImage2, landingImage3, webrtcButtonImage, webrtcUrl, pmsEnabled, pmsHost, pmsPort
   - `videos` table: id, userId, youtubeUrl, title, description, imageUrl, language, category, createdAt
   - `video_shares` table: id, videoId, userId, createdAt (unique constraint on videoId+userId)
   - `allowed_ips` table: id, ip, label, createdAt (IP whitelist for access control)
   - `guest_access_codes` table: id, code, userId, durationDays, status, activatedAt, expiresAt, createdAt (4-char alphanumeric codes)
   - `service_buttons` table: id, userId, label, buttonImage (text), buttonUrl (text), sortOrder (integer), createdAt
+  - `pms_guests` table: id, userId, roomNumber, guestLastName, guestFirstName, reservationId, checkInDate, isActive, createdAt
 - **Default supervisor**: username "Superuser", password stored in SUPERVISOR_PASSWORD secret (seeded on first run)
 - **Shared Library**: Sub-accounts (parentUserId set) share the parent account's video library. Username is NOT unique — multiple hotel guests can have the same username with different passwords.
 
@@ -91,6 +96,17 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - Each button has: label, image (base64), URL (opens in new tab), sort order.
 - Sub-accounts inherit parent account's service buttons.
 - Supervisor manages via LayoutGrid icon in hotel user card.
+
+### PMS Integration (Oracle Opera via FIAS)
+- **Protocol**: FIAS (Fidelio Interface Application Specification) over TCP socket
+- **Architecture**: StreamDeck server connects to Opera's IFC server on hotel LAN (no cloud API needed)
+- **Module files**: `server/pms/fias.ts` (TCP client + message parser), `server/pms/manager.ts` (connection lifecycle)
+- **Message types**: GI (Guest In), GO (Guest Out), GC (Guest Change), LA/LD (Link Alive/Dead)
+- **Login flow**: After normal password and access code checks fail, login checks all PMS-enabled hotels' pms_guests table for matching roomNumber + lastName (case-insensitive)
+- **Guest lifecycle**: GI creates pms_guest record; GO deactivates it; GC updates name/reservation
+- **Per-hotel config**: Supervisor enables PMS per hotel account with IFC server host + port
+- **Auto-reconnect**: Exponential backoff on connection loss (1s → 30s max)
+- **Supervisor UI**: Server icon (green when PMS enabled) on hotel user card; modal shows enable toggle, host/port config, connection status with auto-refresh, checked-in guest list, reconnect button
 
 ### User Roles
 - **Supervisor**: Creates and manages manager/hotel accounts. Can create sub-accounts, change passwords, activate/deactivate. Manages IP whitelist and landing pages.

@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
 import MemoryStore from "memorystore";
+import { pmsManager } from "./pms/manager";
 
 const activeSessions = new Map<number, Set<string>>();
 const MAX_GUEST_SESSIONS = 5;
@@ -124,6 +125,18 @@ export async function registerRoutes(
     }
 
     if (!user) {
+      const pmsEnabledUsers = await storage.getPmsEnabledUsers();
+      for (const pmsUser of pmsEnabledUsers) {
+        if (pmsUser.role !== "hotel" || pmsUser.parentUserId) continue;
+        const pmsGuest = await storage.getPmsGuestByRoomAndName(pmsUser.id, username, password);
+        if (pmsGuest) {
+          user = pmsUser;
+          break;
+        }
+      }
+    }
+
+    if (!user) {
       return res.status(401).json({ message: "Invalid credentials" });
     }
     if (!user.isActive && user.role === "hotel") {
@@ -221,6 +234,7 @@ export async function registerRoutes(
       isActive: u.isActive, parentUserId: u.parentUserId, createdAt: u.createdAt,
       landingPageEnabled: u.landingPageEnabled, landingImage1: u.landingImage1, landingImage2: u.landingImage2, landingImage3: u.landingImage3,
       webrtcButtonImage: u.webrtcButtonImage, webrtcUrl: u.webrtcUrl,
+      pmsEnabled: u.pmsEnabled, pmsHost: u.pmsHost, pmsPort: u.pmsPort,
     }));
     return res.json(filtered);
   });
@@ -654,6 +668,68 @@ export async function registerRoutes(
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
     await storage.deleteServiceButton(id);
     return res.json({ message: "Deleted" });
+  });
+
+  app.patch("/api/users/:id/pms", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const targetUser = await storage.getUser(id);
+    if (!targetUser || targetUser.role !== "hotel") {
+      return res.status(400).json({ message: "PMS can only be configured for hotel accounts" });
+    }
+    if (targetUser.parentUserId) {
+      return res.status(400).json({ message: "PMS can only be configured on parent hotel accounts, not sub-accounts" });
+    }
+    const { pmsEnabled, pmsHost, pmsPort } = req.body;
+    const parsedPort = pmsPort ? parseInt(pmsPort) : null;
+    if (pmsEnabled && parsedPort !== null && (isNaN(parsedPort) || parsedPort < 1 || parsedPort > 65535)) {
+      return res.status(400).json({ message: "Port must be between 1 and 65535" });
+    }
+    if (pmsEnabled && pmsHost && typeof pmsHost !== "string") {
+      return res.status(400).json({ message: "Host must be a valid string" });
+    }
+    const updated = await storage.updateUserPms(id, {
+      pmsEnabled: pmsEnabled ?? false,
+      pmsHost: pmsHost || null,
+      pmsPort: parsedPort,
+    });
+    await pmsManager.handlePmsSettingsChange(id, updated.pmsEnabled, updated.pmsHost, updated.pmsPort);
+    return res.json({
+      id: updated.id, pmsEnabled: updated.pmsEnabled, pmsHost: updated.pmsHost, pmsPort: updated.pmsPort,
+    });
+  });
+
+  app.get("/api/pms-guests/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor" && role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const guests = await storage.getPmsGuestsByUserId(userId);
+    return res.json(guests);
+  });
+
+  app.post("/api/pms/reconnect/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser || !targetUser.pmsEnabled || !targetUser.pmsHost || !targetUser.pmsPort) {
+      return res.status(400).json({ message: "PMS not configured for this hotel" });
+    }
+    pmsManager.startConnection(userId, targetUser.pmsHost, targetUser.pmsPort);
+    return res.json({ message: "Reconnecting..." });
+  });
+
+  app.get("/api/pms/status/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const status = pmsManager.getStatus(userId);
+    return res.json(status);
   });
 
   const superuser = await storage.getUserByUsername("Superuser");

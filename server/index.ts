@@ -2,6 +2,7 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import { pmsManager } from "./pms/manager";
 
 const app = express();
 const httpServer = createServer(app);
@@ -99,6 +100,9 @@ app.use((req, res, next) => {
     },
     () => {
       log(`serving on port ${port}`);
+      pmsManager.initialize().catch((err) => {
+        console.error("[PMS] Failed to initialize PMS manager:", err);
+      });
     },
   );
 })();

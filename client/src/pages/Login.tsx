@@ -131,6 +131,10 @@ export default function Login() {
               )}
             </button>
           </form>
+
+          <p className="text-xs text-gray-500 text-center mt-4" data-testid="text-pms-hint">
+            Hotel guests: Enter your Room Number and Last Name
+          </p>
         </div>
 
         <footer className="mt-8 text-center">

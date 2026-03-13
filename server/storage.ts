@@ -1,6 +1,7 @@
-import { users, videos, videoShares, allowedIps, guestAccessCodes, serviceButtons, type User, type InsertUser, type Video, type InsertVideo, type VideoShare, type AllowedIp, type InsertAllowedIp, type GuestAccessCode, type InsertGuestAccessCode, type ServiceButton, type InsertServiceButton } from "@shared/schema";
+import { users, videos, videoShares, allowedIps, guestAccessCodes, serviceButtons, pmsGuests, type User, type InsertUser, type Video, type InsertVideo, type VideoShare, type AllowedIp, type InsertAllowedIp, type GuestAccessCode, type InsertGuestAccessCode, type ServiceButton, type InsertServiceButton, type PmsGuest, type InsertPmsGuest } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, inArray, or } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -46,6 +47,16 @@ export interface IStorage {
   updateServiceButton(id: number, data: Partial<InsertServiceButton>): Promise<ServiceButton>;
   deleteServiceButton(id: number): Promise<void>;
   deleteServiceButtonsByUserId(userId: number): Promise<void>;
+
+  getPmsGuestsByUserId(userId: number): Promise<PmsGuest[]>;
+  getPmsGuestByRoomAndName(userId: number, roomNumber: string, lastName: string): Promise<PmsGuest | undefined>;
+  getPmsGuestByRoom(userId: number, roomNumber: string): Promise<PmsGuest | undefined>;
+  createPmsGuest(data: InsertPmsGuest): Promise<PmsGuest>;
+  deactivatePmsGuestByRoom(userId: number, roomNumber: string): Promise<void>;
+  updatePmsGuestByRoom(userId: number, roomNumber: string, data: Partial<InsertPmsGuest>): Promise<PmsGuest | undefined>;
+  deletePmsGuestsByUserId(userId: number): Promise<void>;
+  updateUserPms(id: number, data: { pmsEnabled?: boolean; pmsHost?: string | null; pmsPort?: number | null }): Promise<User>;
+  getPmsEnabledUsers(): Promise<User[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -117,6 +128,7 @@ export class DatabaseStorage implements IStorage {
     }
     await db.delete(guestAccessCodes).where(eq(guestAccessCodes.userId, id));
     await db.delete(serviceButtons).where(eq(serviceButtons.userId, id));
+    await db.delete(pmsGuests).where(eq(pmsGuests.userId, id));
     await db.delete(videos).where(eq(videos.userId, id));
     await db.delete(users).where(eq(users.id, id));
   }
@@ -258,6 +270,64 @@ export class DatabaseStorage implements IStorage {
 
   async deleteServiceButtonsByUserId(userId: number): Promise<void> {
     await db.delete(serviceButtons).where(eq(serviceButtons.userId, userId));
+  }
+
+  async getPmsGuestsByUserId(userId: number): Promise<PmsGuest[]> {
+    return await db.select().from(pmsGuests).where(and(eq(pmsGuests.userId, userId), eq(pmsGuests.isActive, true)));
+  }
+
+  async getPmsGuestByRoomAndName(userId: number, roomNumber: string, lastName: string): Promise<PmsGuest | undefined> {
+    const [guest] = await db.select().from(pmsGuests).where(
+      and(
+        eq(pmsGuests.userId, userId),
+        eq(pmsGuests.roomNumber, roomNumber),
+        sql`LOWER(${pmsGuests.guestLastName}) = LOWER(${lastName})`,
+        eq(pmsGuests.isActive, true)
+      )
+    );
+    return guest;
+  }
+
+  async getPmsGuestByRoom(userId: number, roomNumber: string): Promise<PmsGuest | undefined> {
+    const [guest] = await db.select().from(pmsGuests).where(
+      and(eq(pmsGuests.userId, userId), eq(pmsGuests.roomNumber, roomNumber), eq(pmsGuests.isActive, true))
+    );
+    return guest;
+  }
+
+  async createPmsGuest(data: InsertPmsGuest): Promise<PmsGuest> {
+    const [guest] = await db.insert(pmsGuests).values(data).returning();
+    return guest;
+  }
+
+  async deactivatePmsGuestByRoom(userId: number, roomNumber: string): Promise<void> {
+    await db.update(pmsGuests).set({ isActive: false }).where(
+      and(eq(pmsGuests.userId, userId), eq(pmsGuests.roomNumber, roomNumber), eq(pmsGuests.isActive, true))
+    );
+  }
+
+  async updatePmsGuestByRoom(userId: number, roomNumber: string, data: Partial<InsertPmsGuest>): Promise<PmsGuest | undefined> {
+    const [updated] = await db.update(pmsGuests).set(data).where(
+      and(eq(pmsGuests.userId, userId), eq(pmsGuests.roomNumber, roomNumber), eq(pmsGuests.isActive, true))
+    ).returning();
+    return updated;
+  }
+
+  async deletePmsGuestsByUserId(userId: number): Promise<void> {
+    await db.delete(pmsGuests).where(eq(pmsGuests.userId, userId));
+  }
+
+  async updateUserPms(id: number, data: { pmsEnabled?: boolean; pmsHost?: string | null; pmsPort?: number | null }): Promise<User> {
+    const updateData: Record<string, any> = {};
+    if (data.pmsEnabled !== undefined) updateData.pmsEnabled = data.pmsEnabled;
+    if (data.pmsHost !== undefined) updateData.pmsHost = data.pmsHost;
+    if (data.pmsPort !== undefined) updateData.pmsPort = data.pmsPort;
+    const [updated] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
+    return updated;
+  }
+
+  async getPmsEnabledUsers(): Promise<User[]> {
+    return await db.select().from(users).where(and(eq(users.pmsEnabled, true), eq(users.role, "hotel")));
   }
 }
 

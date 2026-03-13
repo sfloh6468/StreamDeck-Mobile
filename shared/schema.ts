@@ -17,6 +17,9 @@ export const users = pgTable("users", {
   landingImage3: text("landing_image_3"),
   webrtcButtonImage: text("webrtc_button_image"),
   webrtcUrl: text("webrtc_url"),
+  pmsEnabled: boolean("pms_enabled").notNull().default(false),
+  pmsHost: text("pms_host"),
+  pmsPort: integer("pms_port"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -111,6 +114,25 @@ export const insertServiceButtonSchema = createInsertSchema(serviceButtons).omit
 });
 export type ServiceButton = typeof serviceButtons.$inferSelect;
 export type InsertServiceButton = z.infer<typeof insertServiceButtonSchema>;
+
+export const pmsGuests = pgTable("pms_guests", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  roomNumber: text("room_number").notNull(),
+  guestLastName: text("guest_last_name").notNull(),
+  guestFirstName: text("guest_first_name"),
+  reservationId: text("reservation_id"),
+  checkInDate: timestamp("check_in_date").defaultNow(),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPmsGuestSchema = createInsertSchema(pmsGuests).omit({
+  id: true,
+  createdAt: true,
+});
+export type PmsGuest = typeof pmsGuests.$inferSelect;
+export type InsertPmsGuest = z.infer<typeof insertPmsGuestSchema>;
 
 export const LANGUAGES = ["English", "中文", "Malay", "Tamil"] as const;
 export const CATEGORIES = [

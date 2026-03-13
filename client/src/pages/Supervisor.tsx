@@ -4,7 +4,7 @@ import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil, Globe, Image as ImageIcon, Eye, Headphones, LayoutGrid } from "lucide-react";
+import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, Users, X, Shield, Key, Power, ImagePlus, Pencil, Globe, Image as ImageIcon, Eye, Headphones, LayoutGrid, Server, RefreshCw, Wifi, WifiOff } from "lucide-react";
 
 type ManagedUser = {
   id: number;
@@ -21,6 +21,20 @@ type ManagedUser = {
   landingImage3: string | null;
   webrtcButtonImage: string | null;
   webrtcUrl: string | null;
+  pmsEnabled: boolean;
+  pmsHost: string | null;
+  pmsPort: number | null;
+};
+
+type PmsGuest = {
+  id: number;
+  userId: number;
+  roomNumber: string;
+  guestLastName: string;
+  guestFirstName: string | null;
+  reservationId: string | null;
+  checkInDate: string;
+  isActive: boolean;
 };
 
 type AllowedIp = {
@@ -64,6 +78,10 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [newBtnImage, setNewBtnImage] = useState<string | null>(null);
   const [newBtnUrl, setNewBtnUrl] = useState("");
   const [editingBtn, setEditingBtn] = useState<{ id: number; label: string; buttonImage: string | null; buttonUrl: string | null } | null>(null);
+  const [pmsUser, setPmsUser] = useState<ManagedUser | null>(null);
+  const [pmsEnabled, setPmsEnabled] = useState(false);
+  const [pmsHost, setPmsHost] = useState("");
+  const [pmsPort, setPmsPort] = useState("");
   const newBtnImageRef = useRef<HTMLInputElement>(null);
   const editBtnImageRef = useRef<HTMLInputElement>(null);
   const webrtcImageRef = useRef<HTMLInputElement>(null);
@@ -329,6 +347,65 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     setEditingBtn(null);
   };
 
+  const pmsGuestsQuery = useQuery<PmsGuest[]>({
+    queryKey: ["/api/pms-guests", pmsUser?.id],
+    queryFn: async () => {
+      if (!pmsUser) return [];
+      const res = await fetch(`/api/pms-guests/${pmsUser.id}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch PMS guests");
+      return res.json();
+    },
+    enabled: !!pmsUser,
+  });
+
+  const pmsStatusQuery = useQuery<{ status: string; lastError?: string }>({
+    queryKey: ["/api/pms/status", pmsUser?.id],
+    queryFn: async () => {
+      if (!pmsUser) return { status: "not_configured" };
+      const res = await fetch(`/api/pms/status/${pmsUser.id}`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch PMS status");
+      return res.json();
+    },
+    enabled: !!pmsUser,
+    refetchInterval: pmsUser ? 5000 : false,
+  });
+
+  const updatePms = useMutation({
+    mutationFn: async ({ id, pmsEnabled, pmsHost, pmsPort }: { id: number; pmsEnabled: boolean; pmsHost: string; pmsPort: string }) => {
+      const res = await apiRequest("PATCH", `/api/users/${id}/pms`, { pmsEnabled, pmsHost, pmsPort: pmsPort ? parseInt(pmsPort) : null });
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/pms/status", pmsUser?.id] });
+      toast({ title: "Success", description: "PMS settings updated." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const reconnectPms = useMutation({
+    mutationFn: async (userId: number) => {
+      const res = await apiRequest("POST", `/api/pms/reconnect/${userId}`);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/pms/status", pmsUser?.id] });
+      toast({ title: "Reconnecting", description: "FIAS connection is being re-established..." });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const openPmsSettings = (u: ManagedUser) => {
+    setPmsUser(u);
+    setPmsEnabled(u.pmsEnabled);
+    setPmsHost(u.pmsHost || "");
+    setPmsPort(u.pmsPort ? String(u.pmsPort) : "");
+  };
+
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newUsername || !newPassword || !newHotelName) return;
@@ -570,6 +647,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                           onOpenLandingPage={() => openLandingPage(u)}
                           onOpenWebrtc={() => openWebrtcSettings(u)}
                           onOpenServiceButtons={() => openServiceButtons(u)}
+                          onOpenPms={() => openPmsSettings(u)}
                           showToggle={true}
                           subAccounts={subs}
                           onToggleSubActive={(id) => toggleActive.mutate(id)}
@@ -970,6 +1048,110 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       </AnimatePresence>
 
       <AnimatePresence>
+        {pmsUser && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => setPmsUser(null)} />
+            <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
+              <div className="w-full max-w-lg bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
+                  <h2 className="text-xl font-bold text-white" data-testid="text-pms-title">PMS Integration - {pmsUser.hotelName}</h2>
+                  <button onClick={() => setPmsUser(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-pms">
+                    <X className="w-6 h-6" />
+                  </button>
+                </div>
+                <div className="p-6 space-y-4">
+                  <p className="text-sm text-gray-400">Connect to Oracle Opera PMS via FIAS protocol. Guests can log in with Room Number + Last Name after check-in.</p>
+
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input type="checkbox" checked={pmsEnabled} onChange={(e) => setPmsEnabled(e.target.checked)} className="w-4 h-4 rounded border-white/20 bg-secondary/50 text-primary focus:ring-primary" data-testid="checkbox-pms-enabled" />
+                    <span className="text-sm font-medium text-white">Enable PMS Integration</span>
+                  </label>
+
+                  {pmsEnabled && (
+                    <>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-400">Opera IFC Server Host (IP)</label>
+                        <input type="text" value={pmsHost} onChange={(e) => setPmsHost(e.target.value)} className={inputClass} placeholder="e.g. 192.168.1.100" data-testid="input-pms-host" />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-400">Opera IFC Server Port</label>
+                        <input type="number" value={pmsPort} onChange={(e) => setPmsPort(e.target.value)} className={inputClass} placeholder="e.g. 5010" data-testid="input-pms-port" />
+                      </div>
+
+                      {pmsStatusQuery.data && (
+                        <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
+                          {pmsStatusQuery.data.status === "connected" ? (
+                            <Wifi className="w-5 h-5 text-green-400" />
+                          ) : pmsStatusQuery.data.status === "error" ? (
+                            <WifiOff className="w-5 h-5 text-red-400" />
+                          ) : (
+                            <WifiOff className="w-5 h-5 text-gray-500" />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-white capitalize" data-testid="text-pms-status">
+                              {pmsStatusQuery.data.status === "not_configured" ? "Not Connected" : pmsStatusQuery.data.status}
+                            </p>
+                            {pmsStatusQuery.data.lastError && (
+                              <p className="text-xs text-red-400 truncate">{pmsStatusQuery.data.lastError}</p>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => reconnectPms.mutate(pmsUser.id)}
+                            disabled={reconnectPms.isPending}
+                            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+                            title="Reconnect"
+                            data-testid="button-pms-reconnect"
+                          >
+                            <RefreshCw className={`w-4 h-4 ${reconnectPms.isPending ? "animate-spin" : ""}`} />
+                          </button>
+                        </div>
+                      )}
+
+                      {pmsGuestsQuery.data && pmsGuestsQuery.data.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-sm font-medium text-gray-300">Checked-In Guests ({pmsGuestsQuery.data.length})</p>
+                          <div className="max-h-48 overflow-y-auto space-y-1">
+                            {pmsGuestsQuery.data.map((guest) => (
+                              <div key={guest.id} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg bg-white/5 border border-white/5" data-testid={`pms-guest-${guest.id}`}>
+                                <div className="min-w-0">
+                                  <span className="text-sm font-medium text-white">Room {guest.roomNumber}</span>
+                                  <span className="text-sm text-gray-400 ml-2">
+                                    {guest.guestLastName}{guest.guestFirstName ? `, ${guest.guestFirstName}` : ""}
+                                  </span>
+                                </div>
+                                <span className="text-xs text-gray-500 shrink-0">
+                                  {new Date(guest.checkInDate).toLocaleDateString()}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {pmsGuestsQuery.data && pmsGuestsQuery.data.length === 0 && (
+                        <p className="text-sm text-gray-500 italic">No checked-in guests via PMS.</p>
+                      )}
+                    </>
+                  )}
+
+                  <div className="flex justify-end gap-3 pt-4">
+                    <button onClick={() => setPmsUser(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
+                    <button
+                      onClick={() => updatePms.mutate({ id: pmsUser.id, pmsEnabled, pmsHost, pmsPort })}
+                      disabled={updatePms.isPending}
+                      className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
+                      data-testid="button-save-pms"
+                    >
+                      {updatePms.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Save PMS Settings"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {showSubAccountForm && (
           <>
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50" onClick={() => { setShowSubAccountForm(null); setSubAccountPassword(""); }} />
@@ -1027,7 +1209,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   );
 }
 
-function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, onOpenLandingPage, onOpenWebrtc, onOpenServiceButtons, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
+function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onToggleActive, onAddSubAccount, onUpdateLogo, handleLogoFile, onOpenLandingPage, onOpenWebrtc, onOpenServiceButtons, onOpenPms, showToggle, subAccounts, onToggleSubActive, onDeleteSub, onChangeSubPassword }: {
   user: ManagedUser;
   icon: React.ReactNode;
   iconBg: string;
@@ -1041,6 +1223,7 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
   onOpenLandingPage?: () => void;
   onOpenWebrtc?: () => void;
   onOpenServiceButtons?: () => void;
+  onOpenPms?: () => void;
   showToggle: boolean;
   subAccounts?: ManagedUser[];
   onToggleSubActive?: (id: number) => void;
@@ -1072,6 +1255,9 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
               )}
               {user.landingPageEnabled && user.role === "hotel" && (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-primary/20 text-primary shrink-0">Landing</span>
+              )}
+              {user.pmsEnabled && user.role === "hotel" && (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-green-500/20 text-green-400 shrink-0">PMS</span>
               )}
             </div>
             <p className="text-sm text-gray-400 truncate">@{user.username}</p>
@@ -1121,6 +1307,15 @@ function UserCard({ user, icon, iconBg, onDelete, onChangePassword, onEdit, onTo
               data-testid={`button-service-btns-${user.id}`}
             >
               <LayoutGrid className="w-4 h-4" />
+            </motion.button>
+          )}
+          {onOpenPms && user.role === "hotel" && (
+            <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={onOpenPms}
+              className={`p-2 rounded-lg transition-colors ${user.pmsEnabled ? "text-green-500 hover:text-primary hover:bg-primary/10" : "text-gray-500 hover:text-primary hover:bg-primary/10"}`}
+              title="PMS Integration"
+              data-testid={`button-pms-${user.id}`}
+            >
+              <Server className="w-4 h-4" />
             </motion.button>
           )}
           {onUpdateLogo && handleLogoFile && (
