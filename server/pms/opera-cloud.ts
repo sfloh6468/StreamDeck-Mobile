@@ -170,13 +170,14 @@ export function parseWebhookEvent(body: any): OperaWebhookEvent | null {
       || detail?.resId
       || "";
 
-    if (!roomNumber || !lastName) return null;
+    if (!roomNumber) return null;
+    if (mappedType !== "checkedOut" && !lastName) return null;
 
     return {
       eventType: mappedType,
       guest: {
         roomNumber: String(roomNumber),
-        lastName: String(lastName),
+        lastName: String(lastName || ""),
         firstName: String(firstName || ""),
         reservationId: String(reservationId || ""),
       },
