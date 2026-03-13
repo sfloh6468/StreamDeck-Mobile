@@ -55,7 +55,14 @@ export interface IStorage {
   deactivatePmsGuestByRoom(userId: number, roomNumber: string): Promise<void>;
   updatePmsGuestByRoom(userId: number, roomNumber: string, data: Partial<InsertPmsGuest>): Promise<PmsGuest | undefined>;
   deletePmsGuestsByUserId(userId: number): Promise<void>;
-  updateUserPms(id: number, data: { pmsEnabled?: boolean; pmsHost?: string | null; pmsPort?: number | null }): Promise<User>;
+  updateUserPms(id: number, data: {
+    pmsEnabled?: boolean; pmsHost?: string | null; pmsPort?: number | null;
+    pmsType?: string | null;
+    operaGatewayUrl?: string | null; operaClientId?: string | null; operaClientSecret?: string | null;
+    operaEnterpriseId?: string | null; operaHotelId?: string | null; operaAppKey?: string | null;
+    operaWebhookToken?: string | null;
+  }): Promise<User>;
+  getUserByWebhookToken(token: string): Promise<User | undefined>;
   getPmsEnabledUsers(): Promise<User[]>;
 }
 
@@ -317,13 +324,32 @@ export class DatabaseStorage implements IStorage {
     await db.delete(pmsGuests).where(eq(pmsGuests.userId, userId));
   }
 
-  async updateUserPms(id: number, data: { pmsEnabled?: boolean; pmsHost?: string | null; pmsPort?: number | null }): Promise<User> {
+  async updateUserPms(id: number, data: {
+    pmsEnabled?: boolean; pmsHost?: string | null; pmsPort?: number | null;
+    pmsType?: string | null;
+    operaGatewayUrl?: string | null; operaClientId?: string | null; operaClientSecret?: string | null;
+    operaEnterpriseId?: string | null; operaHotelId?: string | null; operaAppKey?: string | null;
+    operaWebhookToken?: string | null;
+  }): Promise<User> {
     const updateData: Record<string, any> = {};
     if (data.pmsEnabled !== undefined) updateData.pmsEnabled = data.pmsEnabled;
     if (data.pmsHost !== undefined) updateData.pmsHost = data.pmsHost;
     if (data.pmsPort !== undefined) updateData.pmsPort = data.pmsPort;
+    if (data.pmsType !== undefined) updateData.pmsType = data.pmsType;
+    if (data.operaGatewayUrl !== undefined) updateData.operaGatewayUrl = data.operaGatewayUrl;
+    if (data.operaClientId !== undefined) updateData.operaClientId = data.operaClientId;
+    if (data.operaClientSecret !== undefined) updateData.operaClientSecret = data.operaClientSecret;
+    if (data.operaEnterpriseId !== undefined) updateData.operaEnterpriseId = data.operaEnterpriseId;
+    if (data.operaHotelId !== undefined) updateData.operaHotelId = data.operaHotelId;
+    if (data.operaAppKey !== undefined) updateData.operaAppKey = data.operaAppKey;
+    if (data.operaWebhookToken !== undefined) updateData.operaWebhookToken = data.operaWebhookToken;
     const [updated] = await db.update(users).set(updateData).where(eq(users.id, id)).returning();
     return updated;
+  }
+
+  async getUserByWebhookToken(token: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.operaWebhookToken, token));
+    return user;
   }
 
   async getPmsEnabledUsers(): Promise<User[]> {

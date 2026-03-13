@@ -20,6 +20,14 @@ export const users = pgTable("users", {
   pmsEnabled: boolean("pms_enabled").notNull().default(false),
   pmsHost: text("pms_host"),
   pmsPort: integer("pms_port"),
+  pmsType: text("pms_type"),
+  operaGatewayUrl: text("opera_gateway_url"),
+  operaClientId: text("opera_client_id"),
+  operaClientSecret: text("opera_client_secret"),
+  operaEnterpriseId: text("opera_enterprise_id"),
+  operaHotelId: text("opera_hotel_id"),
+  operaAppKey: text("opera_app_key"),
+  operaWebhookToken: text("opera_webhook_token"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

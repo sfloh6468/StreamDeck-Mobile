@@ -24,6 +24,14 @@ type ManagedUser = {
   pmsEnabled: boolean;
   pmsHost: string | null;
   pmsPort: number | null;
+  pmsType: string | null;
+  operaGatewayUrl: string | null;
+  operaClientId: string | null;
+  operaClientSecret: string | null;
+  operaEnterpriseId: string | null;
+  operaHotelId: string | null;
+  operaAppKey: string | null;
+  operaWebhookToken: string | null;
 };
 
 type PmsGuest = {
@@ -80,8 +88,15 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [editingBtn, setEditingBtn] = useState<{ id: number; label: string; buttonImage: string | null; buttonUrl: string | null } | null>(null);
   const [pmsUser, setPmsUser] = useState<ManagedUser | null>(null);
   const [pmsEnabled, setPmsEnabled] = useState(false);
+  const [pmsType, setPmsType] = useState<string>("fias");
   const [pmsHost, setPmsHost] = useState("");
   const [pmsPort, setPmsPort] = useState("");
+  const [operaGatewayUrl, setOperaGatewayUrl] = useState("");
+  const [operaClientId, setOperaClientId] = useState("");
+  const [operaClientSecret, setOperaClientSecret] = useState("");
+  const [operaEnterpriseId, setOperaEnterpriseId] = useState("");
+  const [operaHotelId, setOperaHotelId] = useState("");
+  const [operaAppKey, setOperaAppKey] = useState("");
   const newBtnImageRef = useRef<HTMLInputElement>(null);
   const editBtnImageRef = useRef<HTMLInputElement>(null);
   const webrtcImageRef = useRef<HTMLInputElement>(null);
@@ -358,7 +373,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     enabled: !!pmsUser,
   });
 
-  const pmsStatusQuery = useQuery<{ status: string; lastError?: string }>({
+  const pmsStatusQuery = useQuery<{ status: string; pmsType?: string; lastError?: string; lastPollTime?: string | null; lastWebhookTime?: string | null }>({
     queryKey: ["/api/pms/status", pmsUser?.id],
     queryFn: async () => {
       if (!pmsUser) return { status: "not_configured" };
@@ -371,8 +386,24 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   });
 
   const updatePms = useMutation({
-    mutationFn: async ({ id, pmsEnabled, pmsHost, pmsPort }: { id: number; pmsEnabled: boolean; pmsHost: string; pmsPort: string }) => {
-      const res = await apiRequest("PATCH", `/api/users/${id}/pms`, { pmsEnabled, pmsHost, pmsPort: pmsPort ? parseInt(pmsPort) : null });
+    mutationFn: async (payload: {
+      id: number; pmsEnabled: boolean; pmsType: string;
+      pmsHost: string; pmsPort: string;
+      operaGatewayUrl: string; operaClientId: string; operaClientSecret: string;
+      operaEnterpriseId: string; operaHotelId: string; operaAppKey: string;
+    }) => {
+      const res = await apiRequest("PATCH", `/api/users/${payload.id}/pms`, {
+        pmsEnabled: payload.pmsEnabled,
+        pmsType: payload.pmsType,
+        pmsHost: payload.pmsHost,
+        pmsPort: payload.pmsPort ? parseInt(payload.pmsPort) : null,
+        operaGatewayUrl: payload.operaGatewayUrl,
+        operaClientId: payload.operaClientId,
+        operaClientSecret: payload.operaClientSecret,
+        operaEnterpriseId: payload.operaEnterpriseId,
+        operaHotelId: payload.operaHotelId,
+        operaAppKey: payload.operaAppKey,
+      });
       return await res.json();
     },
     onSuccess: () => {
@@ -392,7 +423,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/pms/status", pmsUser?.id] });
-      toast({ title: "Reconnecting", description: "FIAS connection is being re-established..." });
+      toast({ title: "Reconnecting", description: "PMS connection is being re-established..." });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -402,8 +433,15 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const openPmsSettings = (u: ManagedUser) => {
     setPmsUser(u);
     setPmsEnabled(u.pmsEnabled);
+    setPmsType(u.pmsType || "fias");
     setPmsHost(u.pmsHost || "");
     setPmsPort(u.pmsPort ? String(u.pmsPort) : "");
+    setOperaGatewayUrl(u.operaGatewayUrl || "");
+    setOperaClientId(u.operaClientId || "");
+    setOperaClientSecret("");
+    setOperaEnterpriseId(u.operaEnterpriseId || "");
+    setOperaHotelId(u.operaHotelId || "");
+    setOperaAppKey(u.operaAppKey || "");
   };
 
   const handleCreate = (e: React.FormEvent) => {
@@ -1058,7 +1096,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                   </button>
                 </div>
                 <div className="p-6 space-y-4">
-                  <p className="text-sm text-gray-400">Connect to Oracle Opera PMS via FIAS protocol. Guests can log in with Room Number + Last Name after check-in.</p>
+                  <p className="text-sm text-gray-400">Connect to Oracle Opera PMS. Guests can log in with Room Number + Last Name after check-in.</p>
 
                   <label className="flex items-center gap-3 cursor-pointer">
                     <input type="checkbox" checked={pmsEnabled} onChange={(e) => setPmsEnabled(e.target.checked)} className="w-4 h-4 rounded border-white/20 bg-secondary/50 text-primary focus:ring-primary" data-testid="checkbox-pms-enabled" />
@@ -1068,40 +1106,130 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                   {pmsEnabled && (
                     <>
                       <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-400">Opera IFC Server Host (IP)</label>
-                        <input type="text" value={pmsHost} onChange={(e) => setPmsHost(e.target.value)} className={inputClass} placeholder="e.g. 192.168.1.100" data-testid="input-pms-host" />
-                      </div>
-                      <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-400">Opera IFC Server Port</label>
-                        <input type="number" value={pmsPort} onChange={(e) => setPmsPort(e.target.value)} className={inputClass} placeholder="e.g. 5010" data-testid="input-pms-port" />
+                        <label className="text-sm font-medium text-gray-400">PMS Type</label>
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setPmsType("fias")}
+                            className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${pmsType === "fias" ? "bg-primary/20 text-primary border-primary/30" : "bg-white/5 text-gray-400 border-white/10 hover:bg-white/10"}`}
+                            data-testid="button-pms-type-fias"
+                          >
+                            FIAS (TCP)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPmsType("opera_cloud")}
+                            className={`flex-1 px-4 py-2.5 rounded-xl text-sm font-medium border transition-colors ${pmsType === "opera_cloud" ? "bg-primary/20 text-primary border-primary/30" : "bg-white/5 text-gray-400 border-white/10 hover:bg-white/10"}`}
+                            data-testid="button-pms-type-opera-cloud"
+                          >
+                            Opera Cloud (REST)
+                          </button>
+                        </div>
                       </div>
 
-                      {pmsStatusQuery.data && (
-                        <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
-                          {pmsStatusQuery.data.status === "connected" ? (
-                            <Wifi className="w-5 h-5 text-green-400" />
-                          ) : pmsStatusQuery.data.status === "error" ? (
-                            <WifiOff className="w-5 h-5 text-red-400" />
-                          ) : (
-                            <WifiOff className="w-5 h-5 text-gray-500" />
-                          )}
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-white capitalize" data-testid="text-pms-status">
-                              {pmsStatusQuery.data.status === "not_configured" ? "Not Connected" : pmsStatusQuery.data.status}
-                            </p>
-                            {pmsStatusQuery.data.lastError && (
-                              <p className="text-xs text-red-400 truncate">{pmsStatusQuery.data.lastError}</p>
-                            )}
+                      {pmsType === "fias" && (
+                        <>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Opera IFC Server Host (IP)</label>
+                            <input type="text" value={pmsHost} onChange={(e) => setPmsHost(e.target.value)} className={inputClass} placeholder="e.g. 192.168.1.100" data-testid="input-pms-host" />
                           </div>
-                          <button
-                            onClick={() => reconnectPms.mutate(pmsUser.id)}
-                            disabled={reconnectPms.isPending}
-                            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
-                            title="Reconnect"
-                            data-testid="button-pms-reconnect"
-                          >
-                            <RefreshCw className={`w-4 h-4 ${reconnectPms.isPending ? "animate-spin" : ""}`} />
-                          </button>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Opera IFC Server Port</label>
+                            <input type="number" value={pmsPort} onChange={(e) => setPmsPort(e.target.value)} className={inputClass} placeholder="e.g. 5010" data-testid="input-pms-port" />
+                          </div>
+                        </>
+                      )}
+
+                      {pmsType === "opera_cloud" && (
+                        <>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Gateway URL</label>
+                            <input type="text" value={operaGatewayUrl} onChange={(e) => setOperaGatewayUrl(e.target.value)} className={inputClass} placeholder="https://api.oracle-hospitality.com" data-testid="input-opera-gateway-url" />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Client ID</label>
+                            <input type="text" value={operaClientId} onChange={(e) => setOperaClientId(e.target.value)} className={inputClass} placeholder="Your OAuth Client ID" data-testid="input-opera-client-id" />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Client Secret</label>
+                            <input type="password" value={operaClientSecret} onChange={(e) => setOperaClientSecret(e.target.value)} className={inputClass} placeholder={pmsUser.operaClientSecret ? "Leave blank to keep current secret" : "Your OAuth Client Secret"} data-testid="input-opera-client-secret" />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Enterprise ID</label>
+                            <input type="text" value={operaEnterpriseId} onChange={(e) => setOperaEnterpriseId(e.target.value)} className={inputClass} placeholder="Enterprise ID (optional)" data-testid="input-opera-enterprise-id" />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Hotel ID</label>
+                            <input type="text" value={operaHotelId} onChange={(e) => setOperaHotelId(e.target.value)} className={inputClass} placeholder="OHIP Hotel ID" data-testid="input-opera-hotel-id" />
+                          </div>
+                          <div className="space-y-2">
+                            <label className="text-sm font-medium text-gray-400">Application Key</label>
+                            <input type="text" value={operaAppKey} onChange={(e) => setOperaAppKey(e.target.value)} className={inputClass} placeholder="x-app-key header value" data-testid="input-opera-app-key" />
+                          </div>
+                          {pmsUser.operaWebhookToken && (
+                            <div className="space-y-2">
+                              <label className="text-sm font-medium text-gray-400">Webhook URL (register in Opera Cloud portal)</label>
+                              <div className="flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  readOnly
+                                  value={`${window.location.origin}/api/webhooks/opera/${pmsUser.operaWebhookToken}`}
+                                  className={`${inputClass} text-xs cursor-pointer`}
+                                  onClick={(e) => {
+                                    (e.target as HTMLInputElement).select();
+                                    navigator.clipboard.writeText(`${window.location.origin}/api/webhooks/opera/${pmsUser.operaWebhookToken}`);
+                                    toast({ title: "Copied", description: "Webhook URL copied to clipboard." });
+                                  }}
+                                  data-testid="input-opera-webhook-url"
+                                />
+                              </div>
+                              <p className="text-xs text-gray-500">Click to copy. Register this URL in your Opera Cloud webhook configuration.</p>
+                            </div>
+                          )}
+                        </>
+                      )}
+
+                      {pmsStatusQuery.data && (
+                        <div className="space-y-2 p-3 rounded-xl bg-white/5 border border-white/10">
+                          <div className="flex items-center gap-3">
+                            {pmsStatusQuery.data.status === "connected" || pmsStatusQuery.data.status === "polling" ? (
+                              <Wifi className="w-5 h-5 text-green-400" />
+                            ) : pmsStatusQuery.data.status === "error" ? (
+                              <WifiOff className="w-5 h-5 text-red-400" />
+                            ) : (
+                              <WifiOff className="w-5 h-5 text-gray-500" />
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-white capitalize" data-testid="text-pms-status">
+                                {pmsStatusQuery.data.status === "not_configured" ? "Not Connected" : pmsStatusQuery.data.status}
+                              </p>
+                              {pmsStatusQuery.data.lastError && (
+                                <p className="text-xs text-red-400 truncate">{pmsStatusQuery.data.lastError}</p>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => reconnectPms.mutate(pmsUser.id)}
+                              disabled={reconnectPms.isPending}
+                              className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+                              title={pmsType === "opera_cloud" ? "Force Poll" : "Reconnect"}
+                              data-testid="button-pms-reconnect"
+                            >
+                              <RefreshCw className={`w-4 h-4 ${reconnectPms.isPending ? "animate-spin" : ""}`} />
+                            </button>
+                          </div>
+                          {pmsStatusQuery.data.pmsType === "opera_cloud" && (
+                            <div className="text-xs text-gray-500 space-y-0.5 mt-1">
+                              {pmsStatusQuery.data.lastPollTime && (
+                                <p>Last poll: {new Date(pmsStatusQuery.data.lastPollTime).toLocaleString()}</p>
+                              )}
+                              {pmsStatusQuery.data.lastWebhookTime && (
+                                <p>Last webhook: {new Date(pmsStatusQuery.data.lastWebhookTime).toLocaleString()}</p>
+                              )}
+                              {!pmsStatusQuery.data.lastPollTime && !pmsStatusQuery.data.lastWebhookTime && (
+                                <p>Polling every 5 minutes. Waiting for first poll...</p>
+                              )}
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -1134,7 +1262,11 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                   <div className="flex justify-end gap-3 pt-4">
                     <button onClick={() => setPmsUser(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
                     <button
-                      onClick={() => updatePms.mutate({ id: pmsUser.id, pmsEnabled, pmsHost, pmsPort })}
+                      onClick={() => updatePms.mutate({
+                        id: pmsUser.id, pmsEnabled, pmsType, pmsHost, pmsPort,
+                        operaGatewayUrl, operaClientId, operaClientSecret,
+                        operaEnterpriseId, operaHotelId, operaAppKey,
+                      })}
                       disabled={updatePms.isPending}
                       className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2"
                       data-testid="button-save-pms"

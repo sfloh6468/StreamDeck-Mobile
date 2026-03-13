@@ -5,6 +5,8 @@ import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
 import MemoryStore from "memorystore";
 import { pmsManager } from "./pms/manager";
+import { parseWebhookEvent } from "./pms/opera-cloud";
+import { randomUUID } from "crypto";
 
 const activeSessions = new Map<number, Set<string>>();
 const MAX_GUEST_SESSIONS = 5;
@@ -54,7 +56,7 @@ export async function registerRoutes(
   app.use(sessionMiddleware);
 
   app.use(async (req, res, next) => {
-    if (req.path.startsWith("/api/auth/login") || req.path.startsWith("/api/auth/me") || req.path.startsWith("/api/ip-check")) {
+    if (req.path.startsWith("/api/auth/login") || req.path.startsWith("/api/auth/me") || req.path.startsWith("/api/ip-check") || req.path.startsWith("/api/webhooks/opera/")) {
       return next();
     }
     const role = (req.session as any)?.role;
@@ -235,6 +237,9 @@ export async function registerRoutes(
       landingPageEnabled: u.landingPageEnabled, landingImage1: u.landingImage1, landingImage2: u.landingImage2, landingImage3: u.landingImage3,
       webrtcButtonImage: u.webrtcButtonImage, webrtcUrl: u.webrtcUrl,
       pmsEnabled: u.pmsEnabled, pmsHost: u.pmsHost, pmsPort: u.pmsPort,
+      pmsType: u.pmsType, operaGatewayUrl: u.operaGatewayUrl, operaClientId: u.operaClientId,
+      operaClientSecret: u.operaClientSecret ? "••••••••" : null, operaEnterpriseId: u.operaEnterpriseId,
+      operaHotelId: u.operaHotelId, operaAppKey: u.operaAppKey, operaWebhookToken: u.operaWebhookToken,
     }));
     return res.json(filtered);
   });
@@ -682,22 +687,64 @@ export async function registerRoutes(
     if (targetUser.parentUserId) {
       return res.status(400).json({ message: "PMS can only be configured on parent hotel accounts, not sub-accounts" });
     }
-    const { pmsEnabled, pmsHost, pmsPort } = req.body;
-    const parsedPort = pmsPort ? parseInt(pmsPort) : null;
-    if (pmsEnabled && parsedPort !== null && (isNaN(parsedPort) || parsedPort < 1 || parsedPort > 65535)) {
-      return res.status(400).json({ message: "Port must be between 1 and 65535" });
+    const { pmsEnabled, pmsType, pmsHost, pmsPort, operaGatewayUrl, operaClientId, operaClientSecret, operaEnterpriseId, operaHotelId, operaAppKey } = req.body;
+
+    if (pmsType === "fias") {
+      const parsedPort = pmsPort ? parseInt(pmsPort) : null;
+      if (pmsEnabled && parsedPort !== null && (isNaN(parsedPort) || parsedPort < 1 || parsedPort > 65535)) {
+        return res.status(400).json({ message: "Port must be between 1 and 65535" });
+      }
+      if (pmsEnabled && pmsHost && typeof pmsHost !== "string") {
+        return res.status(400).json({ message: "Host must be a valid string" });
+      }
     }
-    if (pmsEnabled && pmsHost && typeof pmsHost !== "string") {
-      return res.status(400).json({ message: "Host must be a valid string" });
+
+    let webhookToken = targetUser.operaWebhookToken;
+    if (pmsType === "opera_cloud" && !webhookToken) {
+      webhookToken = randomUUID();
     }
+
     const updated = await storage.updateUserPms(id, {
       pmsEnabled: pmsEnabled ?? false,
-      pmsHost: pmsHost || null,
-      pmsPort: parsedPort,
+      pmsType: pmsEnabled ? (pmsType || null) : null,
+      pmsHost: pmsType === "fias" ? (pmsHost || null) : targetUser.pmsHost,
+      pmsPort: pmsType === "fias" ? (pmsPort ? parseInt(pmsPort) : null) : targetUser.pmsPort,
+      operaGatewayUrl: pmsType === "opera_cloud" ? (operaGatewayUrl || null) : targetUser.operaGatewayUrl,
+      operaClientId: pmsType === "opera_cloud" ? (operaClientId || null) : targetUser.operaClientId,
+      operaClientSecret: pmsType === "opera_cloud" ? (operaClientSecret || targetUser.operaClientSecret || null) : targetUser.operaClientSecret,
+      operaEnterpriseId: pmsType === "opera_cloud" ? (operaEnterpriseId || null) : targetUser.operaEnterpriseId,
+      operaHotelId: pmsType === "opera_cloud" ? (operaHotelId || null) : targetUser.operaHotelId,
+      operaAppKey: pmsType === "opera_cloud" ? (operaAppKey || null) : targetUser.operaAppKey,
+      operaWebhookToken: webhookToken || null,
     });
-    await pmsManager.handlePmsSettingsChange(id, updated.pmsEnabled, updated.pmsHost, updated.pmsPort);
+
+    const operaConfig = updated.pmsType === "opera_cloud" && updated.operaGatewayUrl && updated.operaClientId && updated.operaClientSecret && updated.operaHotelId && updated.operaAppKey
+      ? {
+          gatewayUrl: updated.operaGatewayUrl,
+          clientId: updated.operaClientId,
+          clientSecret: updated.operaClientSecret,
+          enterpriseId: updated.operaEnterpriseId || "",
+          hotelId: updated.operaHotelId,
+          appKey: updated.operaAppKey,
+        }
+      : null;
+
+    await pmsManager.handlePmsSettingsChange(
+      id,
+      updated.pmsEnabled,
+      updated.pmsType || null,
+      updated.pmsHost,
+      updated.pmsPort,
+      operaConfig
+    );
+
     return res.json({
-      id: updated.id, pmsEnabled: updated.pmsEnabled, pmsHost: updated.pmsHost, pmsPort: updated.pmsPort,
+      id: updated.id, pmsEnabled: updated.pmsEnabled, pmsType: updated.pmsType,
+      pmsHost: updated.pmsHost, pmsPort: updated.pmsPort,
+      operaGatewayUrl: updated.operaGatewayUrl, operaClientId: updated.operaClientId,
+      operaClientSecret: updated.operaClientSecret, operaEnterpriseId: updated.operaEnterpriseId,
+      operaHotelId: updated.operaHotelId, operaAppKey: updated.operaAppKey,
+      operaWebhookToken: updated.operaWebhookToken,
     });
   });
 
@@ -716,10 +763,28 @@ export async function registerRoutes(
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
     const targetUser = await storage.getUser(userId);
-    if (!targetUser || !targetUser.pmsEnabled || !targetUser.pmsHost || !targetUser.pmsPort) {
+    if (!targetUser || !targetUser.pmsEnabled) {
       return res.status(400).json({ message: "PMS not configured for this hotel" });
     }
-    pmsManager.startConnection(userId, targetUser.pmsHost, targetUser.pmsPort);
+    const pmsType = targetUser.pmsType || "fias";
+    if (pmsType === "fias") {
+      if (!targetUser.pmsHost || !targetUser.pmsPort) {
+        return res.status(400).json({ message: "FIAS host/port not configured" });
+      }
+      pmsManager.startFiasConnection(userId, targetUser.pmsHost, targetUser.pmsPort);
+    } else if (pmsType === "opera_cloud") {
+      if (!targetUser.operaGatewayUrl || !targetUser.operaClientId || !targetUser.operaClientSecret || !targetUser.operaHotelId || !targetUser.operaAppKey) {
+        return res.status(400).json({ message: "Opera Cloud credentials not fully configured" });
+      }
+      pmsManager.startOperaCloudPolling(userId, {
+        gatewayUrl: targetUser.operaGatewayUrl,
+        clientId: targetUser.operaClientId,
+        clientSecret: targetUser.operaClientSecret,
+        enterpriseId: targetUser.operaEnterpriseId || "",
+        hotelId: targetUser.operaHotelId,
+        appKey: targetUser.operaAppKey,
+      });
+    }
     return res.json({ message: "Reconnecting..." });
   });
 
@@ -730,6 +795,30 @@ export async function registerRoutes(
     if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
     const status = pmsManager.getStatus(userId);
     return res.json(status);
+  });
+
+  app.post("/api/webhooks/opera/:webhookToken", async (req, res) => {
+    const { webhookToken } = req.params;
+    if (!webhookToken) return res.status(400).json({ message: "Missing token" });
+
+    const user = await storage.getUserByWebhookToken(webhookToken);
+    if (!user || !user.pmsEnabled || user.pmsType !== "opera_cloud") {
+      return res.status(200).json({ message: "OK" });
+    }
+
+    const event = parseWebhookEvent(req.body);
+    if (!event) {
+      console.log(`[PMS] Hotel ${user.id}: Received unrecognized Opera webhook event`);
+      return res.status(200).json({ message: "OK" });
+    }
+
+    try {
+      await pmsManager.handleWebhookEvent(user.id, event);
+    } catch (err: any) {
+      console.error(`[PMS] Hotel ${user.id}: Webhook processing error:`, err.message);
+    }
+
+    return res.status(200).json({ message: "OK" });
   });
 
   const superuser = await storage.getUserByUsername("Superuser");

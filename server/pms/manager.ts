@@ -1,12 +1,27 @@
 import { FiasClient, type FiasGuestData } from "./fias";
+import { fetchInHouseGuests, type OperaCloudConfig, type OperaWebhookEvent } from "./opera-cloud";
 import { storage } from "../storage";
 
-interface ConnectionInfo {
+interface FiasConnectionInfo {
+  type: "fias";
   client: FiasClient;
   userId: number;
   status: "connecting" | "connected" | "disconnected" | "error";
   lastError?: string;
 }
+
+interface OperaCloudConnectionInfo {
+  type: "opera_cloud";
+  userId: number;
+  config: OperaCloudConfig;
+  pollInterval: ReturnType<typeof setInterval> | null;
+  lastPollTime: Date | null;
+  lastPollError?: string;
+  lastWebhookTime: Date | null;
+  status: "polling" | "error" | "idle";
+}
+
+type ConnectionInfo = FiasConnectionInfo | OperaCloudConnectionInfo;
 
 class PmsConnectionManager {
   private connections = new Map<number, ConnectionInfo>();
@@ -14,22 +29,37 @@ class PmsConnectionManager {
   async initialize(): Promise<void> {
     try {
       const pmsUsers = await storage.getPmsEnabledUsers();
+      let fiasCount = 0;
+      let operaCount = 0;
       for (const user of pmsUsers) {
-        if (user.pmsHost && user.pmsPort) {
-          this.startConnection(user.id, user.pmsHost, user.pmsPort);
+        const pmsType = user.pmsType || (user.pmsHost && user.pmsPort ? "fias" : null);
+        if (pmsType === "fias" && user.pmsHost && user.pmsPort) {
+          this.startFiasConnection(user.id, user.pmsHost, user.pmsPort);
+          fiasCount++;
+        } else if (pmsType === "opera_cloud" && user.operaGatewayUrl && user.operaClientId && user.operaClientSecret && user.operaHotelId && user.operaAppKey) {
+          this.startOperaCloudPolling(user.id, {
+            gatewayUrl: user.operaGatewayUrl,
+            clientId: user.operaClientId,
+            clientSecret: user.operaClientSecret,
+            enterpriseId: user.operaEnterpriseId || "",
+            hotelId: user.operaHotelId,
+            appKey: user.operaAppKey,
+          });
+          operaCount++;
         }
       }
-      console.log(`[PMS] Initialized ${pmsUsers.length} FIAS connection(s)`);
+      console.log(`[PMS] Initialized ${fiasCount} FIAS + ${operaCount} Opera Cloud connection(s)`);
     } catch (err) {
       console.error("[PMS] Failed to initialize:", err);
     }
   }
 
-  startConnection(userId: number, host: string, port: number): void {
+  startFiasConnection(userId: number, host: string, port: number): void {
     this.stopConnection(userId);
 
     const client = new FiasClient(host, port);
-    const info: ConnectionInfo = {
+    const info: FiasConnectionInfo = {
+      type: "fias",
       client,
       userId,
       status: "connecting",
@@ -109,37 +139,196 @@ class PmsConnectionManager {
     client.connect();
   }
 
+  startOperaCloudPolling(userId: number, config: OperaCloudConfig): void {
+    this.stopConnection(userId);
+
+    const info: OperaCloudConnectionInfo = {
+      type: "opera_cloud",
+      userId,
+      config,
+      pollInterval: null,
+      lastPollTime: null,
+      lastWebhookTime: null,
+      status: "idle",
+    };
+
+    const doPoll = async () => {
+      try {
+        const guests = await fetchInHouseGuests(config);
+        const existingGuests = await storage.getPmsGuestsByUserId(userId);
+        const existingRooms = new Set(existingGuests.map(g => g.roomNumber));
+        const polledRooms = new Set(guests.map(g => g.roomNumber));
+
+        for (const guest of guests) {
+          const existing = await storage.getPmsGuestByRoom(userId, guest.roomNumber);
+          if (existing) {
+            if (existing.guestLastName.toLowerCase() !== guest.lastName.toLowerCase() ||
+                (existing.guestFirstName || "").toLowerCase() !== (guest.firstName || "").toLowerCase()) {
+              await storage.updatePmsGuestByRoom(userId, guest.roomNumber, {
+                guestLastName: guest.lastName,
+                guestFirstName: guest.firstName || null,
+                reservationId: guest.reservationId || null,
+              });
+            }
+          } else {
+            await storage.deactivatePmsGuestByRoom(userId, guest.roomNumber);
+            await storage.createPmsGuest({
+              userId,
+              roomNumber: guest.roomNumber,
+              guestLastName: guest.lastName,
+              guestFirstName: guest.firstName || null,
+              reservationId: guest.reservationId || null,
+              checkInDate: new Date(),
+              isActive: true,
+            });
+          }
+        }
+
+        for (const room of existingRooms) {
+          if (!polledRooms.has(room)) {
+            await storage.deactivatePmsGuestByRoom(userId, room);
+          }
+        }
+
+        info.lastPollTime = new Date();
+        info.status = "polling";
+        info.lastPollError = undefined;
+        console.log(`[PMS] Hotel ${userId}: Opera Cloud poll complete - ${guests.length} in-house guest(s)`);
+      } catch (err: any) {
+        info.status = "error";
+        info.lastPollError = err.message;
+        console.error(`[PMS] Hotel ${userId}: Opera Cloud poll failed:`, err.message);
+      }
+    };
+
+    info.pollInterval = setInterval(doPoll, 5 * 60 * 1000);
+    this.connections.set(userId, info);
+
+    doPoll();
+  }
+
+  async handleWebhookEvent(userId: number, event: OperaWebhookEvent): Promise<void> {
+    const info = this.connections.get(userId);
+    if (info && info.type === "opera_cloud") {
+      info.lastWebhookTime = new Date();
+    }
+
+    const { eventType, guest } = event;
+
+    switch (eventType) {
+      case "checkedIn":
+        await storage.deactivatePmsGuestByRoom(userId, guest.roomNumber);
+        await storage.createPmsGuest({
+          userId,
+          roomNumber: guest.roomNumber,
+          guestLastName: guest.lastName,
+          guestFirstName: guest.firstName || null,
+          reservationId: guest.reservationId || null,
+          checkInDate: new Date(),
+          isActive: true,
+        });
+        console.log(`[PMS] Hotel ${userId}: Opera webhook CHECK-IN - Room ${guest.roomNumber}, ${guest.lastName}`);
+        break;
+
+      case "checkedOut":
+        await storage.deactivatePmsGuestByRoom(userId, guest.roomNumber);
+        console.log(`[PMS] Hotel ${userId}: Opera webhook CHECK-OUT - Room ${guest.roomNumber}`);
+        break;
+
+      case "changed": {
+        const existing = await storage.getPmsGuestByRoom(userId, guest.roomNumber);
+        if (existing) {
+          await storage.updatePmsGuestByRoom(userId, guest.roomNumber, {
+            guestLastName: guest.lastName,
+            guestFirstName: guest.firstName || null,
+            reservationId: guest.reservationId || null,
+          });
+        } else {
+          await storage.createPmsGuest({
+            userId,
+            roomNumber: guest.roomNumber,
+            guestLastName: guest.lastName,
+            guestFirstName: guest.firstName || null,
+            reservationId: guest.reservationId || null,
+            checkInDate: new Date(),
+            isActive: true,
+          });
+        }
+        console.log(`[PMS] Hotel ${userId}: Opera webhook CHANGE - Room ${guest.roomNumber}, ${guest.lastName}`);
+        break;
+      }
+    }
+  }
+
   stopConnection(userId: number): void {
     const info = this.connections.get(userId);
     if (info) {
-      info.client.disconnect();
+      if (info.type === "fias") {
+        info.client.disconnect();
+      } else if (info.type === "opera_cloud" && info.pollInterval) {
+        clearInterval(info.pollInterval);
+      }
       this.connections.delete(userId);
     }
   }
 
   reconnect(userId: number): void {
     const info = this.connections.get(userId);
-    if (info) {
+    if (!info) return;
+    if (info.type === "fias") {
       info.client.disconnect();
       info.client.connect();
       info.status = "connecting";
+    } else if (info.type === "opera_cloud") {
+      this.startOperaCloudPolling(userId, info.config);
     }
   }
 
-  getStatus(userId: number): { status: string; lastError?: string } {
+  getStatus(userId: number): {
+    status: string;
+    pmsType?: string;
+    lastError?: string;
+    lastPollTime?: string | null;
+    lastWebhookTime?: string | null;
+  } {
     const info = this.connections.get(userId);
     if (!info) {
       return { status: "not_configured" };
     }
-    return {
-      status: info.status,
-      lastError: info.lastError,
-    };
+    if (info.type === "fias") {
+      return {
+        status: info.status,
+        pmsType: "fias",
+        lastError: info.lastError,
+      };
+    } else {
+      return {
+        status: info.status,
+        pmsType: "opera_cloud",
+        lastError: info.lastPollError,
+        lastPollTime: info.lastPollTime?.toISOString() || null,
+        lastWebhookTime: info.lastWebhookTime?.toISOString() || null,
+      };
+    }
   }
 
-  async handlePmsSettingsChange(userId: number, pmsEnabled: boolean, pmsHost: string | null, pmsPort: number | null): Promise<void> {
-    if (pmsEnabled && pmsHost && pmsPort) {
-      this.startConnection(userId, pmsHost, pmsPort);
+  async handlePmsSettingsChange(
+    userId: number,
+    pmsEnabled: boolean,
+    pmsType: string | null,
+    pmsHost: string | null,
+    pmsPort: number | null,
+    operaConfig?: OperaCloudConfig | null
+  ): Promise<void> {
+    if (!pmsEnabled) {
+      this.stopConnection(userId);
+      return;
+    }
+
+    if (pmsType === "fias" && pmsHost && pmsPort) {
+      this.startFiasConnection(userId, pmsHost, pmsPort);
+    } else if (pmsType === "opera_cloud" && operaConfig && operaConfig.gatewayUrl && operaConfig.clientId && operaConfig.clientSecret && operaConfig.hotelId && operaConfig.appKey) {
+      this.startOperaCloudPolling(userId, operaConfig);
     } else {
       this.stopConnection(userId);
     }

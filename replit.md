@@ -61,16 +61,17 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
   - `POST /api/service-buttons/:userId` — supervisor only: create service button {label, buttonImage, buttonUrl, sortOrder}
   - `PATCH /api/service-buttons/:id` — supervisor only: update service button
   - `DELETE /api/service-buttons/:id` — supervisor only: delete service button
-  - `PATCH /api/users/:id/pms` — supervisor only: update PMS settings {pmsEnabled, pmsHost, pmsPort}
+  - `PATCH /api/users/:id/pms` — supervisor only: update PMS settings {pmsEnabled, pmsType, pmsHost, pmsPort, operaGatewayUrl, operaClientId, operaClientSecret, operaEnterpriseId, operaHotelId, operaAppKey}
   - `GET /api/pms-guests/:userId` — supervisor/manager: list active PMS guests for a hotel
-  - `POST /api/pms/reconnect/:userId` — supervisor only: force reconnect FIAS connection
-  - `GET /api/pms/status/:userId` — supervisor only: get FIAS connection status
+  - `POST /api/pms/reconnect/:userId` — supervisor only: force reconnect/re-poll PMS connection
+  - `GET /api/pms/status/:userId` — supervisor only: get PMS connection status (mode-specific fields)
+  - `POST /api/webhooks/opera/:webhookToken` — public (no auth): Opera Cloud webhook receiver for check-in/check-out/change events
 
 ### Data Layer
 - **Database**: PostgreSQL (required via `DATABASE_URL` environment variable)
 - **ORM**: Drizzle ORM with `drizzle-zod` for schema-to-validation integration
 - **Schema location**: `shared/schema.ts`
-  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt, landingPageEnabled, landingImage1, landingImage2, landingImage3, webrtcButtonImage, webrtcUrl, pmsEnabled, pmsHost, pmsPort
+  - `users` table: id, username, password, role (supervisor/manager/hotel), hotelName, isActive, parentUserId, createdAt, landingPageEnabled, landingImage1, landingImage2, landingImage3, webrtcButtonImage, webrtcUrl, pmsEnabled, pmsHost, pmsPort, pmsType, operaGatewayUrl, operaClientId, operaClientSecret, operaEnterpriseId, operaHotelId, operaAppKey, operaWebhookToken
   - `videos` table: id, userId, youtubeUrl, title, description, imageUrl, language, category, createdAt
   - `video_shares` table: id, videoId, userId, createdAt (unique constraint on videoId+userId)
   - `allowed_ips` table: id, ip, label, createdAt (IP whitelist for access control)
@@ -97,16 +98,15 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - Sub-accounts inherit parent account's service buttons.
 - Supervisor manages via LayoutGrid icon in hotel user card.
 
-### PMS Integration (Oracle Opera via FIAS)
-- **Protocol**: FIAS (Fidelio Interface Application Specification) over TCP socket
-- **Architecture**: StreamDeck server connects to Opera's IFC server on hotel LAN (no cloud API needed)
-- **Module files**: `server/pms/fias.ts` (TCP client + message parser), `server/pms/manager.ts` (connection lifecycle)
-- **Message types**: GI (Guest In), GO (Guest Out), GC (Guest Change), LA/LD (Link Alive/Dead)
-- **Login flow**: After normal password and access code checks fail, login checks all PMS-enabled hotels' pms_guests table for matching roomNumber + lastName (case-insensitive)
-- **Guest lifecycle**: GI creates pms_guest record; GO deactivates it; GC updates name/reservation
-- **Per-hotel config**: Supervisor enables PMS per hotel account with IFC server host + port
-- **Auto-reconnect**: Exponential backoff on connection loss (1s → 30s max)
-- **Supervisor UI**: Server icon (green when PMS enabled) on hotel user card; modal shows enable toggle, host/port config, connection status with auto-refresh, checked-in guest list, reconnect button
+### PMS Integration (Oracle Opera)
+- **Two modes**: FIAS (TCP) and Opera Cloud (REST API) — configurable per hotel via `pmsType` field
+- **FIAS mode**: TCP socket to Opera IFC server on hotel LAN; GI/GO/GC/LA/LD message types; auto-reconnect with exponential backoff
+- **Opera Cloud mode**: OAuth2 client_credentials flow; polls `/rsv/v1/hotels/{hotelId}/reservations?reservationStatuses=InHouse` every 5 minutes; receives real-time webhooks at `POST /api/webhooks/opera/:webhookToken`
+- **Module files**: `server/pms/fias.ts` (FIAS TCP client), `server/pms/opera-cloud.ts` (OAuth2 + REST + webhook parser), `server/pms/manager.ts` (unified connection lifecycle for both modes)
+- **Login flow**: After normal password and access code checks fail, login checks all PMS-enabled hotels' pms_guests table for matching roomNumber + lastName (case-insensitive) — works identically for both FIAS and Opera Cloud
+- **Schema fields**: `pmsType` (null/'fias'/'opera_cloud'), `operaGatewayUrl`, `operaClientId`, `operaClientSecret`, `operaEnterpriseId`, `operaHotelId`, `operaAppKey`, `operaWebhookToken` (auto-generated UUID)
+- **Webhook**: `POST /api/webhooks/opera/:webhookToken` — public endpoint (no session auth), verified by token-in-URL; handles checkedIn, checkedOut, changed events
+- **Supervisor UI**: PMS modal has type selector (FIAS/Opera Cloud), shows mode-specific config fields, webhook URL (copyable) for Opera Cloud, connection status with poll/webhook timestamps, checked-in guest list, reconnect/force-poll button
 
 ### User Roles
 - **Supervisor**: Creates and manages manager/hotel accounts. Can create sub-accounts, change passwords, activate/deactivate. Manages IP whitelist and landing pages.
