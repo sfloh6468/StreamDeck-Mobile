@@ -47,7 +47,7 @@ export default function Login() {
           </div>
           <h1 className="text-2xl font-bold text-white mb-2" data-testid="text-access-denied">Access Denied</h1>
           <p className="text-gray-400 mb-4" data-testid="text-ip-blocked">
-            Your network is not authorized to access StreamDeck.TV.
+            Your network is not authorized to access StreamDeck Mobile.
           </p>
           {clientIp && (
             <p className="text-xs text-gray-500">Your IP: {clientIp}</p>
@@ -74,7 +74,7 @@ export default function Login() {
             <Tv className="w-10 h-10 text-white" />
           </div>
           <h1 className="text-3xl font-display font-bold text-white tracking-tight">
-            StreamDeck<span className="text-primary">.TV</span>
+            StreamDeck <span className="text-primary">Mobile</span>
           </h1>
           <p className="text-sm text-gray-400 mt-1 uppercase tracking-wide">
             Your Ultimate Video Channels During Stays

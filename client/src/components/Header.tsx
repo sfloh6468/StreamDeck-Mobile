@@ -18,7 +18,7 @@ export function Header({ onAddClick, user }: HeaderProps) {
         </div>
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
-            StreamDeck<span className="text-primary">.TV</span>
+            StreamDeck <span className="text-primary">Mobile</span>
           </h1>
           <p className="text-xs md:text-sm text-gray-400 font-medium tracking-wide uppercase">
             {user.hotelName || "Your Ultimate Video Channels During Stays"}

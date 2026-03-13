@@ -230,7 +230,7 @@ export default function Home({ user }: { user: AuthUser }) {
             )}
             <div className="min-w-0 flex-1">
               <h1 className="text-xl md:text-3xl font-display font-bold text-white tracking-tight">
-                StreamDeck<span className="text-primary">.TV</span>
+                StreamDeck <span className="text-primary">Mobile</span>
               </h1>
               <p className="text-xs md:text-sm text-gray-400 font-medium tracking-wide uppercase leading-snug">
                 {user.hotelName || "Your Ultimate Video Channels During Stays"}

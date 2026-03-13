@@ -2,7 +2,7 @@
 
 ## Overview
 
-StreamDeck.TV is a multi-hotel YouTube video library platform designed for hotel in-room entertainment. Hotel guests scan a QR code in their room, log in, and browse curated YouTube videos organized by language and category, then cast videos to the room's Google TV. The app features a dark cinematic theme with smooth animations optimized for large-screen/TV navigation.
+StreamDeck Mobile is a multi-hotel YouTube video library platform designed for hotel in-room entertainment. Hotel guests scan a QR code in their room, log in, and browse curated YouTube videos organized by language and category, then cast videos to the room's Google TV. The app features a dark cinematic theme with smooth animations optimized for large-screen/TV navigation.
 
 A supervisor account manages hotel accounts. Each hotel has its own isolated video library and login credentials.
 
