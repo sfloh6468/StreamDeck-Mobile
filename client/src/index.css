@@ -42,7 +42,7 @@
   body {
     @apply bg-background text-foreground antialiased selection:bg-primary/30;
     font-family: var(--font-sans);
-    background-image: url('/bg-texture.png');
+    background-image: url('/bg-texture.jpg');
     background-size: cover;
     background-attachment: fixed;
     background-position: center;
