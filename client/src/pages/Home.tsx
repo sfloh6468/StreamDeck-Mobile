@@ -215,7 +215,7 @@ export default function Home({ user }: { user: AuthUser }) {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-20">
+    <div className="min-h-screen text-foreground pb-20">
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-4 py-3 md:px-12 md:py-6">
         <div className="flex items-start justify-between gap-2 md:gap-4">
           <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
