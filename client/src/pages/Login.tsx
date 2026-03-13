@@ -133,13 +133,15 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="text-gray-500 text-center mt-4 text-[15px]" data-testid="text-pms-hint">
+          <p className="text-xs text-gray-500 text-center mt-4" data-testid="text-pms-hint">
             Hotel guests: Enter your Room Number and Last Name
           </p>
         </div>
 
         <footer className="mt-8 text-center">
-          <p className="text-xs text-gray-500" data-testid="text-copyright">Copyright © 2025 BREITKOM Network Sdn Bhd, All Rights Reserved</p>
+          <p className="text-xs text-gray-500" data-testid="text-copyright">
+            Copyright &copy; 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserved
+          </p>
         </footer>
       </motion.div>
     </div>
