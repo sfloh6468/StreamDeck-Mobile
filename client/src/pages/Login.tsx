@@ -139,9 +139,7 @@ export default function Login() {
         </div>
 
         <footer className="mt-8 text-center">
-          <p className="text-xs text-gray-500" data-testid="text-copyright">
-            Copyright &copy; 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserved
-          </p>
+          <p className="text-xs text-gray-500" data-testid="text-copyright">Copyright © 2026 BREITKOM Network Sdn Bhd, All Rights Reserved</p>
         </footer>
       </motion.div>
     </div>
