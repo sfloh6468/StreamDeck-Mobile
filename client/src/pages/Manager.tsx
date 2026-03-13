@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tv, Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock, Pencil } from "lucide-react";
+import { Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock, Pencil } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null };
@@ -269,9 +269,7 @@ export default function Manager({ user }: { user: AuthUser }) {
     <div className="min-h-screen text-foreground">
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="p-2 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20">
-            <Tv className="w-8 h-8 text-white" />
-          </div>
+          <img src="/app-logo.png" alt="StreamDeck Mobile" className="w-12 h-12 rounded-xl shadow-lg shadow-primary/20" />
           <div>
             <h1 className="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
               StreamDeck <span className="text-primary">Mobile</span>

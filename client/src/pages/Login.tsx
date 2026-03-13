@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Tv, Loader2, LogIn, ShieldX } from "lucide-react";
+import { Loader2, LogIn, ShieldX } from "lucide-react";
 import { motion } from "framer-motion";
 import { useLogin } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
@@ -70,8 +70,8 @@ export default function Login() {
         className="w-full max-w-md"
       >
         <div className="flex flex-col items-center mb-8">
-          <div className="p-3 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20 mb-4">
-            <Tv className="w-10 h-10 text-white" />
+          <div className="mb-4">
+            <img src="/app-logo.png" alt="StreamDeck Mobile" className="w-16 h-16 rounded-xl shadow-lg shadow-primary/20" />
           </div>
           <h1 className="text-3xl font-display font-bold text-white tracking-tight">
             StreamDeck <span className="text-primary">Mobile</span>

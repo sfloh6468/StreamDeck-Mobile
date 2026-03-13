@@ -1,4 +1,4 @@
-import { Tv, Plus, LogOut } from "lucide-react";
+import { Plus, LogOut } from "lucide-react";
 import { motion } from "framer-motion";
 import { type AuthUser, useLogout } from "@/hooks/use-auth";
 
@@ -13,9 +13,7 @@ export function Header({ onAddClick, user }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between gap-4">
       <div className="flex items-center gap-4">
-        <div className="p-2 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20">
-          <Tv className="w-8 h-8 text-white" />
-        </div>
+        <img src="/app-logo.png" alt="StreamDeck Mobile" className="w-12 h-12 rounded-xl shadow-lg shadow-primary/20" />
         <div>
           <h1 className="text-2xl md:text-3xl font-display font-bold text-white tracking-tight">
             StreamDeck <span className="text-primary">Mobile</span>

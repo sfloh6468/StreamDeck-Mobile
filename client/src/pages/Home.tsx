@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useVideos } from "@/hooks/use-videos";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Film, ArrowLeft, Tv, LogOut, Play, Search, X } from "lucide-react";
+import { Loader2, Film, ArrowLeft, LogOut, Play, Search, X } from "lucide-react";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
@@ -224,9 +224,7 @@ export default function Home({ user }: { user: AuthUser }) {
                 <img src={user.logoUrl} alt="Hotel Logo" className="w-full h-full object-contain" data-testid="img-hotel-logo" />
               </div>
             ) : (
-              <div className="p-2 bg-gradient-to-br from-primary to-purple-600 rounded-xl shadow-lg shadow-primary/20 shrink-0">
-                <Tv className="w-8 h-8 text-white" />
-              </div>
+              <img src="/app-logo.png" alt="StreamDeck Mobile" className="w-12 h-12 rounded-xl shadow-lg shadow-primary/20 shrink-0" />
             )}
             <div className="min-w-0 flex-1">
               <h1 className="text-xl md:text-3xl font-display font-bold text-white tracking-tight">
