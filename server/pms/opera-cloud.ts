@@ -75,7 +75,7 @@ export function clearTokenCache(config: OperaCloudConfig): void {
 
 export async function fetchInHouseGuests(config: OperaCloudConfig): Promise<OperaGuestData[]> {
   const token = await getAccessToken(config);
-  const url = `${config.gatewayUrl}/rsv/v1/hotels/${config.hotelId}/reservations?reservationStatuses=InHouse&limit=1000`;
+  const url = `${config.gatewayUrl}/reservation/v1/inHouseGuests?hotelId=${config.hotelId}&limit=1000`;
 
   const response = await fetch(url, {
     method: "GET",

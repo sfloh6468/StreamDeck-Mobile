@@ -18,6 +18,7 @@ interface OperaCloudConnectionInfo {
   lastPollTime: Date | null;
   lastPollError?: string;
   lastWebhookTime: Date | null;
+  nextPollTime: Date | null;
   status: "polling" | "error" | "idle";
 }
 
@@ -142,6 +143,7 @@ class PmsConnectionManager {
   startOperaCloudPolling(userId: number, config: OperaCloudConfig): void {
     this.stopConnection(userId);
 
+    const POLL_INTERVAL_MS = 5 * 60 * 1000;
     const info: OperaCloudConnectionInfo = {
       type: "opera_cloud",
       userId,
@@ -149,6 +151,7 @@ class PmsConnectionManager {
       pollInterval: null,
       lastPollTime: null,
       lastWebhookTime: null,
+      nextPollTime: null,
       status: "idle",
     };
 
@@ -191,17 +194,20 @@ class PmsConnectionManager {
         }
 
         info.lastPollTime = new Date();
+        info.nextPollTime = new Date(Date.now() + POLL_INTERVAL_MS);
         info.status = "polling";
         info.lastPollError = undefined;
         console.log(`[PMS] Hotel ${userId}: Opera Cloud poll complete - ${guests.length} in-house guest(s)`);
       } catch (err: any) {
         info.status = "error";
         info.lastPollError = err.message;
+        info.nextPollTime = new Date(Date.now() + POLL_INTERVAL_MS);
         console.error(`[PMS] Hotel ${userId}: Opera Cloud poll failed:`, err.message);
       }
     };
 
-    info.pollInterval = setInterval(doPoll, 5 * 60 * 1000);
+    info.pollInterval = setInterval(doPoll, POLL_INTERVAL_MS);
+    info.nextPollTime = new Date(Date.now() + 1000);
     this.connections.set(userId, info);
 
     doPoll();
@@ -290,6 +296,7 @@ class PmsConnectionManager {
     lastError?: string;
     lastPollTime?: string | null;
     lastWebhookTime?: string | null;
+    nextPollTime?: string | null;
   } {
     const info = this.connections.get(userId);
     if (!info) {
@@ -308,6 +315,7 @@ class PmsConnectionManager {
         lastError: info.lastPollError,
         lastPollTime: info.lastPollTime?.toISOString() || null,
         lastWebhookTime: info.lastWebhookTime?.toISOString() || null,
+        nextPollTime: info.nextPollTime?.toISOString() || null,
       };
     }
   }

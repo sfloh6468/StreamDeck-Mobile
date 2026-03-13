@@ -373,7 +373,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     enabled: !!pmsUser,
   });
 
-  const pmsStatusQuery = useQuery<{ status: string; pmsType?: string; lastError?: string; lastPollTime?: string | null; lastWebhookTime?: string | null }>({
+  const pmsStatusQuery = useQuery<{ status: string; pmsType?: string; lastError?: string; lastPollTime?: string | null; lastWebhookTime?: string | null; nextPollTime?: string | null }>({
     queryKey: ["/api/pms/status", pmsUser?.id],
     queryFn: async () => {
       if (!pmsUser) return { status: "not_configured" };
@@ -406,9 +406,12 @@ export default function Supervisor({ user }: { user: AuthUser }) {
       });
       return await res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/users"] });
       queryClient.invalidateQueries({ queryKey: ["/api/pms/status", pmsUser?.id] });
+      if (pmsUser && data.operaWebhookToken) {
+        setPmsUser({ ...pmsUser, operaWebhookToken: data.operaWebhookToken, pmsEnabled: data.pmsEnabled, pmsType: data.pmsType });
+      }
       toast({ title: "Success", description: "PMS settings updated." });
     },
     onError: (err: Error) => {
@@ -1225,7 +1228,10 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                               {pmsStatusQuery.data.lastWebhookTime && (
                                 <p>Last webhook: {new Date(pmsStatusQuery.data.lastWebhookTime).toLocaleString()}</p>
                               )}
-                              {!pmsStatusQuery.data.lastPollTime && !pmsStatusQuery.data.lastWebhookTime && (
+                              {pmsStatusQuery.data.nextPollTime && (
+                                <p>Next poll in {Math.max(0, Math.round((new Date(pmsStatusQuery.data.nextPollTime).getTime() - Date.now()) / 1000))}s</p>
+                              )}
+                              {!pmsStatusQuery.data.lastPollTime && !pmsStatusQuery.data.lastWebhookTime && !pmsStatusQuery.data.nextPollTime && (
                                 <p>Polling every 5 minutes. Waiting for first poll...</p>
                               )}
                             </div>

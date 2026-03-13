@@ -742,7 +742,7 @@ export async function registerRoutes(
       id: updated.id, pmsEnabled: updated.pmsEnabled, pmsType: updated.pmsType,
       pmsHost: updated.pmsHost, pmsPort: updated.pmsPort,
       operaGatewayUrl: updated.operaGatewayUrl, operaClientId: updated.operaClientId,
-      operaClientSecret: updated.operaClientSecret, operaEnterpriseId: updated.operaEnterpriseId,
+      operaClientSecret: updated.operaClientSecret ? "••••••••" : null, operaEnterpriseId: updated.operaEnterpriseId,
       operaHotelId: updated.operaHotelId, operaAppKey: updated.operaAppKey,
       operaWebhookToken: updated.operaWebhookToken,
     });
