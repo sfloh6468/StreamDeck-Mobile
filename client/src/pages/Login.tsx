@@ -133,7 +133,7 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="text-gray-500 mt-[1px] text-[12px] text-center" data-testid="text-pms-hint">
+          <p className="text-gray-500 mt-[1px] text-center text-[15px]" data-testid="text-pms-hint">
             Hotel guests: Enter your Room Number and Last Name
           </p>
         </div>
