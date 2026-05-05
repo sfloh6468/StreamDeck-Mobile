@@ -25,7 +25,6 @@ export interface IStorage {
   deleteVideo(id: number): Promise<void>;
   updateVideoAvailability(id: number, isAvailable: boolean): Promise<void>;
   getVideosForHealthCheck(maxAgeMs: number): Promise<Video[]>;
-  getAllVideosForUserCheck(userId: number): Promise<Video[]>;
 
   getSharesByVideoId(videoId: number): Promise<VideoShare[]>;
   getSharesByUserId(userId: number): Promise<VideoShare[]>;
@@ -187,10 +186,6 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(videos).where(
       or(sql`${videos.lastCheckedAt} IS NULL`, sql`${videos.lastCheckedAt} < ${cutoff}`)
     );
-  }
-
-  async getAllVideosForUserCheck(userId: number): Promise<Video[]> {
-    return await db.select().from(videos).where(eq(videos.userId, userId));
   }
 
   async getSharesByVideoId(videoId: number): Promise<VideoShare[]> {
