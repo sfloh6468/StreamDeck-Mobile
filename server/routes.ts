@@ -642,7 +642,7 @@ export async function registerRoutes(
     const targetUser = await storage.getUser(userId);
     if (!targetUser) return res.status(404).json({ message: "User not found" });
     const libraryOwnerId = targetUser.parentUserId || targetUser.id;
-    const vids = await storage.getAllVideosForUserCheck(libraryOwnerId);
+    const vids = await storage.getVideosByUserId(libraryOwnerId);
     return res.json(vids.map((v) => ({ id: v.id, isAvailable: v.isAvailable, lastCheckedAt: v.lastCheckedAt })));
   });
 

@@ -82,7 +82,7 @@ export async function runScheduledHealthCheck(): Promise<void> {
 }
 
 export async function runManualHealthCheckForUser(userId: number): Promise<{ checked: number; unavailable: number }> {
-  const videos = await storage.getAllVideosForUserCheck(userId);
+  const videos = await storage.getVideosByUserId(userId);
   return await runHealthCheck(videos);
 }
 
