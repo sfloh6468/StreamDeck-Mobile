@@ -7,11 +7,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock, Pencil } from "lucide-react";
+import { Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock, Pencil, AlertCircle, RefreshCw } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null };
-type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; createdAt: string };
+type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; isAvailable: boolean; lastCheckedAt: string | null; createdAt: string };
 type AccessCode = {
   id: number; code: string; userId: number; durationDays: number; status: string;
   activatedAt: string | null; expiresAt: string | null; createdAt: string; computedStatus: string;
@@ -98,6 +98,20 @@ export default function Manager({ user }: { user: AuthUser }) {
     },
     onError: (err: any) => {
       toast({ title: "Error", description: err?.message || "Failed to create sub-account.", variant: "destructive" });
+    },
+  });
+
+  const healthCheck = useMutation({
+    mutationFn: async (userId: number) => {
+      const res = await apiRequest("POST", `/api/videos/health-check/${userId}`);
+      return await res.json();
+    },
+    onSuccess: (data: { checked: number; unavailable: number }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
+      toast({ title: "Health check complete", description: `Checked ${data.checked} videos. ${data.unavailable} unavailable.` });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
 
@@ -434,11 +448,25 @@ export default function Manager({ user }: { user: AuthUser }) {
               <span className="text-lg">Back to User Accounts</span>
             </button>
 
-            <div className="flex items-center gap-3 mb-6">
-              <Hotel className="w-6 h-6 text-primary" />
-              <h2 className="text-2xl md:text-3xl font-bold text-white" data-testid="text-user-videos-title">
-                {selectedUser.hotelName} - Video Library
-              </h2>
+            <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+              <div className="flex items-center gap-3">
+                <Hotel className="w-6 h-6 text-primary" />
+                <h2 className="text-2xl md:text-3xl font-bold text-white" data-testid="text-user-videos-title">
+                  {selectedUser.hotelName} - Video Library
+                </h2>
+              </div>
+              {videos && videos.length > 0 && (
+                <button
+                  onClick={() => healthCheck.mutate(selectedUser.id)}
+                  disabled={healthCheck.isPending}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10 hover:text-white transition-colors text-sm disabled:opacity-50"
+                  data-testid="button-health-check"
+                  title="Check all video URLs for availability"
+                >
+                  {healthCheck.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                  {healthCheck.isPending ? "Checking..." : "Check Now"}
+                </button>
+              )}
             </div>
 
             {loadingVideos ? (
@@ -469,18 +497,29 @@ export default function Manager({ user }: { user: AuthUser }) {
                       key={video.id}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="bg-card border border-white/10 rounded-2xl overflow-hidden group"
+                      className={`bg-card border rounded-2xl overflow-hidden group ${video.isAvailable === false ? "border-red-500/40" : "border-white/10"}`}
                       data-testid={`card-video-${video.id}`}
                     >
                       <div className="aspect-video bg-secondary relative">
                         {thumbnail && (
-                          <img src={thumbnail} alt={video.title} className="w-full h-full object-cover" />
+                          <img src={thumbnail} alt={video.title} className={`w-full h-full object-cover ${video.isAvailable === false ? "opacity-50 grayscale" : ""}`} />
                         )}
                         <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-transparent" />
                         <div className="absolute top-3 left-3 right-12">
                           <h3 className="font-bold text-white text-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] line-clamp-2" data-testid={`text-title-${video.id}`}>{video.title}</h3>
                         </div>
+                        {video.isAvailable === false && (
+                          <div className="absolute bottom-2 left-2 flex items-center gap-1 px-2 py-1 rounded-md bg-red-600/90 text-white text-xs font-semibold shadow-lg" data-testid={`badge-unavailable-${video.id}`}>
+                            <AlertCircle className="w-3 h-3" />
+                            Unavailable
+                          </div>
+                        )}
                       </div>
+                      {video.lastCheckedAt && (
+                        <div className="px-3 pt-2 text-[10px] text-gray-500" data-testid={`text-last-checked-${video.id}`}>
+                          Checked {new Date(video.lastCheckedAt).toLocaleString()}
+                        </div>
+                      )}
                       <div className="px-3 py-2 flex justify-end gap-1">
                         <motion.button
                           whileHover={{ scale: 1.1 }}

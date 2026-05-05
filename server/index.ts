@@ -3,6 +3,7 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import { pmsManager } from "./pms/manager";
+import { startHealthCheckScheduler } from "./video-health";
 
 const app = express();
 const httpServer = createServer(app);
@@ -103,6 +104,7 @@ app.use((req, res, next) => {
       pmsManager.initialize().catch((err) => {
         console.error("[PMS] Failed to initialize PMS manager:", err);
       });
+      startHealthCheckScheduler();
     },
   );
 })();

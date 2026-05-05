@@ -7,6 +7,7 @@ import MemoryStore from "memorystore";
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
+import { runManualHealthCheckForUser } from "./video-health";
 
 const activeSessions = new Map<number, Set<string>>();
 const MAX_GUEST_SESSIONS = 5;
@@ -629,7 +630,20 @@ export async function registerRoutes(
     if (!user) return res.status(401).json({ message: "Not authenticated" });
     const libraryOwnerId = user.parentUserId || user.id;
     const vids = await storage.getVideosByUserId(libraryOwnerId);
-    return res.json(vids);
+    const visible = vids.filter((v) => v.isAvailable !== false);
+    return res.json(visible);
+  });
+
+  app.post("/api/videos/health-check/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser) return res.status(404).json({ message: "User not found" });
+    const libraryOwnerId = targetUser.parentUserId || targetUser.id;
+    const result = await runManualHealthCheckForUser(libraryOwnerId);
+    return res.json(result);
   });
 
   app.get("/api/service-buttons/:userId", async (req, res) => {

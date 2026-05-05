@@ -40,6 +40,8 @@ export const videos = pgTable("videos", {
   imageUrl: text("image_url"),
   language: text("language").notNull().default("English"),
   category: text("category").notNull().default("Action"),
+  isAvailable: boolean("is_available").notNull().default(true),
+  lastCheckedAt: timestamp("last_checked_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
