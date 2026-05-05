@@ -110,6 +110,74 @@ export async function runHealthCheckForVideo(videoId: number): Promise<{ id: num
   };
 }
 
+export type ReplacementSuggestion = {
+  videoId: string;
+  url: string;
+  title: string;
+  thumbnail: string;
+};
+
+export async function searchYouTubeByTitle(title: string, limit = 3): Promise<ReplacementSuggestion[]> {
+  const query = title.trim();
+  if (!query) return [];
+  const encoded = encodeURIComponent(query);
+  const searchUrl = `https://www.youtube.com/results?search_query=${encoded}&hl=en`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch(searchUrl, {
+      signal: controller.signal,
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+    });
+    if (!res.ok) return [];
+    const html = await res.text();
+    const match = html.match(/var ytInitialData\s*=\s*(\{[\s\S]+?\});\s*<\/script>/);
+    if (!match) return [];
+    let data: any;
+    try {
+      data = JSON.parse(match[1]);
+    } catch {
+      return [];
+    }
+    const results: ReplacementSuggestion[] = [];
+    const seen = new Set<string>();
+    const sections =
+      data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
+    for (const sec of sections) {
+      const items = sec?.itemSectionRenderer?.contents || [];
+      for (const it of items) {
+        const v = it?.videoRenderer;
+        if (!v?.videoId || seen.has(v.videoId)) continue;
+        const titleText: string =
+          v.title?.runs?.[0]?.text || v.title?.simpleText || "";
+        if (!titleText) continue;
+        const thumbs = v.thumbnail?.thumbnails || [];
+        const thumbnail =
+          thumbs[thumbs.length - 1]?.url ||
+          `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg`;
+        seen.add(v.videoId);
+        results.push({
+          videoId: v.videoId,
+          url: `https://www.youtube.com/watch?v=${v.videoId}`,
+          title: titleText,
+          thumbnail,
+        });
+        if (results.length >= limit) return results;
+      }
+      if (results.length >= limit) break;
+    }
+    return results;
+  } catch {
+    return [];
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function startHealthCheckScheduler(): void {
   setTimeout(() => {
     runScheduledHealthCheck().catch((e) => console.error("[VideoHealth] Initial run error:", e));

@@ -603,6 +603,14 @@ export default function Manager({ user }: { user: AuthUser }) {
                       )}
                       {video.isAvailable === false && replaceUrlVideoId === video.id && (
                         <div className="px-3 pt-2 space-y-2" data-testid={`replace-url-editor-${video.id}`}>
+                          <UrlSuggestions
+                            videoId={video.id}
+                            onPick={(url) => {
+                              setReplaceUrlValue(url);
+                              replaceUrl.mutate({ id: video.id, youtubeUrl: url });
+                            }}
+                            disabled={replaceUrl.isPending}
+                          />
                           <input
                             type="url"
                             value={replaceUrlValue}
@@ -992,6 +1000,58 @@ export default function Manager({ user }: { user: AuthUser }) {
           Copyright &copy; 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserved
         </p>
       </footer>
+    </div>
+  );
+}
+
+function UrlSuggestions({ videoId, onPick, disabled }: {
+  videoId: number;
+  onPick: (url: string) => void;
+  disabled: boolean;
+}) {
+  const { data, isLoading, isError } = useQuery<{ videoId: string; url: string; title: string; thumbnail: string }[]>({
+    queryKey: ["/api/videos/manage", videoId, "url-suggestions"],
+    queryFn: async () => {
+      const res = await fetch(`/api/videos/manage/${videoId}/url-suggestions`, { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to load suggestions");
+      return await res.json();
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center gap-2 text-[11px] text-gray-500" data-testid={`suggestions-loading-${videoId}`}>
+        <Loader2 className="w-3 h-3 animate-spin" /> Searching YouTube for replacements...
+      </div>
+    );
+  }
+  if (isError || !data || data.length === 0) {
+    return (
+      <p className="text-[11px] text-gray-500" data-testid={`suggestions-empty-${videoId}`}>
+        No automatic suggestions found. Enter a URL manually below.
+      </p>
+    );
+  }
+  return (
+    <div className="space-y-1.5" data-testid={`suggestions-list-${videoId}`}>
+      <p className="text-[11px] uppercase tracking-wider text-gray-500 font-medium">Suggested replacements</p>
+      <div className="space-y-1.5">
+        {data.map((s) => (
+          <button
+            key={s.videoId}
+            type="button"
+            disabled={disabled}
+            onClick={() => onPick(s.url)}
+            className="w-full flex items-center gap-2 p-1.5 rounded-md bg-white/5 hover:bg-primary/15 border border-white/10 hover:border-primary/40 transition-colors text-left disabled:opacity-50"
+            data-testid={`button-suggestion-${videoId}-${s.videoId}`}
+            title={`Use ${s.url}`}
+          >
+            <img src={s.thumbnail} alt="" className="w-16 h-10 object-cover rounded shrink-0 bg-secondary" />
+            <span className="text-[11px] text-white line-clamp-2 flex-1">{s.title}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
