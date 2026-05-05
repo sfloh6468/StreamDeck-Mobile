@@ -86,6 +86,41 @@ export async function runManualHealthCheckForUser(userId: number): Promise<{ che
   return await runHealthCheck(videos);
 }
 
+export async function runHealthCheckForAllUnavailable(parentUserIds: number[]): Promise<{
+  totalChecked: number;
+  totalRecovered: number;
+  totalStillUnavailable: number;
+  perHotel: { userId: number; checked: number; recovered: number; stillUnavailable: number }[];
+}> {
+  const perHotel: { userId: number; checked: number; recovered: number; stillUnavailable: number }[] = [];
+  let totalChecked = 0;
+  let totalRecovered = 0;
+  let totalStillUnavailable = 0;
+  for (const userId of parentUserIds) {
+    const vids = await storage.getUnavailableVideosByUserIds([userId]);
+    if (vids.length === 0) continue;
+    let recovered = 0;
+    let stillUnavailable = 0;
+    for (const video of vids) {
+      try {
+        await checkVideo(video);
+        const updated = await storage.getVideo(video.id);
+        if (updated?.isAvailable) recovered++;
+        else stillUnavailable++;
+      } catch (err: any) {
+        console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
+        stillUnavailable++;
+      }
+      await new Promise((r) => setTimeout(r, REQUEST_DELAY_MS));
+    }
+    perHotel.push({ userId, checked: vids.length, recovered, stillUnavailable });
+    totalChecked += vids.length;
+    totalRecovered += recovered;
+    totalStillUnavailable += stillUnavailable;
+  }
+  return { totalChecked, totalRecovered, totalStillUnavailable, perHotel };
+}
+
 export async function runHealthCheckForVideo(videoId: number): Promise<{ id: number; isAvailable: boolean; lastCheckedAt: string | null } | null> {
   const video = await storage.getVideo(videoId);
   if (!video) return null;

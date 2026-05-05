@@ -11,6 +11,12 @@ import { Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as I
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null; unavailableVideoCount?: number };
+type BulkRetryResult = {
+  totalChecked: number;
+  totalRecovered: number;
+  totalStillUnavailable: number;
+  perHotel: { userId: number; hotelName: string; username: string; checked: number; recovered: number; stillUnavailable: number }[];
+};
 type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; isAvailable: boolean; lastCheckedAt: string | null; createdAt: string };
 type AccessCode = {
   id: number; code: string; userId: number; durationDays: number; status: string;
@@ -40,6 +46,7 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [replaceUrlVideoId, setReplaceUrlVideoId] = useState<number | null>(null);
   const [replaceUrlValue, setReplaceUrlValue] = useState("");
   const [showAccessCodes, setShowAccessCodes] = useState<HotelUser | null>(null);
+  const [bulkRetryResult, setBulkRetryResult] = useState<BulkRetryResult | null>(null);
   const [generateCount, setGenerateCount] = useState("50");
   const [generateDuration, setGenerateDuration] = useState("1");
   const [codeFilter, setCodeFilter] = useState<"all" | "unused" | "active" | "expired">("all");
@@ -112,6 +119,25 @@ export default function Manager({ user }: { user: AuthUser }) {
     onSuccess: (data: { checked: number; unavailable: number }) => {
       queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
       toast({ title: "Health check complete", description: `Checked ${data.checked} videos. ${data.unavailable} unavailable.` });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const bulkRetryAll = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/videos/health-check-all-unavailable`);
+      return await res.json() as BulkRetryResult;
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+      if (selectedUser) queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser.id] });
+      setBulkRetryResult(data);
+      toast({
+        title: "Bulk retry complete",
+        description: `Checked ${data.totalChecked} videos across ${data.perHotel.length} hotel${data.perHotel.length === 1 ? "" : "s"}. ${data.totalRecovered} recovered, ${data.totalStillUnavailable} still broken.`,
+      });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -380,7 +406,32 @@ export default function Manager({ user }: { user: AuthUser }) {
                 Select a User Account
               </h2>
             </div>
-            <p className="text-gray-400 mb-8 text-lg">Choose a hotel/guest account to manage their video library</p>
+            <p className="text-gray-400 mb-6 text-lg">Choose a hotel/guest account to manage their video library</p>
+
+            {(() => {
+              const totalUnavailable = (hotelUsers || []).filter((u) => !u.parentUserId).reduce((s, u) => s + (u.unavailableVideoCount || 0), 0);
+              const hotelsAffected = (hotelUsers || []).filter((u) => !u.parentUserId && (u.unavailableVideoCount || 0) > 0).length;
+              if (totalUnavailable === 0) return null;
+              return (
+                <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30" data-testid="banner-bulk-retry">
+                  <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+                  <span className="text-sm text-red-200 flex-1">
+                    {totalUnavailable} broken video{totalUnavailable === 1 ? "" : "s"} across {hotelsAffected} hotel{hotelsAffected === 1 ? "" : "s"}.
+                  </span>
+                  <motion.button
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.97 }}
+                    onClick={() => bulkRetryAll.mutate()}
+                    disabled={bulkRetryAll.isPending}
+                    className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-500 disabled:opacity-60 text-white rounded-lg font-semibold text-sm shrink-0"
+                    data-testid="button-bulk-retry-all"
+                  >
+                    {bulkRetryAll.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                    {bulkRetryAll.isPending ? "Retrying..." : "Retry all broken videos"}
+                  </motion.button>
+                </div>
+              );
+            })()}
 
             {loadingUsers ? (
               <div className="h-[40vh] flex items-center justify-center">
@@ -988,6 +1039,60 @@ export default function Manager({ user }: { user: AuthUser }) {
                   >
                     {saveShares.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Save"}
                   </button>
+                </div>
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {bulkRetryResult && (
+          <>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/80 backdrop-blur-sm z-40" onClick={() => setBulkRetryResult(null)} data-testid="overlay-bulk-retry-result" />
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <div className="bg-card border border-white/10 rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col">
+                <div className="p-6 border-b border-white/10 flex items-center justify-between">
+                  <h3 className="text-xl font-bold text-white" data-testid="text-bulk-retry-title">Bulk retry results</h3>
+                  <button onClick={() => setBulkRetryResult(null)} className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/5" data-testid="button-close-bulk-retry"><X className="w-5 h-5" /></button>
+                </div>
+                <div className="p-6 overflow-y-auto flex-1">
+                  <div className="grid grid-cols-3 gap-3 mb-6">
+                    <div className="bg-white/5 rounded-xl p-4 text-center" data-testid="stat-checked">
+                      <div className="text-2xl font-bold text-white">{bulkRetryResult.totalChecked}</div>
+                      <div className="text-xs text-gray-400 mt-1">Checked</div>
+                    </div>
+                    <div className="bg-green-500/10 rounded-xl p-4 text-center" data-testid="stat-recovered">
+                      <div className="text-2xl font-bold text-green-400">{bulkRetryResult.totalRecovered}</div>
+                      <div className="text-xs text-gray-400 mt-1">Recovered</div>
+                    </div>
+                    <div className="bg-red-500/10 rounded-xl p-4 text-center" data-testid="stat-still-broken">
+                      <div className="text-2xl font-bold text-red-400">{bulkRetryResult.totalStillUnavailable}</div>
+                      <div className="text-xs text-gray-400 mt-1">Still broken</div>
+                    </div>
+                  </div>
+                  {bulkRetryResult.perHotel.length === 0 ? (
+                    <p className="text-sm text-gray-500 text-center py-6">No hotels had broken videos.</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {bulkRetryResult.perHotel.map((p) => (
+                        <div key={p.userId} className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-white/5" data-testid={`row-bulk-result-${p.userId}`}>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-white truncate">{p.hotelName}</p>
+                            <p className="text-xs text-gray-500 truncate">@{p.username}</p>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs shrink-0">
+                            <span className="text-gray-400">{p.checked} checked</span>
+                            {p.recovered > 0 && <span className="text-green-400 font-semibold">+{p.recovered} back</span>}
+                            {p.stillUnavailable > 0 && <span className="text-red-400 font-semibold">{p.stillUnavailable} broken</span>}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="p-6 border-t border-white/10 flex justify-end">
+                  <button onClick={() => setBulkRetryResult(null)} className="px-6 py-3 rounded-xl font-medium bg-primary text-white hover:bg-primary/90" data-testid="button-done-bulk-retry">Done</button>
                 </div>
               </div>
             </motion.div>

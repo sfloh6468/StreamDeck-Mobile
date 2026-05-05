@@ -7,7 +7,7 @@ import MemoryStore from "memorystore";
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
-import { runManualHealthCheckForUser, runHealthCheckForVideo, searchYouTubeByTitle } from "./video-health";
+import { runManualHealthCheckForUser, runHealthCheckForVideo, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
 
 const activeSessions = new Map<number, Set<string>>();
 const MAX_GUEST_SESSIONS = 5;
@@ -683,6 +683,23 @@ export async function registerRoutes(
     }
     const suggestions = await searchYouTubeByTitle(video.title, 3);
     return res.json(suggestions);
+  });
+
+  app.post("/api/videos/health-check-all-unavailable", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const allUsers = await storage.getUsers();
+    const hotels = allUsers.filter((u) => u.role === "hotel");
+    const parentIds = Array.from(new Set(hotels.map((u) => u.parentUserId || u.id)));
+    const counts = await storage.getUnavailableVideoCountsByUserIds(parentIds);
+    const idsWithUnavailable = parentIds.filter((id) => (counts.get(id) || 0) > 0);
+    const result = await runHealthCheckForAllUnavailable(idsWithUnavailable);
+    const hotelMap = new Map(hotels.map((h) => [h.id, h]));
+    const enriched = result.perHotel.map((p) => {
+      const u = hotelMap.get(p.userId);
+      return { ...p, hotelName: u?.hotelName || `User ${p.userId}`, username: u?.username || "" };
+    });
+    return res.json({ ...result, perHotel: enriched });
   });
 
   app.post("/api/videos/health-check/:userId", async (req, res) => {
