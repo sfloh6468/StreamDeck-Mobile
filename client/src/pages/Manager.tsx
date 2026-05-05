@@ -10,7 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as ImageIcon, Type, FileText, Globe, Tag, Film, Power, Users, Key, Share2, Check, Ticket, Download, Clock, Pencil, AlertCircle, RefreshCw } from "lucide-react";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
-type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null };
+type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null; unavailableVideoCount?: number };
 type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; isAvailable: boolean; lastCheckedAt: string | null; createdAt: string };
 type AccessCode = {
   id: number; code: string; userId: number; durationDays: number; status: string;
@@ -30,6 +30,7 @@ type FormData = z.infer<typeof formSchema>;
 
 export default function Manager({ user }: { user: AuthUser }) {
   const [selectedUser, setSelectedUser] = useState<HotelUser | null>(null);
+  const [videoFilter, setVideoFilter] = useState<"all" | "unavailable">("all");
   const [showAddForm, setShowAddForm] = useState(false);
   const [showSubAccountForm, setShowSubAccountForm] = useState<HotelUser | null>(null);
   const [subAccountPassword, setSubAccountPassword] = useState("");
@@ -354,7 +355,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                         <motion.button
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
-                          onClick={() => setSelectedUser(hu)}
+                          onClick={() => { setVideoFilter("all"); setSelectedUser(hu); }}
                           className="flex items-center gap-3 text-left min-w-0"
                           data-testid={`button-select-user-${hu.id}`}
                         >
@@ -372,6 +373,19 @@ export default function Manager({ user }: { user: AuthUser }) {
                           </div>
                         </motion.button>
                         <div className="flex items-center gap-1 shrink-0">
+                          {(hu.unavailableVideoCount ?? 0) > 0 && (
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              onClick={(e) => { e.stopPropagation(); setVideoFilter("unavailable"); setSelectedUser(hu); }}
+                              className="flex items-center gap-1 px-2 py-1 rounded-full bg-red-600/90 hover:bg-red-600 text-white text-xs font-bold shadow-lg shadow-red-900/30"
+                              title={`${hu.unavailableVideoCount} unavailable video${hu.unavailableVideoCount === 1 ? "" : "s"} - click to view`}
+                              data-testid={`badge-unavailable-count-${hu.id}`}
+                            >
+                              <AlertCircle className="w-3 h-3" />
+                              {hu.unavailableVideoCount}
+                            </motion.button>
+                          )}
                           <motion.button
                             whileHover={{ scale: 1.1 }}
                             whileTap={{ scale: 0.9 }}
@@ -440,7 +454,7 @@ export default function Manager({ user }: { user: AuthUser }) {
         ) : (
           <div>
             <button
-              onClick={() => setSelectedUser(null)}
+              onClick={() => { setSelectedUser(null); setVideoFilter("all"); }}
               className="flex items-center gap-2 text-gray-400 hover:text-white mb-6 transition-colors rounded-lg px-3 py-2"
               data-testid="button-back-users"
             >
@@ -489,8 +503,22 @@ export default function Manager({ user }: { user: AuthUser }) {
                 </button>
               </div>
             ) : (
+              <>
+              {videoFilter === "unavailable" && (
+                <div className="mb-4 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30" data-testid="filter-unavailable-banner">
+                  <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
+                  <span className="text-sm text-red-300 flex-1">Showing only unavailable videos ({videos.filter((v) => v.isAvailable === false).length})</span>
+                  <button
+                    onClick={() => setVideoFilter("all")}
+                    className="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white transition-colors"
+                    data-testid="button-clear-filter"
+                  >
+                    Show all
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                {videos.map((video) => {
+                {videos.filter((v) => videoFilter === "all" ? true : v.isAvailable === false).map((video) => {
                   const thumbnail = video.imageUrl || extractThumbnail(video.youtubeUrl);
                   return (
                     <motion.div
@@ -555,6 +583,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                   );
                 })}
               </div>
+              </>
             )}
           </div>
         )}

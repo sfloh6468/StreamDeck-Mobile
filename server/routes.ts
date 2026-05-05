@@ -446,8 +446,22 @@ export async function registerRoutes(
     const role = (req.session as any)?.role;
     if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
     const allUsers = await storage.getUsers();
-    const hotelUsers = allUsers.filter((u) => u.role === "hotel").map((u) => ({
-      id: u.id, username: u.username, hotelName: u.hotelName, isActive: u.isActive, parentUserId: u.parentUserId,
+    const hotels = allUsers.filter((u) => u.role === "hotel");
+    const parentIds = Array.from(new Set(hotels.map((u) => u.parentUserId || u.id)));
+    const unavailableCounts = new Map<number, number>();
+    await Promise.all(
+      parentIds.map(async (pid) => {
+        const vids = await storage.getVideosByUserId(pid);
+        unavailableCounts.set(pid, vids.filter((v) => v.isAvailable === false).length);
+      })
+    );
+    const hotelUsers = hotels.map((u) => ({
+      id: u.id,
+      username: u.username,
+      hotelName: u.hotelName,
+      isActive: u.isActive,
+      parentUserId: u.parentUserId,
+      unavailableVideoCount: unavailableCounts.get(u.parentUserId || u.id) || 0,
     }));
     return res.json(hotelUsers);
   });
