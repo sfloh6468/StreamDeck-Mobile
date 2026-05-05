@@ -448,13 +448,7 @@ export async function registerRoutes(
     const allUsers = await storage.getUsers();
     const hotels = allUsers.filter((u) => u.role === "hotel");
     const parentIds = Array.from(new Set(hotels.map((u) => u.parentUserId || u.id)));
-    const unavailableCounts = new Map<number, number>();
-    await Promise.all(
-      parentIds.map(async (pid) => {
-        const vids = await storage.getVideosByUserId(pid);
-        unavailableCounts.set(pid, vids.filter((v) => v.isAvailable === false).length);
-      })
-    );
+    const unavailableCounts = await storage.getUnavailableVideoCountsByUserIds(parentIds);
     const hotelUsers = hotels.map((u) => ({
       id: u.id,
       username: u.username,
