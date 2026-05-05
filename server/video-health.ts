@@ -18,17 +18,15 @@ function isYouTubeUrl(url: string): boolean {
 
 async function checkYouTubeAvailability(url: string): Promise<boolean> {
   const videoId = extractYouTubeId(url);
-  if (!videoId) return true;
+  if (!videoId) return false;
   const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
     const res = await fetch(oembedUrl, { signal: controller.signal });
-    if (res.status === 200) return true;
-    if (res.status === 401 || res.status === 404) return false;
-    return true;
+    return res.status === 200;
   } catch {
-    return true;
+    return false;
   } finally {
     clearTimeout(timeout);
   }
@@ -50,13 +48,9 @@ export async function runHealthCheck(videos: Video[]): Promise<{ checked: number
   let unavailable = 0;
   for (const video of videos) {
     try {
-      const wasAvailable = video.isAvailable;
       await checkVideo(video);
       const updated = await storage.getVideo(video.id);
       if (updated && !updated.isAvailable) unavailable++;
-      if (wasAvailable !== updated?.isAvailable) {
-        // changed
-      }
     } catch (err: any) {
       console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
     }
@@ -98,5 +92,5 @@ export function startHealthCheckScheduler(): void {
   }, 30_000);
   setInterval(() => {
     runScheduledHealthCheck().catch((e) => console.error("[VideoHealth] Interval error:", e));
-  }, 6 * 60 * 60 * 1000);
+  }, CHECK_INTERVAL_MS);
 }

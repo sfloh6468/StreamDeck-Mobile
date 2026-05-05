@@ -634,6 +634,18 @@ export async function registerRoutes(
     return res.json(visible);
   });
 
+  app.get("/api/videos/availability/:userId", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const userId = parseInt(req.params.userId);
+    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const targetUser = await storage.getUser(userId);
+    if (!targetUser) return res.status(404).json({ message: "User not found" });
+    const libraryOwnerId = targetUser.parentUserId || targetUser.id;
+    const vids = await storage.getAllVideosForUserCheck(libraryOwnerId);
+    return res.json(vids.map((v) => ({ id: v.id, isAvailable: v.isAvailable, lastCheckedAt: v.lastCheckedAt })));
+  });
+
   app.post("/api/videos/health-check/:userId", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
