@@ -86,6 +86,30 @@ export async function runManualHealthCheckForUser(userId: number): Promise<{ che
   return await runHealthCheck(videos);
 }
 
+export async function runHealthCheckForVideo(videoId: number): Promise<{ id: number; isAvailable: boolean; lastCheckedAt: string | null } | null> {
+  const video = await storage.getVideo(videoId);
+  if (!video) return null;
+  try {
+    await checkVideo(video);
+  } catch (err: any) {
+    console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
+  }
+  const updated = await storage.getVideo(videoId);
+  if (!updated) return null;
+  const lastChecked: Date | string | null = updated.lastCheckedAt;
+  let lastCheckedAt: string | null = null;
+  if (lastChecked instanceof Date) {
+    lastCheckedAt = lastChecked.toISOString();
+  } else if (typeof lastChecked === "string") {
+    lastCheckedAt = lastChecked;
+  }
+  return {
+    id: updated.id,
+    isAvailable: updated.isAvailable,
+    lastCheckedAt,
+  };
+}
+
 export function startHealthCheckScheduler(): void {
   setTimeout(() => {
     runScheduledHealthCheck().catch((e) => console.error("[VideoHealth] Initial run error:", e));

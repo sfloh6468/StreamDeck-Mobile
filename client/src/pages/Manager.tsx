@@ -37,6 +37,8 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [shareVideo, setShareVideo] = useState<Video | null>(null);
   const [shareUserIds, setShareUserIds] = useState<number[]>([]);
   const [editVideo, setEditVideo] = useState<Video | null>(null);
+  const [replaceUrlVideoId, setReplaceUrlVideoId] = useState<number | null>(null);
+  const [replaceUrlValue, setReplaceUrlValue] = useState("");
   const [showAccessCodes, setShowAccessCodes] = useState<HotelUser | null>(null);
   const [generateCount, setGenerateCount] = useState("50");
   const [generateDuration, setGenerateDuration] = useState("1");
@@ -138,6 +140,57 @@ export default function Manager({ user }: { user: AuthUser }) {
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const retryHealthCheck = useMutation({
+    mutationFn: async (id: number) => {
+      const res = await apiRequest("POST", `/api/videos/manage/${id}/health-check`);
+      return await res.json() as { id: number; isAvailable: boolean; lastCheckedAt: string | null };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+      toast({
+        title: data.isAvailable ? "Video is back" : "Still unavailable",
+        description: data.isAvailable ? "Health check passed." : "The URL still appears broken.",
+        variant: data.isAvailable ? "default" : "destructive",
+      });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
+
+  const replaceUrl = useMutation({
+    mutationFn: async ({ id, youtubeUrl }: { id: number; youtubeUrl: string }) => {
+      const res = await apiRequest("PATCH", `/api/videos/manage/${id}`, { youtubeUrl });
+      return await res.json();
+    },
+    onSuccess: async (_d, vars) => {
+      let recheckOk = true;
+      let recheckAvailable: boolean | null = null;
+      try {
+        const res = await apiRequest("POST", `/api/videos/manage/${vars.id}/health-check`);
+        const data = await res.json() as { isAvailable: boolean };
+        recheckAvailable = data.isAvailable;
+      } catch (err) {
+        recheckOk = false;
+      }
+      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+      setReplaceUrlVideoId(null);
+      setReplaceUrlValue("");
+      if (!recheckOk) {
+        toast({ title: "URL replaced", description: "Saved, but the health check could not run. Try Retry shortly.", variant: "destructive" });
+      } else if (recheckAvailable === false) {
+        toast({ title: "URL replaced", description: "Saved, but the new URL is still unavailable.", variant: "destructive" });
+      } else {
+        toast({ title: "URL replaced", description: "Video URL updated and re-checked." });
+      }
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message || "Failed to replace URL.", variant: "destructive" });
     },
   });
 
@@ -548,7 +601,79 @@ export default function Manager({ user }: { user: AuthUser }) {
                           Checked {new Date(video.lastCheckedAt).toLocaleString()}
                         </div>
                       )}
-                      <div className="px-3 py-2 flex justify-end gap-1">
+                      {video.isAvailable === false && replaceUrlVideoId === video.id && (
+                        <div className="px-3 pt-2 space-y-2" data-testid={`replace-url-editor-${video.id}`}>
+                          <input
+                            type="url"
+                            value={replaceUrlValue}
+                            onChange={(e) => setReplaceUrlValue(e.target.value)}
+                            placeholder="https://youtube.com/watch?v=..."
+                            className="w-full px-2 py-1.5 rounded-md bg-secondary/50 border border-white/10 text-white text-xs placeholder:text-gray-600 focus:outline-none focus:border-primary"
+                            autoFocus
+                            data-testid={`input-replace-url-${video.id}`}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && replaceUrlValue.trim()) {
+                                replaceUrl.mutate({ id: video.id, youtubeUrl: replaceUrlValue.trim() });
+                              } else if (e.key === "Escape") {
+                                setReplaceUrlVideoId(null);
+                                setReplaceUrlValue("");
+                              }
+                            }}
+                          />
+                          <div className="flex gap-2 justify-end">
+                            <button
+                              onClick={() => { setReplaceUrlVideoId(null); setReplaceUrlValue(""); }}
+                              className="px-2 py-1 rounded-md text-xs text-gray-400 hover:text-white hover:bg-white/5"
+                              data-testid={`button-cancel-replace-${video.id}`}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              onClick={() => { if (replaceUrlValue.trim()) replaceUrl.mutate({ id: video.id, youtubeUrl: replaceUrlValue.trim() }); }}
+                              disabled={!replaceUrlValue.trim() || replaceUrl.isPending}
+                              className="px-2 py-1 rounded-md text-xs bg-primary text-white font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-1"
+                              data-testid={`button-save-replace-${video.id}`}
+                            >
+                              {replaceUrl.isPending && replaceUrl.variables?.id === video.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                              Save
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                      <div className="px-3 py-2 flex justify-end gap-1 flex-wrap">
+                        {video.isAvailable === false && (
+                          <>
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              onClick={() => retryHealthCheck.mutate(video.id)}
+                              disabled={retryHealthCheck.isPending && retryHealthCheck.variables === video.id}
+                              className="p-2 rounded-lg text-gray-500 hover:text-green-400 hover:bg-green-400/10 transition-colors disabled:opacity-50"
+                              title="Retry health check"
+                              data-testid={`button-retry-health-${video.id}`}
+                            >
+                              {retryHealthCheck.isPending && retryHealthCheck.variables === video.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+                            </motion.button>
+                            <motion.button
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              onClick={() => {
+                                if (replaceUrlVideoId === video.id) {
+                                  setReplaceUrlVideoId(null);
+                                  setReplaceUrlValue("");
+                                } else {
+                                  setReplaceUrlVideoId(video.id);
+                                  setReplaceUrlValue(video.youtubeUrl);
+                                }
+                              }}
+                              className={`p-2 rounded-lg transition-colors ${replaceUrlVideoId === video.id ? "text-primary bg-primary/10" : "text-gray-500 hover:text-primary hover:bg-primary/10"}`}
+                              title="Replace URL"
+                              data-testid={`button-replace-url-${video.id}`}
+                            >
+                              <Youtube className="w-4 h-4" />
+                            </motion.button>
+                          </>
+                        )}
                         <motion.button
                           whileHover={{ scale: 1.1 }}
                           whileTap={{ scale: 0.9 }}

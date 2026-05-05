@@ -7,7 +7,7 @@ import MemoryStore from "memorystore";
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
-import { runManualHealthCheckForUser } from "./video-health";
+import { runManualHealthCheckForUser, runHealthCheckForVideo } from "./video-health";
 
 const activeSessions = new Map<number, Set<string>>();
 const MAX_GUEST_SESSIONS = 5;
@@ -652,6 +652,22 @@ export async function registerRoutes(
     const libraryOwnerId = targetUser.parentUserId || targetUser.id;
     const vids = await storage.getVideosByUserId(libraryOwnerId);
     return res.json(vids.map((v) => ({ id: v.id, isAvailable: v.isAvailable, lastCheckedAt: v.lastCheckedAt })));
+  });
+
+  app.post("/api/videos/manage/:id/health-check", async (req, res) => {
+    const role = (req.session as any)?.role;
+    if (role !== "manager") return res.status(403).json({ message: "Forbidden" });
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    const video = await storage.getVideo(id);
+    if (!video) return res.status(404).json({ message: "Video not found" });
+    const videoOwner = await storage.getUser(video.userId);
+    if (!videoOwner || videoOwner.role !== "hotel") {
+      return res.status(403).json({ message: "Cannot check this video" });
+    }
+    const result = await runHealthCheckForVideo(id);
+    if (!result) return res.status(404).json({ message: "Video not found" });
+    return res.json(result);
   });
 
   app.post("/api/videos/health-check/:userId", async (req, res) => {
