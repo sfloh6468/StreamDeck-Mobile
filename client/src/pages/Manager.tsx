@@ -144,6 +144,28 @@ export default function Manager({ user }: { user: AuthUser }) {
     },
   });
 
+  const retryAllUnavailable = useMutation({
+    mutationFn: async (userId: number) => {
+      const res = await apiRequest("POST", `/api/videos/health-check/${userId}/unavailable`);
+      return await res.json() as { checked: number; recovered: number; stillBroken: number };
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+      if (data.checked === 0) {
+        toast({ title: "Nothing to retry", description: "No unavailable videos found." });
+      } else {
+        toast({
+          title: "Retry complete",
+          description: `Re-checked ${data.checked}. ${data.recovered} recovered, ${data.stillBroken} still broken.`,
+          variant: data.recovered > 0 ? "default" : "destructive",
+        });
+      }
+    },
+    onError: (err: Error) => {
+      toast({ title: "Error", description: err.message, variant: "destructive" });
+    },
+  });
   const deleteVideo = useMutation({
     mutationFn: async (id: number) => {
       await apiRequest("DELETE", `/api/videos/manage/${id}`);
@@ -612,6 +634,19 @@ export default function Manager({ user }: { user: AuthUser }) {
                 <div className="mb-4 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30" data-testid="filter-unavailable-banner">
                   <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
                   <span className="text-sm text-red-300 flex-1">Showing only unavailable videos ({videos.filter((v) => v.isAvailable === false).length})</span>
+                  <button
+                    onClick={() => selectedUser && retryAllUnavailable.mutate(selectedUser.id)}
+                    disabled={retryAllUnavailable.isPending || videos.filter((v) => v.isAvailable === false).length === 0}
+                    className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
+                    data-testid="button-retry-all-unavailable"
+                  >
+                    {retryAllUnavailable.isPending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <RefreshCw className="w-3.5 h-3.5" />
+                    )}
+                    Retry all
+                  </button>
                   <button
                     onClick={() => setVideoFilter("all")}
                     className="text-xs px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white transition-colors"

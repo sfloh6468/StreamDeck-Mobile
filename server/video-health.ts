@@ -121,6 +121,27 @@ export async function runHealthCheckForAllUnavailable(parentUserIds: number[]): 
   return { totalChecked, totalRecovered, totalStillUnavailable, perHotel };
 }
 
+export async function runHealthCheckForUnavailableVideos(userId: number): Promise<{ checked: number; recovered: number; stillBroken: number }> {
+  const videos = await storage.getVideosByUserId(userId);
+  const broken = videos.filter((v) => v.isAvailable === false);
+  if (broken.length === 0) return { checked: 0, recovered: 0, stillBroken: 0 };
+  let recovered = 0;
+  let stillBroken = 0;
+  for (const video of broken) {
+    try {
+      await checkVideo(video);
+      const updated = await storage.getVideo(video.id);
+      if (updated?.isAvailable) recovered++;
+      else stillBroken++;
+    } catch (err: any) {
+      console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
+      stillBroken++;
+    }
+    await new Promise((r) => setTimeout(r, REQUEST_DELAY_MS));
+  }
+  return { checked: broken.length, recovered, stillBroken };
+}
+
 export async function runHealthCheckForVideo(videoId: number): Promise<{ id: number; isAvailable: boolean; lastCheckedAt: string | null } | null> {
   const video = await storage.getVideo(videoId);
   if (!video) return null;
