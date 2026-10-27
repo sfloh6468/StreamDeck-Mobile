@@ -1,20 +1,9 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { realpathSync, statSync } from "node:fs";
 import path from "node:path";
-import { tmpdir } from "node:os";
 import type { User, Video } from "../../shared/schema";
+import { socket } from "./isolated-database";
 
-// Refuse direct invocation against any existing application database.
-const socket = process.env.STORAGE_TEST_SOCKET;
-assert.ok(socket, "Run npm run test:storage; an isolated cluster is required");
-assert.equal(process.env.NODE_ENV, "test");
-assert.equal(path.dirname(path.dirname(socket)), realpathSync(tmpdir()));
-assert.match(path.basename(path.dirname(socket)), /^storage-pg-/);
-assert.equal(path.basename(socket), "socket");
-assert.ok(statSync(path.join(socket, ".s.PGSQL.5432")).isSocket());
-assert.equal(process.env.DATABASE_URL,
-  `postgresql://storage_test@localhost/postgres?host=${encodeURIComponent(socket)}`);
 // Dynamic imports are essential: connection safety checks run before db.ts.
 const { storage } = await import("../../server/storage");
 const { pool } = await import("../../server/db");

@@ -19,6 +19,21 @@ Parallel runs use independent directories and sockets.
 Coverage includes ownership, explicit shares, self-share deduplication,
 unavailable counts, owner-only retry queries, unrelated hotel isolation,
 replacement preserving identity/shares, stale health checks, revocation,
-and re-sharing. Sub-account tests explicitly exercise the route contract:
-resolve the persisted parent ID before querying storage. They do not replace
-HTTP authorization or browser tests (`npm run test:browser`).
+and re-sharing.
+
+The runner then executes `library-routes.test.ts` against the same disposable
+cluster in a separate process. It starts Express on an ephemeral loopback port,
+registers the real server routes, logs in through `/api/auth/login`, and sends
+real session cookies. No session or storage methods are mocked. Owner, recipient,
+unrelated hotel, and their sub-account sessions are checked against every video
+management/sharing/health route using swapped hotel and video IDs. Denied
+requests must return no private metadata and leave database rows unchanged.
+Library reads verify parent resolution, unavailable filtering, and immediate
+revocation/re-sharing using the same signed-in sessions. A manager session
+provides positive read/share controls.
+
+The application entry point is not started, so PMS and health schedulers stay
+off. Provider fetch calls are blocked and counted; any attempt fails the suite.
+The HTTP server and database pool are closed on completion. Both test files
+refuse direct invocation without the disposable-cluster safety checks.
+These tests complement browser tests (`npm run test:browser`).

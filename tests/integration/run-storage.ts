@@ -51,6 +51,9 @@ try {
   // Use the current schema, not a hand-maintained copy of table definitions.
   await run(process.execPath, ["node_modules/drizzle-kit/bin.cjs", "push", "--config=drizzle.config.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/shared-library.test.ts"], testEnv);
+  // Separate processes, sequentially: the storage suite verifies an empty cluster.
+  // Route fixtures use distinct names and exercise the same disposable database.
+  await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/library-routes.test.ts"], testEnv);
 } finally {
   cleanup();
 }
