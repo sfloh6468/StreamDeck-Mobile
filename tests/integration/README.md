@@ -37,3 +37,14 @@ off. Provider fetch calls are blocked and counted; any attempt fails the suite.
 The HTTP server and database pool are closed on completion. Both test files
 refuse direct invocation without the disposable-cluster safety checks.
 These tests complement browser tests (`npm run test:browser`).
+
+Finally, `deletion.test.ts` exercises real `deleteVideo` and `deleteUser`
+operations for parents, shared-video recipients, and individual sub-accounts.
+Whole-table before/after comparisons check that only the intended accounts,
+owned videos, incoming/outgoing shares, guest codes, service buttons, and PMS
+guests are removed. Other hotels, their sub-accounts, videos, shares, and the
+global IP whitelist must remain unchanged. Orphan queries check all user/video
+associations. Repeated/missing deletes are harmless. Temporary database triggers
+force the final delete to fail and verify that all earlier cleanup rolls back.
+These destructive tests use the same private-cluster guard, never an existing
+application database.

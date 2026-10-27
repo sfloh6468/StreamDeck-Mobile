@@ -133,15 +133,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteUser(id: number): Promise<void> {
-    const allUsers = await db.select().from(users).where(eq(users.parentUserId, id));
-    for (const sub of allUsers) {
-      await db.delete(users).where(eq(users.id, sub.id));
-    }
-    await db.delete(guestAccessCodes).where(eq(guestAccessCodes.userId, id));
-    await db.delete(serviceButtons).where(eq(serviceButtons.userId, id));
-    await db.delete(pmsGuests).where(eq(pmsGuests.userId, id));
-    await db.delete(videos).where(eq(videos.userId, id));
-    await db.delete(users).where(eq(users.id, id));
+    await db.transaction(async (tx) => {
+      const subAccounts = await tx.select({ id: users.id }).from(users).where(eq(users.parentUserId, id));
+      const userIds = [id, ...subAccounts.map(user => user.id)];
+      const ownedVideoIds = tx.select({ id: videos.id }).from(videos).where(inArray(videos.userId, userIds));
+      // Remove incoming shares, plus every recipient's share of deleted videos.
+      // Never delete a different hotel's video just because it was shared here.
+      await tx.delete(videoShares).where(or(
+        inArray(videoShares.userId, userIds),
+        inArray(videoShares.videoId, ownedVideoIds),
+      ));
+      await tx.delete(guestAccessCodes).where(inArray(guestAccessCodes.userId, userIds));
+      await tx.delete(serviceButtons).where(inArray(serviceButtons.userId, userIds));
+      await tx.delete(pmsGuests).where(inArray(pmsGuests.userId, userIds));
+      await tx.delete(videos).where(inArray(videos.userId, userIds));
+      await tx.delete(users).where(inArray(users.id, userIds));
+    });
   }
 
   async getVideos(): Promise<Video[]> {
@@ -175,8 +182,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteVideo(id: number): Promise<void> {
-    await db.delete(videoShares).where(eq(videoShares.videoId, id));
-    await db.delete(videos).where(eq(videos.id, id));
+    await db.transaction(async (tx) => {
+      await tx.delete(videoShares).where(eq(videoShares.videoId, id));
+      await tx.delete(videos).where(eq(videos.id, id));
+    });
   }
 
   async updateVideoAvailability(id: number, isAvailable: boolean, expectedUrl?: string): Promise<void> {
