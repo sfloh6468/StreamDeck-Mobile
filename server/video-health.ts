@@ -1,6 +1,7 @@
 import { storage } from "./storage";
 import type { Video } from "@shared/schema";
-import { parseVideoUrl, probeVideo, type Health } from "./video-probe";
+import { probeVideo, type Health } from "./video-probe";
+export { searchYouTubeByTitle, type ReplacementSuggestion } from "./youtube-search";
 const CHECK_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
 let isRunning = false;
 export type CheckResult = Health & { id: number; userId: number; title: string };
@@ -62,34 +63,6 @@ export async function runHealthCheckForVideo(id: number) {
   const result = await checkVideo(video);
   const updated = await storage.getVideo(id);
   return { ...result, isAvailable: updated?.isAvailable ?? video.isAvailable, lastCheckedAt: updated?.lastCheckedAt ?? null };
-}
-export type ReplacementSuggestion = { videoId: string; url: string; title: string; thumbnail: string };
-export async function searchYouTubeByTitle(title: string, limit = 3, originalUrl = ""): Promise<ReplacementSuggestion[]> {
-  const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(title)}&hl=en`, {
-    signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9" },
-  });
-  if (!res.ok) throw new Error(`YouTube search is unavailable (HTTP ${res.status}). Retry or enter a URL manually.`);
-  const html = await res.text();
-  const match = html.match(/(?:var\s+ytInitialData|window\["ytInitialData"\])\s*=\s*(\{[^\n]+?\});/);
-  if (!match) throw new Error("YouTube search could not be read. Retry or enter a URL manually.");
-  let data;
-  try { data = JSON.parse(match[1]); } catch { throw new Error("YouTube search returned an unexpected response. Enter a URL manually."); }
-  const candidates: ReplacementSuggestion[] = [];
-  const seen = new Set([parseVideoUrl(originalUrl)?.id]);
-  function walk(node: any) {
-    if (!node || typeof node !== "object" || candidates.length >= 9) return;
-    const v = node.videoRenderer;
-    if (v?.videoId && /^[\w-]{11}$/.test(v.videoId) && !seen.has(v.videoId)) {
-      seen.add(v.videoId);
-      candidates.push({ videoId: v.videoId, url: `https://www.youtube.com/watch?v=${v.videoId}`, title: v.title?.runs?.map((r: any) => r.text).join("") || v.title?.simpleText || "Video", thumbnail: `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg` });
-    }
-    for (const value of Object.values(node)) walk(value);
-  }
-  walk(data);
-  const checked = await Promise.all(candidates.map(async c => ({ c, h: await probeVideo(c.url) })));
-  const valid = checked.filter(v => v.h.status === "available").map(v => v.c).slice(0, limit);
-  if (!valid.length && checked.some(v => v.h.status === "unknown")) throw new Error("Could not verify replacement candidates. Retry later or enter a URL manually.");
-  return valid;
 }
 export async function runScheduledHealthCheck() {
   if (isRunning) return;

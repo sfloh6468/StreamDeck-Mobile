@@ -37,14 +37,15 @@ test("recovery preserves known state on uncertainty; searches validate and exclu
     global.fetch = async () => new Response('{"title":"Test"}');
     assert.equal((await runHealthCheck([video])).results[0].status, "available");
     assert.deepEqual(writes, [false, true]);
-    const nodes = ["abcdefghijk", "12345678901", "12345678901", "12345678902"].map(videoId => ({videoRenderer:{videoId,title:{simpleText:"Test"}}}));
-    global.fetch = async url => String(url).includes("/results?")
-      ? new Response(`<script>var ytInitialData = ${JSON.stringify({ contents: nodes })};</script>`)
+    process.env.YOUTUBE_API_KEY = "fixture-only";
+    const nodes = ["abcdefghijk", "12345678901", "12345678901", "12345678902"].map(videoId => ({id:{videoId},snippet:{title:"Test"}}));
+    global.fetch = async url => String(url).includes("/youtube/v3/search?")
+      ? new Response(JSON.stringify({ items: nodes }))
       : String(url).includes("12345678902") ? new Response("", { status: 404 }) : new Response('{"title":"Test"}');
     const suggestions = await searchYouTubeByTitle("Test", 3, video.youtubeUrl);
     assert.deepEqual(suggestions.map(s => s.videoId), ["12345678901"]);
     global.fetch = async () => new Response("blocked", { status: 429 });
-    await assert.rejects(searchYouTubeByTitle("Test"), /unavailable/);
+    await assert.rejects(searchYouTubeByTitle("Test"), /quota or rate limit/);
   } finally {
     global.fetch = original;
     storage.updateVideoAvailability = update;

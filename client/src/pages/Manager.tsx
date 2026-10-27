@@ -1275,6 +1275,7 @@ function UrlSuggestions({ videoId, onPick, disabled }: {
   return (
     <div className="space-y-1.5" data-testid={`suggestions-list-${videoId}`}>
       <p className="text-[11px] uppercase tracking-wider text-gray-500 font-medium">Suggested replacements</p>
+      <p className="text-[11px] text-gray-400">Metadata checks passed, but browser playback and regional access are not guaranteed. Review your choice, then save to approve the replacement.</p>
       <div className="space-y-1.5">
         {data.map((s) => (
           <button
