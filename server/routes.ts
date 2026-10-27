@@ -7,6 +7,7 @@ import MemoryStore from "memorystore";
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
+import { parseVideoUrl, probeVideo } from "./video-probe";
 import { runManualHealthCheckForUser, runHealthCheckForVideo, runHealthCheckForUnavailableVideos, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
 
 const activeSessions = new Map<number, Set<string>>();
@@ -574,8 +575,19 @@ export async function registerRoutes(
     if (!result.success) {
       return res.status(400).json({ message: "Invalid data", errors: result.error.flatten() });
     }
-    const updated = await storage.updateVideo(id, result.data);
-    return res.json(updated);
+    const { isAvailable: _availability, lastCheckedAt: _checked, ...data } = result.data;
+    let health;
+    if (data.youtubeUrl !== undefined && data.youtubeUrl !== video.youtubeUrl) {
+      const parsed = parseVideoUrl(data.youtubeUrl);
+      if (!parsed) return res.status(400).json({ message: "Enter a valid YouTube or Dailymotion video URL." });
+      data.youtubeUrl = parsed.url;
+      health = await probeVideo(parsed.url);
+    }
+    const updated = await storage.updateVideo(id, {
+      ...data,
+      ...(health ? { isAvailable: health.status === "available", lastCheckedAt: health.status === "unknown" ? null : new Date() } : {}),
+    });
+    return res.json({ ...updated, health });
   });
 
   app.delete("/api/videos/manage/:id", async (req, res) => {
@@ -681,8 +693,11 @@ export async function registerRoutes(
     if (!videoOwner || videoOwner.role !== "hotel") {
       return res.status(403).json({ message: "Cannot access this video" });
     }
-    const suggestions = await searchYouTubeByTitle(video.title, 3);
-    return res.json(suggestions);
+    try {
+      return res.json(await searchYouTubeByTitle(video.title, 3, video.youtubeUrl));
+    } catch (err) {
+      return res.status(502).json({ message: err instanceof Error ? err.message : "Replacement search failed. Retry or enter a URL manually." });
+    }
   });
 
   app.post("/api/videos/health-check-all-unavailable", async (req, res) => {

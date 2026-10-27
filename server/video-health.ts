@@ -1,244 +1,104 @@
 import { storage } from "./storage";
 import type { Video } from "@shared/schema";
-
+import { parseVideoUrl, probeVideo, type Health } from "./video-probe";
 const CHECK_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
-const REQUEST_DELAY_MS = 500;
-const FETCH_TIMEOUT_MS = 8000;
-
 let isRunning = false;
+export type CheckResult = Health & { id: number; userId: number; title: string };
 
-function extractYouTubeId(url: string): string | null {
-  const m = url.match(/(?:v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([A-Za-z0-9_-]{6,})/);
-  return m ? m[1] : null;
-}
-
-function isYouTubeUrl(url: string): boolean {
-  return /youtube\.com|youtu\.be/.test(url);
-}
-
-async function checkYouTubeAvailability(url: string): Promise<boolean> {
-  const videoId = extractYouTubeId(url);
-  if (!videoId) return false;
-  const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+async function checkVideo(video: Video): Promise<CheckResult> {
+  let health: Health;
   try {
-    const res = await fetch(oembedUrl, { signal: controller.signal });
-    return res.status === 200;
+    health = await probeVideo(video.youtubeUrl);
+    // Unknown is not evidence of removal; preserve last known availability.
+    if (health.status !== "unknown") await storage.updateVideoAvailability(video.id, health.status === "available", video.youtubeUrl);
   } catch {
-    return false;
-  } finally {
-    clearTimeout(timeout);
+    health = { status: "unknown", reason: "Could not save the check result. Retry shortly." };
   }
+  return { ...health, id: video.id, userId: video.userId, title: video.title };
 }
 
-async function checkVideo(video: Video): Promise<void> {
-  if (!isYouTubeUrl(video.youtubeUrl)) {
-    await storage.updateVideoAvailability(video.id, true);
-    return;
-  }
-  const available = await checkYouTubeAvailability(video.youtubeUrl);
-  await storage.updateVideoAvailability(video.id, available);
-  if (!available) {
-    console.log(`[VideoHealth] Video ${video.id} unavailable: ${video.youtubeUrl}`);
-  }
-}
-
-export async function runHealthCheck(videos: Video[]): Promise<{ checked: number; unavailable: number }> {
-  let unavailable = 0;
+export async function runHealthCheck(videos: Video[]) {
+  const results: CheckResult[] = [];
   for (const video of videos) {
-    try {
-      await checkVideo(video);
-      const updated = await storage.getVideo(video.id);
-      if (updated && !updated.isAvailable) unavailable++;
-    } catch (err: any) {
-      console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
-    }
-    await new Promise((r) => setTimeout(r, REQUEST_DELAY_MS));
-  }
-  return { checked: videos.length, unavailable };
-}
-
-export async function runScheduledHealthCheck(): Promise<void> {
-  if (isRunning) {
-    console.log("[VideoHealth] Skipping scheduled run, previous still in progress");
-    return;
-  }
-  isRunning = true;
-  try {
-    const videos = await storage.getVideosForHealthCheck(CHECK_INTERVAL_MS);
-    if (videos.length === 0) {
-      console.log("[VideoHealth] No videos due for check");
-      return;
-    }
-    console.log(`[VideoHealth] Starting scheduled check of ${videos.length} videos`);
-    const result = await runHealthCheck(videos);
-    console.log(`[VideoHealth] Done: ${result.checked} checked, ${result.unavailable} unavailable`);
-  } catch (err: any) {
-    console.error("[VideoHealth] Scheduled run failed:", err.message);
-  } finally {
-    isRunning = false;
-  }
-}
-
-export async function runManualHealthCheckForUser(userId: number): Promise<{ checked: number; unavailable: number }> {
-  const videos = await storage.getVideosByUserId(userId);
-  return await runHealthCheck(videos);
-}
-
-export async function runHealthCheckForAllUnavailable(parentUserIds: number[]): Promise<{
-  totalChecked: number;
-  totalRecovered: number;
-  totalStillUnavailable: number;
-  perHotel: { userId: number; checked: number; recovered: number; stillUnavailable: number }[];
-}> {
-  const perHotel: { userId: number; checked: number; recovered: number; stillUnavailable: number }[] = [];
-  let totalChecked = 0;
-  let totalRecovered = 0;
-  let totalStillUnavailable = 0;
-  for (const userId of parentUserIds) {
-    const vids = await storage.getUnavailableVideosByUserIds([userId]);
-    if (vids.length === 0) continue;
-    let recovered = 0;
-    let stillUnavailable = 0;
-    for (const video of vids) {
-      try {
-        await checkVideo(video);
-        const updated = await storage.getVideo(video.id);
-        if (updated?.isAvailable) recovered++;
-        else stillUnavailable++;
-      } catch (err: any) {
-        console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
-        stillUnavailable++;
-      }
-      await new Promise((r) => setTimeout(r, REQUEST_DELAY_MS));
-    }
-    perHotel.push({ userId, checked: vids.length, recovered, stillUnavailable });
-    totalChecked += vids.length;
-    totalRecovered += recovered;
-    totalStillUnavailable += stillUnavailable;
-  }
-  return { totalChecked, totalRecovered, totalStillUnavailable, perHotel };
-}
-
-export async function runHealthCheckForUnavailableVideos(userId: number): Promise<{ checked: number; recovered: number; stillBroken: number }> {
-  const videos = await storage.getVideosByUserId(userId);
-  const broken = videos.filter((v) => v.isAvailable === false);
-  if (broken.length === 0) return { checked: 0, recovered: 0, stillBroken: 0 };
-  let recovered = 0;
-  let stillBroken = 0;
-  for (const video of broken) {
-    try {
-      await checkVideo(video);
-      const updated = await storage.getVideo(video.id);
-      if (updated?.isAvailable) recovered++;
-      else stillBroken++;
-    } catch (err: any) {
-      console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
-      stillBroken++;
-    }
-    await new Promise((r) => setTimeout(r, REQUEST_DELAY_MS));
-  }
-  return { checked: broken.length, recovered, stillBroken };
-}
-
-export async function runHealthCheckForVideo(videoId: number): Promise<{ id: number; isAvailable: boolean; lastCheckedAt: string | null } | null> {
-  const video = await storage.getVideo(videoId);
-  if (!video) return null;
-  try {
-    await checkVideo(video);
-  } catch (err: any) {
-    console.error(`[VideoHealth] Error checking video ${video.id}:`, err.message);
-  }
-  const updated = await storage.getVideo(videoId);
-  if (!updated) return null;
-  const lastChecked: Date | string | null = updated.lastCheckedAt;
-  let lastCheckedAt: string | null = null;
-  if (lastChecked instanceof Date) {
-    lastCheckedAt = lastChecked.toISOString();
-  } else if (typeof lastChecked === "string") {
-    lastCheckedAt = lastChecked;
+    results.push(await checkVideo(video));
+    await new Promise(r => setTimeout(r, 100));
   }
   return {
-    id: updated.id,
-    isAvailable: updated.isAvailable,
-    lastCheckedAt,
+    checked: results.length,
+    unavailable: results.filter(r => r.status === "unavailable").length,
+    unknown: results.filter(r => r.status === "unknown").length,
+    results,
   };
 }
-
-export type ReplacementSuggestion = {
-  videoId: string;
-  url: string;
-  title: string;
-  thumbnail: string;
-};
-
-export async function searchYouTubeByTitle(title: string, limit = 3): Promise<ReplacementSuggestion[]> {
-  const query = title.trim();
-  if (!query) return [];
-  const encoded = encodeURIComponent(query);
-  const searchUrl = `https://www.youtube.com/results?search_query=${encoded}&hl=en`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const res = await fetch(searchUrl, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-    });
-    if (!res.ok) return [];
-    const html = await res.text();
-    const match = html.match(/var ytInitialData\s*=\s*(\{[\s\S]+?\});\s*<\/script>/);
-    if (!match) return [];
-    let data: any;
-    try {
-      data = JSON.parse(match[1]);
-    } catch {
-      return [];
-    }
-    const results: ReplacementSuggestion[] = [];
-    const seen = new Set<string>();
-    const sections =
-      data?.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents || [];
-    for (const sec of sections) {
-      const items = sec?.itemSectionRenderer?.contents || [];
-      for (const it of items) {
-        const v = it?.videoRenderer;
-        if (!v?.videoId || seen.has(v.videoId)) continue;
-        const titleText: string =
-          v.title?.runs?.[0]?.text || v.title?.simpleText || "";
-        if (!titleText) continue;
-        const thumbs = v.thumbnail?.thumbnails || [];
-        const thumbnail =
-          thumbs[thumbs.length - 1]?.url ||
-          `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg`;
-        seen.add(v.videoId);
-        results.push({
-          videoId: v.videoId,
-          url: `https://www.youtube.com/watch?v=${v.videoId}`,
-          title: titleText,
-          thumbnail,
-        });
-        if (results.length >= limit) return results;
-      }
-      if (results.length >= limit) break;
-    }
-    return results;
-  } catch {
-    return [];
-  } finally {
-    clearTimeout(timeout);
-  }
+export async function runManualHealthCheckForUser(userId: number) {
+  return runHealthCheck(await storage.getVideosByUserId(userId));
 }
-
-export function startHealthCheckScheduler(): void {
-  setTimeout(() => {
-    runScheduledHealthCheck().catch((e) => console.error("[VideoHealth] Initial run error:", e));
-  }, 30_000);
-  setInterval(() => {
-    runScheduledHealthCheck().catch((e) => console.error("[VideoHealth] Interval error:", e));
-  }, CHECK_INTERVAL_MS);
+export async function runHealthCheckForUnavailableVideos(userId: number) {
+  const result = await runHealthCheck((await storage.getVideosByUserId(userId)).filter(v => !v.isAvailable));
+  return { ...result, recovered: result.results.filter(r => r.status === "available").length, stillBroken: result.unavailable };
+}
+export async function runHealthCheckForAllUnavailable(parentUserIds: number[]) {
+  const perHotel = [];
+  const seen = new Map<number, CheckResult>();
+  for (const userId of parentUserIds) {
+    const videos = (await storage.getVideosByUserId(userId)).filter(v => !v.isAvailable || seen.has(v.id));
+    if (!videos.length) continue;
+    const results = [];
+    for (const video of videos) {
+      const result = seen.get(video.id) || await checkVideo(video);
+      seen.set(video.id, result);
+      results.push(result);
+    }
+    perHotel.push({ userId, checked: results.length, recovered: results.filter(r => r.status === "available").length,
+      stillUnavailable: results.filter(r => r.status === "unavailable").length, unknown: results.filter(r => r.status === "unknown").length, results });
+  }
+  const results = Array.from(seen.values());
+  return { totalChecked: results.length, totalRecovered: results.filter(r => r.status === "available").length,
+    totalStillUnavailable: results.filter(r => r.status === "unavailable").length, totalUnknown: results.filter(r => r.status === "unknown").length, perHotel };
+}
+export async function runHealthCheckForVideo(id: number) {
+  const video = await storage.getVideo(id);
+  if (!video) return null;
+  const result = await checkVideo(video);
+  const updated = await storage.getVideo(id);
+  return { ...result, isAvailable: updated?.isAvailable ?? video.isAvailable, lastCheckedAt: updated?.lastCheckedAt ?? null };
+}
+export type ReplacementSuggestion = { videoId: string; url: string; title: string; thumbnail: string };
+export async function searchYouTubeByTitle(title: string, limit = 3, originalUrl = ""): Promise<ReplacementSuggestion[]> {
+  const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(title)}&hl=en`, {
+    signal: AbortSignal.timeout(8000), headers: { "User-Agent": "Mozilla/5.0", "Accept-Language": "en-US,en;q=0.9" },
+  });
+  if (!res.ok) throw new Error(`YouTube search is unavailable (HTTP ${res.status}). Retry or enter a URL manually.`);
+  const html = await res.text();
+  const match = html.match(/(?:var\s+ytInitialData|window\["ytInitialData"\])\s*=\s*(\{[^\n]+?\});/);
+  if (!match) throw new Error("YouTube search could not be read. Retry or enter a URL manually.");
+  let data;
+  try { data = JSON.parse(match[1]); } catch { throw new Error("YouTube search returned an unexpected response. Enter a URL manually."); }
+  const candidates: ReplacementSuggestion[] = [];
+  const seen = new Set([parseVideoUrl(originalUrl)?.id]);
+  function walk(node: any) {
+    if (!node || typeof node !== "object" || candidates.length >= 9) return;
+    const v = node.videoRenderer;
+    if (v?.videoId && /^[\w-]{11}$/.test(v.videoId) && !seen.has(v.videoId)) {
+      seen.add(v.videoId);
+      candidates.push({ videoId: v.videoId, url: `https://www.youtube.com/watch?v=${v.videoId}`, title: v.title?.runs?.map((r: any) => r.text).join("") || v.title?.simpleText || "Video", thumbnail: `https://img.youtube.com/vi/${v.videoId}/hqdefault.jpg` });
+    }
+    for (const value of Object.values(node)) walk(value);
+  }
+  walk(data);
+  const checked = await Promise.all(candidates.map(async c => ({ c, h: await probeVideo(c.url) })));
+  const valid = checked.filter(v => v.h.status === "available").map(v => v.c).slice(0, limit);
+  if (!valid.length && checked.some(v => v.h.status === "unknown")) throw new Error("Could not verify replacement candidates. Retry later or enter a URL manually.");
+  return valid;
+}
+export async function runScheduledHealthCheck() {
+  if (isRunning) return;
+  isRunning = true;
+  try { await runHealthCheck(await storage.getVideosForHealthCheck(CHECK_INTERVAL_MS)); }
+  catch (err) { console.error("[VideoHealth] Scheduled check failed", err); }
+  finally { isRunning = false; }
+}
+export function startHealthCheckScheduler() {
+  setTimeout(() => void runScheduledHealthCheck(), 30_000);
+  setInterval(() => void runScheduledHealthCheck(), CHECK_INTERVAL_MS);
 }

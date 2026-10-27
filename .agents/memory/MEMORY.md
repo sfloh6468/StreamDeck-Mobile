@@ -1,0 +1,1 @@
+- [Video verification limits](video-verification.md) — provider metadata errors are not always proof of removal; preserve uncertainty and require manager-approved replacements.

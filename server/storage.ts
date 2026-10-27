@@ -23,7 +23,7 @@ export interface IStorage {
   updateVideo(id: number, data: Partial<InsertVideo>): Promise<Video>;
   createVideo(video: InsertVideo): Promise<Video>;
   deleteVideo(id: number): Promise<void>;
-  updateVideoAvailability(id: number, isAvailable: boolean): Promise<void>;
+  updateVideoAvailability(id: number, isAvailable: boolean, expectedUrl?: string): Promise<void>;
   getVideosForHealthCheck(maxAgeMs: number): Promise<Video[]>;
   getUnavailableVideoCountsByUserIds(userIds: number[]): Promise<Map<number, number>>;
   getUnavailableVideosByUserIds(userIds: number[]): Promise<Video[]>;
@@ -179,8 +179,8 @@ export class DatabaseStorage implements IStorage {
     await db.delete(videos).where(eq(videos.id, id));
   }
 
-  async updateVideoAvailability(id: number, isAvailable: boolean): Promise<void> {
-    await db.update(videos).set({ isAvailable, lastCheckedAt: new Date() }).where(eq(videos.id, id));
+  async updateVideoAvailability(id: number, isAvailable: boolean, expectedUrl?: string): Promise<void> {
+    await db.update(videos).set({ isAvailable, lastCheckedAt: new Date() }).where(and(eq(videos.id, id), expectedUrl ? eq(videos.youtubeUrl, expectedUrl) : undefined));
   }
 
   async getVideosForHealthCheck(maxAgeMs: number): Promise<Video[]> {
@@ -193,14 +193,15 @@ export class DatabaseStorage implements IStorage {
   async getUnavailableVideoCountsByUserIds(userIds: number[]): Promise<Map<number, number>> {
     const counts = new Map<number, number>();
     if (userIds.length === 0) return counts;
-    const rows = await db
-      .select({ userId: videos.userId, count: sql<number>`count(*)::int` })
-      .from(videos)
-      .where(and(inArray(videos.userId, userIds), eq(videos.isAvailable, false)))
-      .groupBy(videos.userId);
-    for (const row of rows) {
-      counts.set(row.userId, Number(row.count));
-    }
+    const rows = await db.execute(sql`
+      SELECT library.user_id, count(DISTINCT v.id)::int AS count
+      FROM (
+        SELECT id AS video_id, user_id FROM videos
+        UNION SELECT video_id, user_id FROM video_shares
+      ) library JOIN videos v ON v.id = library.video_id
+      WHERE v.is_available = false
+      GROUP BY library.user_id`);
+    for (const row of rows.rows) if (userIds.includes(Number(row.user_id))) counts.set(Number(row.user_id), Number(row.count));
     return counts;
   }
 

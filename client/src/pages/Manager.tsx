@@ -11,11 +11,16 @@ import { Plus, Trash2, LogOut, Loader2, Hotel, ArrowLeft, X, Youtube, Image as I
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 
 type HotelUser = { id: number; username: string; hotelName: string; isActive: boolean; parentUserId: number | null; unavailableVideoCount?: number };
+type VideoHealth = { status: "available" | "unavailable" | "unknown"; reason: string | null };
+type HealthResult = VideoHealth & { id: number; title: string; userId: number };
+type HotelRetryResult = { checked: number; recovered: number; stillBroken: number; unknown: number; results: HealthResult[] };
 type BulkRetryResult = {
+  fullCheck?: boolean;
   totalChecked: number;
   totalRecovered: number;
   totalStillUnavailable: number;
-  perHotel: { userId: number; hotelName: string; username: string; checked: number; recovered: number; stillUnavailable: number }[];
+  totalUnknown: number;
+  perHotel: { userId: number; hotelName: string; username: string; checked: number; recovered: number; stillUnavailable: number; unknown: number; results: HealthResult[] }[];
 };
 type Video = { id: number; userId: number; youtubeUrl: string; title: string; description: string | null; imageUrl: string | null; language: string; category: string; isAvailable: boolean; lastCheckedAt: string | null; createdAt: string };
 type AccessCode = {
@@ -47,12 +52,60 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [replaceUrlValue, setReplaceUrlValue] = useState("");
   const [showAccessCodes, setShowAccessCodes] = useState<HotelUser | null>(null);
   const [bulkRetryResult, setBulkRetryResult] = useState<BulkRetryResult | null>(null);
+  const [healthResults, setHealthResults] = useState<Record<number, VideoHealth>>({});
   const [generateCount, setGenerateCount] = useState("50");
   const [generateDuration, setGenerateDuration] = useState("1");
   const [codeFilter, setCodeFilter] = useState<"all" | "unused" | "active" | "expired">("all");
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const logout = useLogout();
+
+  const refreshLibraries = () => {
+    void queryClient.invalidateQueries({
+      predicate: (query) => {
+        const key = query.queryKey[0];
+        return typeof key === "string" && (key.startsWith("/api/videos") || key === "/api/hotel-users");
+      },
+    });
+  };
+
+  const rememberResults = (results: HealthResult[]) => {
+    setHealthResults((previous) => ({
+      ...previous,
+      ...Object.fromEntries(results.map((result) => [result.id, { status: result.status, reason: result.reason }])),
+    }));
+  };
+
+  const showHotelResults = (userId: number, data: HotelRetryResult, fullCheck = false) => {
+    const hotel = hotelUsers?.find((candidate) => candidate.id === userId);
+    rememberResults(data.results);
+    setBulkRetryResult({
+      fullCheck,
+      totalChecked: data.checked,
+      totalRecovered: data.recovered,
+      totalStillUnavailable: data.stillBroken,
+      totalUnknown: data.unknown,
+      perHotel: [{
+        userId, hotelName: hotel?.hotelName || `Hotel #${userId}`, username: hotel?.username || "",
+        checked: data.checked, recovered: data.recovered, stillUnavailable: data.stillBroken,
+        unknown: data.unknown, results: data.results,
+      }],
+    });
+  };
+
+  const openResultReplacement = (result: HealthResult, hotelId: number) => {
+    const owner = hotelUsers?.find((hotel) => hotel.id === hotelId)
+      || hotelUsers?.find((hotel) => hotel.id === result.userId);
+    if (!owner) {
+      toast({ title: "Library unavailable", description: "Refresh the hotel accounts and try again.", variant: "destructive" });
+      return;
+    }
+    setSelectedUser(owner);
+    setVideoFilter("all");
+    setReplaceUrlVideoId(result.id);
+    setReplaceUrlValue("");
+    setBulkRetryResult(null);
+  };
 
   const { data: hotelUsers, isLoading: loadingUsers } = useQuery<HotelUser[]>({
     queryKey: ["/api/hotel-users"],
@@ -116,9 +169,13 @@ export default function Manager({ user }: { user: AuthUser }) {
       const res = await apiRequest("POST", `/api/videos/health-check/${userId}`);
       return await res.json();
     },
-    onSuccess: (data: { checked: number; unavailable: number }) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
-      toast({ title: "Health check complete", description: `Checked ${data.checked} videos. ${data.unavailable} unavailable.` });
+    onSuccess: (data: { checked: number; unavailable: number; unknown: number; results: HealthResult[] }, userId) => {
+      refreshLibraries();
+      showHotelResults(userId, {
+        ...data, recovered: data.results.filter((result) => result.status === "available").length,
+        stillBroken: data.unavailable,
+      }, true);
+      toast({ title: "Health check complete", description: `Checked ${data.checked} videos. ${data.unavailable} unavailable, ${data.unknown} unknown.` });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -131,12 +188,12 @@ export default function Manager({ user }: { user: AuthUser }) {
       return await res.json() as BulkRetryResult;
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
-      if (selectedUser) queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser.id] });
+      refreshLibraries();
+      rememberResults(data.perHotel.flatMap((hotel) => hotel.results));
       setBulkRetryResult(data);
       toast({
         title: "Bulk retry complete",
-        description: `Checked ${data.totalChecked} videos across ${data.perHotel.length} hotel${data.perHotel.length === 1 ? "" : "s"}. ${data.totalRecovered} recovered, ${data.totalStillUnavailable} still broken.`,
+        description: `Checked ${data.totalChecked} videos across ${data.perHotel.length} hotel${data.perHotel.length === 1 ? "" : "s"}. ${data.totalRecovered} recovered, ${data.totalStillUnavailable} unavailable, ${data.totalUnknown} unknown.`,
       });
     },
     onError: (err: Error) => {
@@ -147,18 +204,18 @@ export default function Manager({ user }: { user: AuthUser }) {
   const retryAllUnavailable = useMutation({
     mutationFn: async (userId: number) => {
       const res = await apiRequest("POST", `/api/videos/health-check/${userId}/unavailable`);
-      return await res.json() as { checked: number; recovered: number; stillBroken: number };
+      return await res.json() as HotelRetryResult;
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+    onSuccess: (data, userId) => {
+      refreshLibraries();
+      showHotelResults(userId, data);
       if (data.checked === 0) {
         toast({ title: "Nothing to retry", description: "No unavailable videos found." });
       } else {
         toast({
           title: "Retry complete",
-          description: `Re-checked ${data.checked}. ${data.recovered} recovered, ${data.stillBroken} still broken.`,
-          variant: data.recovered > 0 ? "default" : "destructive",
+          description: `Re-checked ${data.checked}. ${data.recovered} recovered, ${data.stillBroken} unavailable, ${data.unknown} unknown.`,
+          variant: data.stillBroken > 0 ? "destructive" : "default",
         });
       }
     },
@@ -171,7 +228,7 @@ export default function Manager({ user }: { user: AuthUser }) {
       await apiRequest("DELETE", `/api/videos/manage/${id}`);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
+      refreshLibraries();
       toast({ title: "Deleted", description: "Video removed." });
     },
   });
@@ -181,10 +238,17 @@ export default function Manager({ user }: { user: AuthUser }) {
       const res = await apiRequest("PATCH", `/api/videos/manage/${id}`, data);
       return await res.json();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
+    onSuccess: (data: { health?: VideoHealth }, variables) => {
+      refreshLibraries();
+      if (data.health) setHealthResults((previous) => ({ ...previous, [variables.id]: data.health! }));
       setEditVideo(null);
-      toast({ title: "Updated", description: "Video updated successfully." });
+      toast({
+        title: "Updated",
+        description: data.health
+          ? `${data.health.status === "available" ? "URL verified." : "URL saved; hidden from guests until verified."} ${data.health.status === "unknown" ? "Verification unknown. " : ""}${data.health.reason || ""}`
+          : "Video updated successfully.",
+        variant: data.health?.status === "unavailable" ? "destructive" : "default",
+      });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -194,15 +258,15 @@ export default function Manager({ user }: { user: AuthUser }) {
   const retryHealthCheck = useMutation({
     mutationFn: async (id: number) => {
       const res = await apiRequest("POST", `/api/videos/manage/${id}/health-check`);
-      return await res.json() as { id: number; isAvailable: boolean; lastCheckedAt: string | null };
+      return await res.json() as VideoHealth & { id: number; isAvailable: boolean; lastCheckedAt: string | null };
     },
     onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+      refreshLibraries();
+      setHealthResults((previous) => ({ ...previous, [data.id]: { status: data.status, reason: data.reason } }));
       toast({
-        title: data.isAvailable ? "Video is back" : "Still unavailable",
-        description: data.isAvailable ? "Health check passed." : "The URL still appears broken.",
-        variant: data.isAvailable ? "default" : "destructive",
+        title: data.status === "available" ? "Video is back" : data.status === "unknown" ? "Verification unknown" : "Still unavailable",
+        description: data.reason || (data.status === "available" ? "Health check passed." : "Could not verify playback. Try again or replace the URL."),
+        variant: data.status === "unavailable" ? "destructive" : "default",
       });
     },
     onError: (err: Error) => {
@@ -215,27 +279,19 @@ export default function Manager({ user }: { user: AuthUser }) {
       const res = await apiRequest("PATCH", `/api/videos/manage/${id}`, { youtubeUrl });
       return await res.json();
     },
-    onSuccess: async (_d, vars) => {
-      let recheckOk = true;
-      let recheckAvailable: boolean | null = null;
-      try {
-        const res = await apiRequest("POST", `/api/videos/manage/${vars.id}/health-check`);
-        const data = await res.json() as { isAvailable: boolean };
-        recheckAvailable = data.isAvailable;
-      } catch (err) {
-        recheckOk = false;
-      }
-      queryClient.invalidateQueries({ queryKey: ["/api/videos/user", selectedUser?.id] });
-      queryClient.invalidateQueries({ queryKey: ["/api/hotel-users"] });
+    onSuccess: (data: { health?: VideoHealth }, vars) => {
+      refreshLibraries();
+      if (data.health) setHealthResults((previous) => ({ ...previous, [vars.id]: data.health! }));
       setReplaceUrlVideoId(null);
       setReplaceUrlValue("");
-      if (!recheckOk) {
-        toast({ title: "URL replaced", description: "Saved, but the health check could not run. Try Retry shortly.", variant: "destructive" });
-      } else if (recheckAvailable === false) {
-        toast({ title: "URL replaced", description: "Saved, but the new URL is still unavailable.", variant: "destructive" });
-      } else {
-        toast({ title: "URL replaced", description: "Video URL updated and re-checked." });
-      }
+      const health = data.health;
+      toast({
+        title: health?.status === "available" ? "URL replaced and verified" : "URL saved",
+        description: health?.status === "available"
+          ? health.reason || "Video is available to guests."
+          : `${health?.status === "unavailable" ? "URL unavailable." : "Verification unknown."} Hidden from guests until verified. ${health?.reason || "Try Retry shortly."}`,
+        variant: health?.status === "unavailable" ? "destructive" : "default",
+      });
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message || "Failed to replace URL.", variant: "destructive" });
@@ -438,7 +494,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                 <div className="mb-8 flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30" data-testid="banner-bulk-retry">
                   <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
                   <span className="text-sm text-red-200 flex-1">
-                    {totalUnavailable} broken video{totalUnavailable === 1 ? "" : "s"} across {hotelsAffected} hotel{hotelsAffected === 1 ? "" : "s"}.
+                    {totalUnavailable} hidden video{totalUnavailable === 1 ? "" : "s"} awaiting verification across {hotelsAffected} hotel{hotelsAffected === 1 ? "" : "s"}.
                   </span>
                   <motion.button
                     whileHover={{ scale: 1.03 }}
@@ -449,7 +505,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                     data-testid="button-bulk-retry-all"
                   >
                     {bulkRetryAll.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                    {bulkRetryAll.isPending ? "Retrying..." : "Retry all broken videos"}
+                    {bulkRetryAll.isPending ? "Retrying..." : "Retry all hidden videos"}
                   </motion.button>
                 </div>
               );
@@ -633,7 +689,7 @@ export default function Manager({ user }: { user: AuthUser }) {
               {videoFilter === "unavailable" && (
                 <div className="mb-4 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30" data-testid="filter-unavailable-banner">
                   <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
-                  <span className="text-sm text-red-300 flex-1">Showing only unavailable videos ({videos.filter((v) => v.isAvailable === false).length})</span>
+                  <span className="text-sm text-red-300 flex-1">Showing hidden videos — unavailable or awaiting verification ({videos.filter((v) => v.isAvailable === false).length})</span>
                   <button
                     onClick={() => selectedUser && retryAllUnavailable.mutate(selectedUser.id)}
                     disabled={retryAllUnavailable.isPending || videos.filter((v) => v.isAvailable === false).length === 0}
@@ -659,6 +715,7 @@ export default function Manager({ user }: { user: AuthUser }) {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {videos.filter((v) => videoFilter === "all" ? true : v.isAvailable === false).map((video) => {
                   const thumbnail = video.imageUrl || extractThumbnail(video.youtubeUrl);
+                  const health = healthResults[video.id];
                   return (
                     <motion.div
                       key={video.id}
@@ -678,7 +735,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                         {video.isAvailable === false && (
                           <div className="absolute bottom-2 left-2 flex items-center gap-1 px-2 py-1 rounded-md bg-red-600/90 text-white text-xs font-semibold shadow-lg" data-testid={`badge-unavailable-${video.id}`}>
                             <AlertCircle className="w-3 h-3" />
-                            Unavailable
+                            {health?.status === "unknown" ? "Verification unknown" : "Hidden from guests"}
                           </div>
                         )}
                       </div>
@@ -687,18 +744,25 @@ export default function Manager({ user }: { user: AuthUser }) {
                           Checked {new Date(video.lastCheckedAt).toLocaleString()}
                         </div>
                       )}
-                      {video.isAvailable === false && replaceUrlVideoId === video.id && (
+                      {health && (
+                        <p className={`px-3 pt-2 text-xs ${health.status === "unknown" ? "text-amber-300" : health.status === "unavailable" ? "text-red-300" : "text-green-400"}`} data-testid={`video-health-reason-${video.id}`}>
+                          {health.status === "unknown" ? "Unknown" : health.status === "unavailable" ? "Unavailable" : "Available"}: {health.reason || "No additional details returned."}
+                        </p>
+                      )}
+                      {replaceUrlVideoId === video.id && (
                         <div className="px-3 pt-2 space-y-2" data-testid={`replace-url-editor-${video.id}`}>
                           <UrlSuggestions
                             videoId={video.id}
                             onPick={(url) => {
                               setReplaceUrlValue(url);
-                              replaceUrl.mutate({ id: video.id, youtubeUrl: url });
                             }}
                             disabled={replaceUrl.isPending}
                           />
+                          <label htmlFor={`replacement-url-${video.id}`} className="block text-xs text-gray-400">Choose a suggestion or enter a URL manually, then save.</label>
                           <input
+                            id={`replacement-url-${video.id}`}
                             type="url"
+                            disabled={replaceUrl.isPending}
                             value={replaceUrlValue}
                             onChange={(e) => setReplaceUrlValue(e.target.value)}
                             placeholder="https://youtube.com/watch?v=..."
@@ -706,7 +770,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                             autoFocus
                             data-testid={`input-replace-url-${video.id}`}
                             onKeyDown={(e) => {
-                              if (e.key === "Enter" && replaceUrlValue.trim()) {
+                              if (e.key === "Enter" && replaceUrlValue.trim() && !replaceUrl.isPending) {
                                 replaceUrl.mutate({ id: video.id, youtubeUrl: replaceUrlValue.trim() });
                               } else if (e.key === "Escape") {
                                 setReplaceUrlVideoId(null);
@@ -1088,38 +1152,62 @@ export default function Manager({ user }: { user: AuthUser }) {
             <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="fixed inset-0 z-50 flex items-center justify-center p-4">
               <div className="bg-card border border-white/10 rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-hidden flex flex-col">
                 <div className="p-6 border-b border-white/10 flex items-center justify-between">
-                  <h3 className="text-xl font-bold text-white" data-testid="text-bulk-retry-title">Bulk retry results</h3>
+                  <h3 className="text-xl font-bold text-white" data-testid="text-bulk-retry-title">{bulkRetryResult.fullCheck ? "Health check results" : "Retry results"}</h3>
                   <button onClick={() => setBulkRetryResult(null)} className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/5" data-testid="button-close-bulk-retry"><X className="w-5 h-5" /></button>
                 </div>
                 <div className="p-6 overflow-y-auto flex-1">
-                  <div className="grid grid-cols-3 gap-3 mb-6">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
                     <div className="bg-white/5 rounded-xl p-4 text-center" data-testid="stat-checked">
                       <div className="text-2xl font-bold text-white">{bulkRetryResult.totalChecked}</div>
                       <div className="text-xs text-gray-400 mt-1">Checked</div>
                     </div>
                     <div className="bg-green-500/10 rounded-xl p-4 text-center" data-testid="stat-recovered">
                       <div className="text-2xl font-bold text-green-400">{bulkRetryResult.totalRecovered}</div>
-                      <div className="text-xs text-gray-400 mt-1">Recovered</div>
+                      <div className="text-xs text-gray-400 mt-1">{bulkRetryResult.fullCheck ? "Available" : "Recovered"}</div>
                     </div>
                     <div className="bg-red-500/10 rounded-xl p-4 text-center" data-testid="stat-still-broken">
                       <div className="text-2xl font-bold text-red-400">{bulkRetryResult.totalStillUnavailable}</div>
-                      <div className="text-xs text-gray-400 mt-1">Still broken</div>
+                      <div className="text-xs text-gray-400 mt-1">Unavailable</div>
+                    </div>
+                    <div className="bg-amber-500/10 rounded-xl p-4 text-center" data-testid="stat-unknown">
+                      <div className="text-2xl font-bold text-amber-300">{bulkRetryResult.totalUnknown}</div>
+                      <div className="text-xs text-gray-400 mt-1">Unknown</div>
                     </div>
                   </div>
                   {bulkRetryResult.perHotel.length === 0 ? (
-                    <p className="text-sm text-gray-500 text-center py-6">No hotels had broken videos.</p>
+                    <p className="text-sm text-gray-500 text-center py-6">No videos needed checking.</p>
                   ) : (
                     <div className="space-y-2">
                       {bulkRetryResult.perHotel.map((p) => (
-                        <div key={p.userId} className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-white/5" data-testid={`row-bulk-result-${p.userId}`}>
+                        <div key={p.userId} className="px-4 py-3 rounded-lg bg-white/5" data-testid={`row-bulk-result-${p.userId}`}>
+                          <div className="flex flex-wrap items-center justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-white truncate">{p.hotelName}</p>
                             <p className="text-xs text-gray-500 truncate">@{p.username}</p>
                           </div>
-                          <div className="flex items-center gap-3 text-xs shrink-0">
+                          <div className="flex flex-wrap items-center gap-3 text-xs">
                             <span className="text-gray-400">{p.checked} checked</span>
-                            {p.recovered > 0 && <span className="text-green-400 font-semibold">+{p.recovered} back</span>}
-                            {p.stillUnavailable > 0 && <span className="text-red-400 font-semibold">{p.stillUnavailable} broken</span>}
+                            {p.recovered > 0 && <span className="text-green-400 font-semibold">{p.recovered} {bulkRetryResult.fullCheck ? "available" : "recovered"}</span>}
+                            {p.stillUnavailable > 0 && <span className="text-red-400 font-semibold">{p.stillUnavailable} unavailable</span>}
+                            <span className="text-amber-300">{p.unknown} unknown</span>
+                          </div>
+                          </div>
+                          <div className="mt-3 space-y-2">
+                            {p.results.length === 0 && <p className="text-xs text-gray-500">No videos needed checking.</p>}
+                            {p.results.map((result) => (
+                              <div key={result.id} className="flex flex-col sm:flex-row sm:items-center gap-3 border-t border-white/10 pt-3" data-testid={`health-result-${p.userId}-${result.id}`}>
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm text-white break-words">{result.title}</p>
+                                  <p className={`text-xs mt-1 ${result.status === "available" ? "text-green-400" : result.status === "unknown" ? "text-amber-300" : "text-red-300"}`}>{result.status === "unknown" ? "Verification unknown" : result.status === "available" ? "Available" : "Unavailable"}</p>
+                                  <p className="text-xs text-gray-400 mt-1 break-words">{result.reason || "No additional details returned."}</p>
+                                </div>
+                                {result.status !== "available" && (
+                                  <button onClick={() => openResultReplacement(result, p.userId)} className="self-start shrink-0 px-3 py-2 rounded-lg bg-primary/15 text-primary hover:bg-primary/25 text-xs font-semibold" data-testid={`button-result-replace-${p.userId}-${result.id}`}>
+                                    Replace URL
+                                  </button>
+                                )}
+                              </div>
+                            ))}
                           </div>
                         </div>
                       ))}
@@ -1149,14 +1237,14 @@ function UrlSuggestions({ videoId, onPick, disabled }: {
   onPick: (url: string) => void;
   disabled: boolean;
 }) {
-  const { data, isLoading, isError } = useQuery<{ videoId: string; url: string; title: string; thumbnail: string }[]>({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery<{ videoId: string; url: string; title: string; thumbnail: string }[]>({
     queryKey: ["/api/videos/manage", videoId, "url-suggestions"],
     queryFn: async () => {
-      const res = await fetch(`/api/videos/manage/${videoId}/url-suggestions`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load suggestions");
+      const res = await apiRequest("GET", `/api/videos/manage/${videoId}/url-suggestions`);
       return await res.json();
     },
     staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 
   if (isLoading) {
@@ -1166,7 +1254,18 @@ function UrlSuggestions({ videoId, onPick, disabled }: {
       </div>
     );
   }
-  if (isError || !data || data.length === 0) {
+  if (isError) {
+    return (
+      <div className="space-y-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200" role="alert" data-testid={`suggestions-error-${videoId}`}>
+        <p>Suggestions could not be loaded: {error.message}</p>
+        <p>You can still enter a replacement URL manually below.</p>
+        <button type="button" onClick={() => void refetch()} disabled={isFetching || disabled} className="px-2 py-1 rounded-md bg-white/10 hover:bg-white/20 disabled:opacity-50" data-testid={`button-retry-suggestions-${videoId}`}>
+          {isFetching ? "Retrying..." : "Retry suggestions"}
+        </button>
+      </div>
+    );
+  }
+  if (!data || data.length === 0) {
     return (
       <p className="text-[11px] text-gray-500" data-testid={`suggestions-empty-${videoId}`}>
         No automatic suggestions found. Enter a URL manually below.
