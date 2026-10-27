@@ -38,9 +38,9 @@ export function VideoPlayer({ title, url, children }: VideoPlayerProps) {
           <DialogTitle ref={headingRef} tabIndex={-1} className="break-words leading-snug outline-none">
             {title}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className={source ? "sr-only" : undefined}>
             {source
-              ? `Playing with ${source.provider}. The provider may block embedding or restrict playback by location, age, or account. If playback is unavailable, open the video on ${source.provider}. Nothing opens automatically.`
+              ? `${source.provider} video player`
               : "This video URL is invalid or unsupported. Only YouTube and Dailymotion video links are supported. Ask your host to update this video."}
           </DialogDescription>
         </DialogHeader>
