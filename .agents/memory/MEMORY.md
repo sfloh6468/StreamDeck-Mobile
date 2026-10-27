@@ -1,1 +1,2 @@
 - [Video verification limits](video-verification.md) — provider metadata errors are not always proof of removal; preserve uncertainty and require manager-approved replacements.
+- [Database test isolation](database-test-isolation.md) — real storage tests must own a disposable cluster and never reuse an application database.
