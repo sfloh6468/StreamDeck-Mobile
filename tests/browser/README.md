@@ -18,7 +18,9 @@ Coverage:
 - Deduplicated bulk results for available, unavailable and unknown outcomes.
 - Replacement selection and cancellation versus explicit save.
 - Rendered owner, shared-recipient and room-sub-account libraries after reload.
-- Correct external-player popup URL, hidden unknown replacements.
+- In-app iframe destination, no automatic popup, keyboard open/close, focus
+  return, iframe removal on close, explicit external fallback and responsive fit.
+- Hidden unknown replacements.
 - Search errors/retry/empty results, invalid URLs, bulk/save failures, manual save.
 - Horizontal fit of results actions, editor, error message and guest cards.
 
@@ -31,7 +33,13 @@ Failures retain screenshots/traces under ignored `generated-artifacts/browser`.
 
 ## Live playback boundary
 
-The popup test intercepts the provider page and verifies navigation only.
+Regional playback acceptance is not a product requirement. The user wants
+periodic broken-URL checks and replacement suggestions for explicit selection,
+without country specification or mandatory manual playback tests. The optional
+live checklist below applies only if separately requested; historical results
+and the scope change are recorded in `malaysia-acceptance.md`.
+
+Player tests intercept provider pages and verify embedding/navigation only.
 Neither a successful metadata check nor this suite proves a video actually plays
 in a hotel country. A local Chromium mobile viewport is not physical iOS/Safari.
 Do not report these as regional/device playback passes.

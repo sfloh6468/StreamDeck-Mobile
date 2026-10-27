@@ -82,13 +82,37 @@ test("bulk outcomes, explicit approval, shared guests and playback destination",
       await expect(guest.getByTestId("card-video-7")).toBeVisible();
       await expect(guest.getByTestId("card-video-8")).toHaveCount(0);
       await fits(guest, "card-video-7");
-      // Exercise actual popup navigation without claiming provider playback.
+      // Verify embedding without claiming actual provider playback.
+      await guest.context().route("https://www.youtube-nocookie.com/**", route => route.fulfill({ body: "Embedded provider fixture", contentType: "text/html" }));
       await guest.context().route("https://www.youtube.com/**", route => route.fulfill({ body: "External player destination", contentType: "text/html" }));
-      const popupPromise = guest.waitForEvent("popup");
+      const pageCount = guest.context().pages().length;
       await guest.getByTestId("card-video-7").click();
+      const dialog = guest.getByRole("dialog");
+      await expect(dialog).toBeVisible();
+      const iframe = dialog.locator("iframe");
+      await expect(iframe).toHaveAttribute("src", /https:\/\/www\.youtube-nocookie\.com\/embed\/replace0001\?/);
+      await expect(iframe).toHaveAttribute("src", /playsinline=1/);
+      await expect(iframe).toHaveAttribute("allowfullscreen", "");
+      expect(guest.context().pages().length).toBe(pageCount);
+      const box = await dialog.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(guest.viewportSize()!.width + 1);
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect(guest.locator("iframe")).toHaveCount(0);
+      await expect(guest.getByTestId("card-video-7")).toBeFocused();
+      await guest.getByTestId("card-video-7").press("Enter");
+      await expect(dialog).toBeVisible();
+      // Only the explicit fallback link may open a new tab.
+      const popupPromise = guest.waitForEvent("popup");
+      await dialog.getByRole("link").click();
       const popup = await popupPromise;
       await expect(popup).toHaveURL("https://www.youtube.com/watch?v=replace0001");
       await popup.close();
+      await guest.keyboard.press("Escape");
+      await expect(dialog).toHaveCount(0);
+      await guest.getByTestId("card-video-7").press("Space");
+      await expect(dialog).toBeVisible();
+      await guest.keyboard.press("Escape");
     }
   } finally {
     await Promise.all(guestContexts.map(c => c.close()));

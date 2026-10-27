@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { Play, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Video } from "@shared/schema";
+import { VideoPlayer } from "@/components/VideoPlayer";
+import { getVideoPlayerSource } from "@/shared/video-player";
 
 interface VideoCardProps extends Video {
   onDelete: (id: number) => void;
@@ -10,11 +12,7 @@ interface VideoCardProps extends Video {
 export function VideoCard({ id, title, description, imageUrl, youtubeUrl, language, category, onDelete }: VideoCardProps) {
   const [isHovered, setIsHovered] = useState(false);
 
-  const bgImage = imageUrl || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=1000&auto=format&fit=crop";
-
-  const handlePlay = () => {
-    window.open(youtubeUrl, '_blank');
-  };
+  const bgImage = imageUrl || getVideoPlayerSource(youtubeUrl)?.thumbnailUrl;
 
   return (
     <motion.div
@@ -24,19 +22,15 @@ export function VideoCard({ id, title, description, imageUrl, youtubeUrl, langua
       onHoverStart={() => setIsHovered(true)}
       onHoverEnd={() => setIsHovered(false)}
       className="group relative aspect-video rounded-xl overflow-hidden cursor-pointer bg-card border border-white/10 shadow-lg shadow-black/50 tv-focus outline-none"
-      onClick={handlePlay}
-      tabIndex={0}
-      role="button"
-      aria-label={`Play ${title}`}
       data-testid={`card-video-${id}`}
     >
       <div className="absolute inset-0">
-        <img
+        {bgImage && <img
           src={bgImage}
           alt={title}
           className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
           data-testid={`img-video-${id}`}
-        />
+        />}
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity" />
       </div>
 
@@ -53,18 +47,26 @@ export function VideoCard({ id, title, description, imageUrl, youtubeUrl, langua
           </p>
 
           <div className="flex items-center gap-3">
-            <button
+            <span
               className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-white rounded-lg font-medium text-sm transition-colors shadow-lg shadow-primary/20"
-              data-testid={`button-play-${id}`}
             >
               <Play className="w-4 h-4 fill-current" />
               Watch Now
-            </button>
+            </span>
           </div>
         </motion.div>
       </div>
 
+      <VideoPlayer title={title} url={youtubeUrl}>
+        <button
+          type="button"
+          className="absolute inset-0 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary"
+          aria-label={`Play ${title}`}
+          data-testid={`button-play-${id}`}
+        />
+      </VideoPlayer>
       <button
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           onDelete(id);

@@ -132,7 +132,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 
 - **PostgreSQL**: Required. Connection via `DATABASE_URL` environment variable
 - **Google Fonts**: Outfit, Space Grotesk loaded via CDN
-- **YouTube**: Videos link out to YouTube URLs; thumbnail images pulled from `img.youtube.com`
+- **YouTube**: Guest video cards open an in-app embedded player (YouTube privacy-enhanced iframe; Dailymotion also supported). Closing removes the iframe. Provider restrictions cannot be bypassed; an explicit external link is available, never an automatic redirect. Thumbnail images use validated provider URLs.
 - **Replacement search**: Uses YouTube Data API v3 `search.list`, not HTML scraping. Configure server-only `YOUTUBE_API_KEY` via Replit Secrets with YouTube Data API v3 enabled in Google Cloud. Restrict the key to that API and use restrictions compatible with server requests (not browser referrers). Each search uses one quota-bearing API request; no automatic API retries. Missing/invalid configuration and quota failures appear to managers, who can still enter URLs manually. Suggestions exclude the original YouTube ID and pass metadata checks; managers must save to approve. Metadata does not guarantee browser or regional playback.
 - **express-session + memorystore**: Server-side session management
 - **No external auth services, no payment providers**

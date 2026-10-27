@@ -5,6 +5,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Film, ArrowLeft, LogOut, Play, Search, X } from "lucide-react";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
+import { VideoPlayer } from "@/components/VideoPlayer";
+import { getVideoPlayerSource } from "@/shared/video-player";
 
 import catNews from "@/assets/images/cat-news.png";
 import catAction from "@/assets/images/cat-action.png";
@@ -207,11 +209,7 @@ export default function Home({ user }: { user: AuthUser }) {
   }, [videos, selectedLanguage]);
 
   const extractThumbnail = (url: string): string | null => {
-    const ytMatch = url.match(/(?:v=|youtu\.be\/)([^&\s]+)/);
-    if (ytMatch) return `https://img.youtube.com/vi/${ytMatch[1]}/hqdefault.jpg`;
-    const dmMatch = url.match(/dailymotion\.com\/video\/([^_\s?]+)/) || url.match(/dai\.ly\/([^_\s?]+)/);
-    if (dmMatch) return `https://www.dailymotion.com/thumbnail/video/${dmMatch[1]}`;
-    return null;
+    return getVideoPlayerSource(url)?.thumbnailUrl ?? null;
   };
 
   return (
@@ -430,15 +428,14 @@ export default function Home({ user }: { user: AuthUser }) {
                   {filteredVideos.map((video) => {
                     const bgImage = video.imageUrl || extractThumbnail(video.youtubeUrl) || "https://images.unsplash.com/photo-1611162617474-5b21e879e113?q=80&w=1000&auto=format&fit=crop";
                     return (
-                      <motion.div
-                        key={video.id}
+                      <VideoPlayer key={video.id} title={video.title} url={video.youtubeUrl}>
+                      <motion.button
+                        type="button"
                         initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
                         whileHover={{ scale: 1.05, zIndex: 20 }}
-                        className="group relative aspect-video rounded-xl overflow-hidden cursor-pointer bg-card border border-white/10 shadow-lg shadow-black/50 tv-focus outline-none"
-                        onClick={() => window.open(video.youtubeUrl, '_blank')}
+                        className="group relative aspect-video rounded-xl overflow-hidden cursor-pointer bg-card border border-white/10 shadow-lg shadow-black/50 tv-focus outline-none text-left"
                         tabIndex={0}
-                        role="button"
                         aria-label={`Play ${video.title}`}
                         data-testid={`card-video-${video.id}`}
                       >
@@ -454,7 +451,8 @@ export default function Home({ user }: { user: AuthUser }) {
                             <Play className="w-5 h-5 fill-current ml-0.5" />
                           </span>
                         </div>
-                      </motion.div>
+                      </motion.button>
+                      </VideoPlayer>
                     );
                   })}
                 </AnimatePresence>
