@@ -80,10 +80,11 @@ export function VideoPlayer({ title, url, children }: VideoPlayerProps) {
               href={source.externalUrl}
               target="_blank"
               rel="noopener noreferrer"
+              title={source.provider === "YouTube" ? "Open YouTube to cast to your TV" : undefined}
               className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-sm text-primary hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               data-testid="video-player-external-link"
             >
-              Open on {source.provider}
+              {source.provider === "YouTube" ? "TV Casting" : `Open on ${source.provider}`}
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
               <span className="sr-only">(opens in a new tab)</span>
             </a>
