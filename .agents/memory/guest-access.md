@@ -4,7 +4,7 @@ description: User's revised shared QR and front-desk credential requirements.
 ---
 All guest rooms in a hotel use a common QR code that opens the browser login page, not automatic room login. For non-PMS hotels, the manager uses the room number as login name, selects or enters expiry, and auto-generates an eight-digit random numeric password for check-in handover. New guests receive newly generated credentials after checkout. The user explicitly replaced the last-name login requirement with room number for this non-PMS solution.
 
-For PMS hotels, the user requires login, password and expiry to be controlled by the PMS during check-in/out; all rooms still use the common hotel QR. Do not apply the manual password/duration workflow to PMS hotels.
+For PMS hotels, the user confirmed room number plus guest last name as credentials, with stay validity controlled by PMS during check-in/out; all rooms still use the common hotel QR. Do not apply the manual numeric-password/duration workflow to PMS hotels.
 
 **Why:** The user explicitly replaced the earlier per-room automatic QR login approach with this front-desk-issued model.
 
