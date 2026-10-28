@@ -19,17 +19,17 @@ Release documentation is based on the repository's Git tags, not the version fie
 
 | Version | Summary | Release notes |
 | --- | --- | --- |
-| Changes since v1.2 (not yet tagged) | TV Casting button label, database-backed access/deletion tests, and deletion cleanup fixes | [Details below](#changes-since-v12-not-yet-tagged) |
+| v1.3 | TV Casting button label, database-backed access/deletion tests, deletion cleanup fixes, and release documentation | [v1.3 release notes](docs/releases/v1.3.md) |
 | v1.2 | Embedded playback, more reliable availability checks, API-based replacement search, and browser regression coverage | [v1.2 release notes](docs/releases/v1.2.md) |
 | v1.1 | Hotel video-management baseline, PMS integrations, broken-video alerts, and bulk retry | [v1.1 release notes](docs/releases/v1.1.md) |
 
-### Changes since v1.2 (not yet tagged)
+### v1.3 highlights
 
 - Renamed the YouTube external player link from **Open on YouTube** to **TV Casting**, with a tooltip explaining that it opens YouTube.
 - Added disposable PostgreSQL tests for shared-library access, signed-in hotel authorization, and account/video deletion.
 - Improved related-record cleanup using transactions when deleting accounts or videos.
 
-These changes are outside the v1.2 tag. “Not yet tagged” does not mean “not published.”
+These changes are included in v1.3, not in the v1.2 tag. A GitHub release does not indicate which version is currently deployed.
 
 The proposed shared hotel QR login with manually issued room passwords or PMS-controlled stays is not listed as a completed release feature.
 
@@ -60,6 +60,7 @@ YouTube replacement search in v1.2 requires a server-side `YOUTUBE_API_KEY` with
 
 ## Release documentation
 
+- [v1.3](docs/releases/v1.3.md)
 - [v1.1](docs/releases/v1.1.md)
 - [v1.2](docs/releases/v1.2.md)
 - [Template for future release notes](docs/releases/TEMPLATE.md)
