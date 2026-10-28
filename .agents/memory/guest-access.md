@@ -1,0 +1,9 @@
+---
+name: Guest access model
+description: User's revised shared QR and front-desk credential requirements.
+---
+All guest rooms in a hotel use a common QR code that opens the browser login page, not automatic room login. The manager uses the guest's last name as login name, selects or enters expiry, and auto-generates an eight-digit random numeric password for check-in handover. New guests receive newly generated credentials after checkout.
+
+**Why:** The user explicitly replaced the earlier per-room automatic QR login approach with this front-desk-issued model.
+
+**How to apply:** Keep QR content independent of guest credentials; do not infer room identity from the common QR or auto-renew access on scanning it.
