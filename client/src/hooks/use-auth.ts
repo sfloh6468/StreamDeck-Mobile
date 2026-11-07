@@ -1,5 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import type { GuestContact } from "@shared/service-links";
+
+export type GuestContactContext = {
+  guestContact: GuestContact | null;
+  guestContactSource: "pms" | "manual" | null;
+};
 
 export type AuthUser = {
   id: number;
@@ -13,6 +19,8 @@ export type AuthUser = {
   landingImage3: string | null;
   webrtcButtonImage: string | null;
   webrtcUrl: string | null;
+  guestContact: GuestContact | null;
+  guestContactSource: "pms" | "manual" | null;
 };
 
 export function useAuth() {
@@ -34,8 +42,10 @@ export function useLogin() {
       const res = await apiRequest("POST", "/api/auth/login", { username, password });
       return await res.json() as AuthUser;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/me"] });
+    onSuccess: async (user) => {
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] !== "/api/auth/me" });
+      queryClient.setQueryData(["/api/auth/me"], user);
     },
   });
 }
@@ -46,9 +56,10 @@ export function useLogout() {
     mutationFn: async () => {
       await apiRequest("POST", "/api/auth/logout");
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: query => query.queryKey[0] !== "/api/auth/me" });
       queryClient.setQueryData(["/api/auth/me"], null);
-      queryClient.invalidateQueries({ queryKey: ["/api/videos"] });
     },
   });
 }

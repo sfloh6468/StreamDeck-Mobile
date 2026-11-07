@@ -51,3 +51,23 @@ with audio. Record country, browser/device, time, URL and any restriction messag
 remove only the disposable records created for that run. This requires target
 regions/devices and an approved live test environment, which this isolated suite
 does not provision.
+
+## WhatsApp service regressions
+
+`guest-services.spec.ts` uses the same isolated server with service fixtures enabled.
+Desktop and mobile checks cover supervisor create/edit persistence, malformed
+phone numbers, all three department destinations, PMS read-only guest details,
+manual name/room entry, refresh persistence, logout clearing, and explicit link
+navigation. WhatsApp and external-service destinations are intercepted: no real
+messages are sent. These checks do not prove native WhatsApp launching or delivery.
+
+Run focused shared validation and signed-in API checks with:
+
+```sh
+npx tsx --test shared/service-links.test.ts server/guest-services.test.ts
+```
+
+The API fixture replaces every storage method with an in-memory fixture or a
+failure and uses a deliberately unusable database URL. It checks hotel isolation,
+sub-account inheritance, session switching, PMS stay changes/checkout, safe
+configuration normalization and password exclusion without touching hotel data.

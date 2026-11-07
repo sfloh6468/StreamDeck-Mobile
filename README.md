@@ -10,6 +10,27 @@ StreamDeck Mobile is a hotel guest entertainment application. Hotels curate vide
 - Configurable hotel landing pages and service links.
 - Video availability checks, broken-video alerts, bulk retries, and manager-approved replacement suggestions.
 - In-app YouTube and Dailymotion playback, introduced in v1.2.
+- Configurable WhatsApp service links with a guest-name and room-number message preview.
+
+### Configure WhatsApp hotel services
+
+In the supervisor portal, open a hotel's **Customer Service Button** settings or
+**Service Buttons** settings for departments such as Housekeeping and F&B.
+Choose **WhatsApp**, enter the department's international phone number (country
+code included) or paste an `https://wa.me/` link, then save. Each department can
+use a different number. Existing external/WebRTC links stay unchanged until edited.
+
+Guests review their name and room before opening WhatsApp and must press **Send**
+there. PMS login supplies the matched guest's last name and room. Legacy/manual
+logins ask for these separately rather than treating the account username as a
+room or the password as a name. Entered details last only for the signed-in server
+session and are cleared by a new login/logout. No password or access code is
+included in the message.
+
+This feature requires no WhatsApp API key and makes no automatic sends. Native
+app opening depends on the device; the explicit link can also open WhatsApp's web
+handoff. Hotel recipient numbers must be configured before use. No schema
+migration is required.
 
 Provider restrictions can prevent embedding or playback. Opening YouTube does not automatically pair with a TV; casting depends on the guest device, TV, network, and provider.
 

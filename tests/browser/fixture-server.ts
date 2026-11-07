@@ -8,12 +8,26 @@ process.env.SESSION_SECRET = "disposable-browser-fixture-session";
 process.env.YOUTUBE_API_KEY = "fixture-only";
 const { storage } = await import("../../server/storage");
 const { registerRoutes } = await import("../../server/routes");
-const accounts = [
+const accounts: any[] = [
   { id: 1, username: "manager", role: "manager" },
   { id: 2, username: "owner", role: "hotel" },
   { id: 3, username: "shared", role: "hotel" },
   { id: 4, username: "room", role: "hotel", parentUserId: 2 },
 ].map(u => ({ parentUserId: null, ...u, password: "fixture-only", hotelName: `Fixture ${u.username}`, isActive: true }));
+const serviceFixture = process.env.SERVICE_FIXTURE === "1";
+const serviceButtons: any[] = serviceFixture ? [
+  { id: 1, userId: 2, label: "Housekeeping", buttonUrl: "https://wa.me/60122326331", buttonImage: null, sortOrder: 0 },
+  { id: 2, userId: 2, label: "F&B", buttonUrl: "https://wa.me/60122326332", buttonImage: null, sortOrder: 1 },
+  { id: 3, userId: 2, label: "External service", buttonUrl: "https://example.com/service", buttonImage: null, sortOrder: 2 },
+] : [];
+const pmsGuest = { id: 1, userId: 2, roomNumber: "001A", guestLastName: "Loh", isActive: true, reservationId: "fixture-stay", checkInDate: new Date("2026-01-01") };
+if (serviceFixture) {
+  accounts.push({ id: 5, username: "supervisor", password: "fixture-only", role: "supervisor", isActive: true });
+  Object.assign(accounts[1], {
+    pmsEnabled: true, webrtcUrl: "https://wa.me/60122326330",
+    webrtcButtonImage: "/app-logo.png",
+  });
+}
 const videos = [
   { id: 7, title: "Unavailable fixture", youtubeUrl: "https://youtu.be/broken00001", isAvailable: false },
   { id: 8, title: "Unknown fixture", youtubeUrl: "https://youtu.be/unknown0001", isAvailable: false },
@@ -30,8 +44,19 @@ Object.assign(storage, {
   getUsersByUsername: async (name: string) => accounts.filter(u => u.username === name),
   getUser: async (id: number) => accounts.find(u => u.id === id),
   getAllowedIps: async () => [],
-  getPmsEnabledUsers: async () => [],
-  getServiceButtonsByUserId: async () => [],
+  getPmsEnabledUsers: async () => serviceFixture ? [accounts[1]] : [],
+  getAccessCodeByCode: async () => undefined,
+  getPmsGuestByRoomAndName: async (id: number, room: string, name: string) =>
+    serviceFixture && id === 2 && room === pmsGuest.roomNumber && name === pmsGuest.guestLastName ? pmsGuest : undefined,
+  getPmsGuestsByUserId: async (id: number) => serviceFixture && id === 2 ? [pmsGuest] : [],
+  getServiceButtonsByUserId: async (id: number) => serviceButtons.filter(b => b.userId === id),
+  updateUserWebrtc: async (id: number, data: object) => Object.assign(accounts.find(u => u.id === id)!, data),
+  createServiceButton: async (data: object) => {
+    const button = { id: Math.max(0, ...serviceButtons.map(b => b.id)) + 1, ...data };
+    serviceButtons.push(button); return button;
+  },
+  updateServiceButton: async (id: number, data: object) => Object.assign(serviceButtons.find(b => b.id === id)!, data),
+  deleteServiceButton: async (id: number) => { const index = serviceButtons.findIndex(b => b.id === id); if (index >= 0) serviceButtons.splice(index, 1); },
   getVideosByUserId: async () => videos, // owner and explicit shared recipient see same records
   getVideo: async (id: number) => videos.find(v => v.id === id),
   getUnavailableVideoCountsByUserIds: async (ids: number[]) => new Map(ids.map(id => [id, videos.filter(v => !v.isAvailable).length])),

@@ -7,6 +7,9 @@ import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { LANGUAGES, CATEGORIES } from "@shared/schema";
 import { VideoPlayer } from "@/components/VideoPlayer";
 import { getVideoPlayerSource } from "@/shared/video-player";
+import { isWhatsAppLink, normalizeServiceUrl } from "@shared/service-links";
+import { WhatsAppServiceDialog } from "@/components/WhatsAppServiceDialog";
+import { useToast } from "@/hooks/use-toast";
 
 import catNews from "@/assets/images/cat-news.png";
 import catAction from "@/assets/images/cat-action.png";
@@ -117,6 +120,18 @@ type ServiceButton = { id: number; label: string; buttonImage: string | null; bu
 export default function Home({ user }: { user: AuthUser }) {
   const { data: videos, isLoading, isError } = useVideos();
   const logout = useLogout();
+  const { toast } = useToast();
+  const [whatsAppService, setWhatsAppService] = useState<{ label: string; url: string } | null>(null);
+  const openService = (label: string, value: string) => {
+    try {
+      const url = normalizeServiceUrl(value);
+      if (!url) throw new Error("This service link is unavailable.");
+      if (isWhatsAppLink(url)) setWhatsAppService({ label, url });
+      else window.open(url, "_blank", "noopener,noreferrer");
+    } catch {
+      toast({ title: "Service unavailable", description: "This service link is not configured correctly. Please contact the hotel directly.", variant: "destructive" });
+    }
+  };
   const { data: serviceButtons } = useQuery<ServiceButton[]>({
     queryKey: ["/api/service-buttons", user.id],
     queryFn: async () => {
@@ -299,7 +314,7 @@ export default function Home({ user }: { user: AuthUser }) {
                       animate={{ opacity: 1, y: 0 }}
                       whileHover={{ scale: 1.08, y: -3 }}
                       whileTap={{ scale: 0.95 }}
-                      onClick={() => window.open(user.webrtcUrl!, '_blank')}
+                      onClick={() => openService("Customer Care", user.webrtcUrl!)}
                       className="flex flex-col items-center gap-2 group"
                       data-testid="button-webrtc-service"
                     >
@@ -317,7 +332,8 @@ export default function Home({ user }: { user: AuthUser }) {
                       transition={{ delay: (index + 1) * 0.08 }}
                       whileHover={{ scale: 1.08, y: -3 }}
                       whileTap={{ scale: 0.95 }}
-                      onClick={() => btn.buttonUrl && window.open(btn.buttonUrl, '_blank')}
+                      onClick={() => btn.buttonUrl && openService(btn.label, btn.buttonUrl)}
+                      disabled={!btn.buttonUrl}
                       className="flex flex-col items-center gap-2 group"
                       data-testid={`button-service-${btn.id}`}
                     >
@@ -461,6 +477,7 @@ export default function Home({ user }: { user: AuthUser }) {
           </div>
         )}
       </main>
+      {whatsAppService && <WhatsAppServiceDialog service={whatsAppService} onClose={() => setWhatsAppService(null)} />}
 
       <div className="fixed bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-background to-transparent pointer-events-none z-10" />
 

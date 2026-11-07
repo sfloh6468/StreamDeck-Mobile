@@ -44,6 +44,8 @@ async function fits(page: Page, testId: string) {
 }
 
 test("bulk outcomes, explicit approval, shared guests and playback destination", async ({ page, browser, appUrl }) => {
+  // This journey repeats keyboard/player checks across three authenticated browsers.
+  test.setTimeout(90_000);
   const guestContexts = await Promise.all(["owner", "shared", "room"].map(() => browser.newContext({ viewport: page.viewportSize()! })));
   try {
     const guests = await Promise.all(guestContexts.map(c => c.newPage()));

@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { isWhatsAppLink } from "@shared/service-links";
+import { ServiceLinkInput, normalizeConfiguredServiceUrl, type ServiceLinkKind } from "@/components/ServiceLinkInput";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -81,6 +83,9 @@ export default function Supervisor({ user }: { user: AuthUser }) {
   const [webrtcUser, setWebrtcUser] = useState<ManagedUser | null>(null);
   const [webrtcImage, setWebrtcImage] = useState<string | null>(null);
   const [webrtcUrl, setWebrtcUrl] = useState("");
+  const [webrtcLinkKind, setWebrtcLinkKind] = useState<ServiceLinkKind>("external");
+  const [newBtnLinkKind, setNewBtnLinkKind] = useState<ServiceLinkKind>("external");
+  const [editBtnLinkKind, setEditBtnLinkKind] = useState<ServiceLinkKind>("external");
   const [serviceBtnUser, setServiceBtnUser] = useState<ManagedUser | null>(null);
   const [newBtnLabel, setNewBtnLabel] = useState("");
   const [newBtnImage, setNewBtnImage] = useState<string | null>(null);
@@ -290,7 +295,8 @@ export default function Supervisor({ user }: { user: AuthUser }) {
 
   const updateWebrtc = useMutation({
     mutationFn: async ({ id, webrtcButtonImage, webrtcUrl }: { id: number; webrtcButtonImage: string | null; webrtcUrl: string | null }) => {
-      const res = await apiRequest("PATCH", `/api/users/${id}/webrtc`, { webrtcButtonImage, webrtcUrl });
+      const normalizedUrl = normalizeConfiguredServiceUrl(webrtcUrl, webrtcLinkKind);
+      const res = await apiRequest("PATCH", `/api/users/${id}/webrtc`, { webrtcButtonImage, webrtcUrl: normalizedUrl });
       return await res.json();
     },
     onSuccess: () => {
@@ -307,6 +313,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     setWebrtcUser(u);
     setWebrtcImage(u.webrtcButtonImage);
     setWebrtcUrl(u.webrtcUrl || "");
+    setWebrtcLinkKind(isWhatsAppLink(u.webrtcUrl || "") ? "whatsapp" : "external");
   };
 
   const serviceBtnsQuery = useQuery<{ id: number; label: string; buttonImage: string | null; buttonUrl: string | null; sortOrder: number }[]>({
@@ -321,12 +328,14 @@ export default function Supervisor({ user }: { user: AuthUser }) {
 
   const createServiceBtn = useMutation({
     mutationFn: async (data: { userId: number; label: string; buttonImage: string | null; buttonUrl: string; sortOrder: number }) => {
-      const res = await apiRequest("POST", `/api/service-buttons/${data.userId}`, data);
+      const buttonUrl = normalizeConfiguredServiceUrl(data.buttonUrl, newBtnLinkKind);
+      const res = await apiRequest("POST", `/api/service-buttons/${data.userId}`, { ...data, buttonUrl });
       return await res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/service-buttons", serviceBtnUser?.id] });
       setNewBtnLabel(""); setNewBtnImage(null); setNewBtnUrl("");
+      setNewBtnLinkKind("external");
       toast({ title: "Success", description: "Service button added." });
     },
     onError: (err: Error) => toast({ title: "Error", description: err.message, variant: "destructive" }),
@@ -334,7 +343,8 @@ export default function Supervisor({ user }: { user: AuthUser }) {
 
   const updateServiceBtn = useMutation({
     mutationFn: async (data: { id: number; label: string; buttonImage: string | null; buttonUrl: string | null }) => {
-      const res = await apiRequest("PATCH", `/api/service-buttons/${data.id}`, data);
+      const buttonUrl = normalizeConfiguredServiceUrl(data.buttonUrl, editBtnLinkKind);
+      const res = await apiRequest("PATCH", `/api/service-buttons/${data.id}`, { ...data, buttonUrl });
       return await res.json();
     },
     onSuccess: () => {
@@ -358,6 +368,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
 
   const openServiceButtons = (u: ManagedUser) => {
     setServiceBtnUser(u);
+    setNewBtnLinkKind("external");
     setNewBtnLabel(""); setNewBtnImage(null); setNewBtnUrl("");
     setEditingBtn(null);
   };
@@ -930,7 +941,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                   </button>
                 </div>
                 <div className="p-6 space-y-4">
-                  <p className="text-sm text-gray-400">Upload a button image and enter a WebRTC URL. Guests will see this button in the top-right corner of their screen to contact customer service.</p>
+                  <p className="text-sm text-gray-400">Upload a button image and choose WhatsApp or an external service link. Guests see this button alongside the hotel services on their home screen.</p>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400">Button Image</label>
                     <input ref={webrtcImageRef} type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageFile(f, setWebrtcImage); }} className="hidden" />
@@ -948,17 +959,9 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                       </button>
                     )}
                   </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-400">WebRTC URL</label>
-                    <input
-                      type="url"
-                      value={webrtcUrl}
-                      onChange={(e) => setWebrtcUrl(e.target.value)}
-                      className={inputClass}
-                      placeholder="https://example.com/webrtc-room"
-                      data-testid="input-webrtc-url"
-                    />
-                  </div>
+                  <ServiceLinkInput value={webrtcUrl} onChange={setWebrtcUrl}
+                    kind={webrtcLinkKind} onKindChange={setWebrtcLinkKind}
+                    inputClass={inputClass} testId="input-webrtc-url" />
                   <div className="flex justify-end gap-3 pt-4">
                     <button onClick={() => setWebrtcUser(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
                     <button
@@ -1012,7 +1015,9 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                                     <ImageIcon className="w-4 h-4" /><span className="text-[10px]">Image</span>
                                   </button>
                                 )}
-                                <input type="url" value={editingBtn.buttonUrl || ""} onChange={(e) => setEditingBtn({ ...editingBtn, buttonUrl: e.target.value })} className={`${inputClass} flex-1`} placeholder="https://..." data-testid="input-edit-btn-url" />
+                                <ServiceLinkInput value={editingBtn.buttonUrl || ""} onChange={(value) => setEditingBtn({ ...editingBtn, buttonUrl: value })}
+                                  kind={editBtnLinkKind} onKindChange={setEditBtnLinkKind}
+                                  inputClass={inputClass} testId="input-edit-btn-url" />
                               </div>
                               <div className="flex justify-end gap-2">
                                 <button onClick={() => setEditingBtn(null)} className="px-4 py-2 rounded-lg text-sm text-gray-400 hover:text-white hover:bg-white/5">Cancel</button>
@@ -1037,7 +1042,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                                 {btn.buttonUrl && <p className="text-xs text-gray-500 truncate">{btn.buttonUrl}</p>}
                               </div>
                               <div className="flex items-center gap-1 shrink-0">
-                                <button onClick={() => setEditingBtn({ id: btn.id, label: btn.label, buttonImage: btn.buttonImage, buttonUrl: btn.buttonUrl })} className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10" data-testid={`button-edit-svc-${btn.id}`}>
+                                <button onClick={() => { setEditingBtn({ id: btn.id, label: btn.label, buttonImage: btn.buttonImage, buttonUrl: btn.buttonUrl }); setEditBtnLinkKind(isWhatsAppLink(btn.buttonUrl || "") ? "whatsapp" : "external"); }} className="p-2 rounded-lg text-gray-500 hover:text-primary hover:bg-primary/10" data-testid={`button-edit-svc-${btn.id}`}>
                                   <Pencil className="w-4 h-4" />
                                 </button>
                                 <button onClick={() => deleteServiceBtn.mutate(btn.id)} className="p-2 rounded-lg text-gray-500 hover:text-destructive hover:bg-destructive/10" data-testid={`button-delete-svc-${btn.id}`}>
@@ -1066,7 +1071,9 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                           <ImageIcon className="w-4 h-4" /><span className="text-[10px]">Image</span>
                         </button>
                       )}
-                      <input type="url" value={newBtnUrl} onChange={(e) => setNewBtnUrl(e.target.value)} className={`${inputClass} flex-1`} placeholder="https://service-url.com" data-testid="input-new-btn-url" />
+                      <ServiceLinkInput value={newBtnUrl} onChange={setNewBtnUrl}
+                        kind={newBtnLinkKind} onKindChange={setNewBtnLinkKind}
+                        inputClass={inputClass} testId="input-new-btn-url" />
                     </div>
                     <div className="flex justify-end">
                       <button

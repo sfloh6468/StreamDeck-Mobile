@@ -51,7 +51,10 @@ app.use((req, res, next) => {
     const duration = Date.now() - start;
     if (path.startsWith("/api")) {
       let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
+      // Auth responses may contain guest identity; service settings may contain
+      // legacy URLs with user-entered message text. Log only request metadata.
+      if (capturedJsonResponse && !path.startsWith("/api/auth/") &&
+          !path.startsWith("/api/service-buttons") && !path.startsWith("/api/users")) {
         logLine += ` :: ${JSON.stringify(capturedJsonResponse)}`;
       }
 

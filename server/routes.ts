@@ -7,6 +7,8 @@ import MemoryStore from "memorystore";
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
+import { normalizeServiceUrl, validateGuestContact } from "@shared/service-links";
+import { resolveGuestContact, stayReference, type StayReference } from "./guest-contact";
 import { parseVideoUrl, probeVideo } from "./video-probe";
 import { runManualHealthCheckForUser, runHealthCheckForVideo, runHealthCheckForUnavailableVideos, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
 
@@ -104,6 +106,7 @@ export async function registerRoutes(
       return res.status(400).json({ message: "Username and password required" });
     }
 
+    let pmsStay: StayReference | undefined;
     const matchingUsers = await storage.getUsersByUsername(username);
     let user = matchingUsers.find((u) => u.password === password);
 
@@ -135,6 +138,7 @@ export async function registerRoutes(
         const pmsGuest = await storage.getPmsGuestByRoomAndName(pmsUser.id, username, password);
         if (pmsGuest) {
           user = pmsUser;
+          pmsStay = stayReference(pmsGuest);
           break;
         }
       }
@@ -154,6 +158,11 @@ export async function registerRoutes(
       }
     }
 
+    // A new login (even to the same shared hotel account) starts fresh contact context.
+    const previousUserId = (req.session as any).userId;
+    if (previousUserId) removeSession(previousUserId, req.session.id);
+    await new Promise<void>((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
+    (req.session as any).pmsStay = pmsStay;
     (req.session as any).userId = user.id;
     (req.session as any).role = user.role;
 
@@ -184,6 +193,7 @@ export async function registerRoutes(
       id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl,
       landingPageEnabled, landingImage1, landingImage2, landingImage3,
       webrtcButtonImage, webrtcUrl,
+      ...await resolveGuestContact(req.session as any),
     });
   });
 
@@ -202,7 +212,10 @@ export async function registerRoutes(
     const userId = (req.session as any)?.userId;
     if (!userId) return res.json(null);
     const user = await storage.getUser(userId);
-    if (!user) return res.json(null);
+    if (!user || !user.isActive) return res.json(null);
+    let contact;
+    try { contact = await resolveGuestContact(req.session as any); }
+    catch { return res.status(401).json({ message: "Your stay has changed. Please sign in again." }); }
     let logoUrl = user.logoUrl;
     let landingPageEnabled = user.landingPageEnabled;
     let landingImage1 = user.landingImage1;
@@ -226,7 +239,26 @@ export async function registerRoutes(
       id: user.id, username: user.username, role: user.role, hotelName: user.hotelName, logoUrl,
       landingPageEnabled, landingImage1, landingImage2, landingImage3,
       webrtcButtonImage, webrtcUrl,
+      ...contact,
     });
+  });
+
+  app.get("/api/auth/guest-contact", async (req, res) => {
+    const user = await storage.getUser((req.session as any).userId);
+    if (!user || !user.isActive || user.role !== "hotel") return res.status(401).json({ message: "Please sign in as a guest." });
+    res.set("Cache-Control", "no-store");
+    try { return res.json(await resolveGuestContact(req.session as any)); }
+    catch { return res.status(401).json({ message: "Your stay has changed. Please sign in again." }); }
+  });
+
+  app.post("/api/auth/guest-contact", async (req, res) => {
+    const user = await storage.getUser((req.session as any).userId);
+    if (!user || !user.isActive || user.role !== "hotel") return res.status(401).json({ message: "Please sign in as a guest." });
+    if ((req.session as any).pmsStay) return res.status(403).json({ message: "Guest details are supplied by your hotel PMS." });
+    try {
+      (req.session as any).guestContact = validateGuestContact(req.body);
+      return res.json(await resolveGuestContact(req.session as any));
+    } catch (err) { return res.status(400).json({ message: (err as Error).message }); }
   });
 
   app.get("/api/users", async (req, res) => {
@@ -381,7 +413,10 @@ export async function registerRoutes(
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-    const { webrtcButtonImage, webrtcUrl } = req.body;
+    const { webrtcButtonImage } = req.body;
+    let webrtcUrl;
+    try { webrtcUrl = normalizeServiceUrl(req.body.webrtcUrl); }
+    catch { return res.status(400).json({ message: "Enter a valid HTTP(S) service URL or https://wa.me/ international number." }); }
     const updated = await storage.updateUserWebrtc(id, { webrtcButtonImage, webrtcUrl });
     return res.json({
       id: updated.id, webrtcButtonImage: updated.webrtcButtonImage, webrtcUrl: updated.webrtcUrl,
@@ -747,6 +782,13 @@ export async function registerRoutes(
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) return res.status(400).json({ message: "Invalid ID" });
     const targetUser = await storage.getUser(userId);
+    const actor = await storage.getUser(sessionUserId);
+    if (!actor || !actor.isActive) return res.status(401).json({ message: "Unauthorized" });
+    if (!targetUser) return res.status(404).json({ message: "Hotel not found" });
+    if (!["supervisor", "manager"].includes(actor.role) &&
+      (actor.parentUserId || actor.id) !== (targetUser.parentUserId || targetUser.id)) {
+      return res.status(403).json({ message: "Forbidden" });
+    }
     const resolvedUserId = targetUser?.parentUserId || userId;
     const buttons = await storage.getServiceButtonsByUserId(resolvedUserId);
     buttons.sort((a, b) => a.sortOrder - b.sortOrder);
@@ -758,7 +800,12 @@ export async function registerRoutes(
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
     const userId = parseInt(req.params.userId);
     if (isNaN(userId)) return res.status(400).json({ message: "Invalid ID" });
-    const parsed = insertServiceButtonSchema.safeParse({ ...req.body, userId });
+    const target = await storage.getUser(userId);
+    if (!target || target.role !== "hotel") return res.status(400).json({ message: "Select a hotel account." });
+    let buttonUrl;
+    try { buttonUrl = normalizeServiceUrl(req.body.buttonUrl ?? null); }
+    catch { return res.status(400).json({ message: "Enter a valid HTTP(S) service URL or https://wa.me/ international number." }); }
+    const parsed = insertServiceButtonSchema.safeParse({ ...req.body, buttonUrl, userId: target.parentUserId || target.id });
     if (!parsed.success) return res.status(400).json({ message: "Validation failed", errors: parsed.error.errors });
     const button = await storage.createServiceButton(parsed.data);
     return res.json(button);
@@ -769,7 +816,12 @@ export async function registerRoutes(
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
-    const partial = insertServiceButtonSchema.partial().safeParse(req.body);
+    const data = { ...req.body };
+    if ("buttonUrl" in data) {
+      try { data.buttonUrl = normalizeServiceUrl(data.buttonUrl); }
+      catch { return res.status(400).json({ message: "Enter a valid HTTP(S) service URL or https://wa.me/ international number." }); }
+    }
+    const partial = insertServiceButtonSchema.omit({ userId: true }).partial().safeParse(data);
     if (!partial.success) return res.status(400).json({ message: "Validation failed", errors: partial.error.errors });
     const updated = await storage.updateServiceButton(id, partial.data);
     return res.json(updated);
