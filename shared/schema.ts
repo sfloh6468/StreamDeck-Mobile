@@ -13,6 +13,7 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull(),
   password: text("password").notNull(),
+  credentialVersion: integer("credential_version").notNull().default(0),
   role: text("role").notNull().default("hotel"),
   hotelName: text("hotel_name"),
   logoUrl: text("logo_url"),
@@ -90,6 +91,7 @@ export const serviceButtons = pgTable("service_buttons", {
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({
+  credentialVersion: true,
   id: true,
   createdAt: true,
 });

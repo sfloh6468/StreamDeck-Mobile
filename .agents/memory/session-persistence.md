@@ -13,3 +13,14 @@ if admission fails, and can wait on locks held by its own admission transaction.
 **How to apply:** Preserve create-only-on-admission and transactional replacement
 when changing session libraries. Keep lock-waiting admission connections separate
 from the connections needed to validate stays, to avoid pool starvation.
+
+Account password resets sign out the exact account, including self-reset and all
+guest login methods, but leave child accounts and independently managed stay
+credentials intact.
+
+**Why:** A reset is an account-level security boundary, not a hotel-wide checkout;
+revoking a manager must not silently end unrelated guests' stays.
+
+**How to apply:** Fence pre-reset login attempts as well as deleting existing
+sessions. Use the lock-waiting pool for resets too, so queued resets cannot
+starve an admission that is validating a stay.

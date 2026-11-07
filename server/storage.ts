@@ -1,5 +1,6 @@
 import { users, videos, videoShares, allowedIps, guestAccessCodes, serviceButtons, pmsGuests, type User, type InsertUser, type Video, type InsertVideo, type VideoShare, type AllowedIp, type InsertAllowedIp, type GuestAccessCode, type InsertGuestAccessCode, type ServiceButton, type InsertServiceButton, type PmsGuest, type InsertPmsGuest } from "@shared/schema";
 import { db } from "./db";
+import { admissionPool, lockAccountSessions, revokeAccountSessions } from "./session-store";
 import { eq, and, inArray, or } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { hashAccountPassword, isAccountPasswordHash, verifyAccountPassword } from "./account-password";
@@ -10,7 +11,7 @@ export interface IStorage {
   getUsersByUsername(username: string): Promise<User[]>;
   getUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
-  updateUserPassword(id: number, password: string): Promise<void>;
+  updateUserPassword(id: number, password: string): Promise<boolean>;
   upgradeUserPassword(id: number, expected: string): Promise<boolean>;
   updateUserActiveStatus(id: number, isActive: boolean): Promise<void>;
   updateUserLogo(id: number, logoUrl: string | null): Promise<void>;
@@ -97,8 +98,24 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUserPassword(id: number, password: string): Promise<void> {
-    await db.update(users).set({ password: await hashAccountPassword(password) }).where(eq(users.id, id));
+  async updateUserPassword(id: number, password: string): Promise<boolean> {
+    const hash = await hashAccountPassword(password);
+    const client = await admissionPool.connect();
+    try {
+      await client.query("BEGIN");
+      await lockAccountSessions(client, id);
+      const updated = await client.query(
+        "UPDATE users SET password = $2, credential_version = credential_version + 1 WHERE id = $1 RETURNING id",
+        [id, hash]);
+      await revokeAccountSessions(client, id);
+      await client.query("COMMIT");
+      return updated.rowCount === 1;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async upgradeUserPassword(id: number, expected: string): Promise<boolean> {

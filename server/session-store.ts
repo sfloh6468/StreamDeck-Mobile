@@ -3,6 +3,20 @@ import type { Request } from "express";
 import { pool } from "./db";
 import { resolveGuestContact } from "./guest-contact";
 import pg from "pg";
+import type { PoolClient } from "pg";
+
+// Password resets and all admission paths use the same cross-instance lock.
+export async function lockAccountSessions(client: PoolClient, userId: number) {
+  await client.query("SELECT pg_advisory_xact_lock(7391, $1)", [userId]);
+}
+
+export async function revokeAccountSessions(client: PoolClient, userId: number) {
+  await client.query("DELETE FROM app_sessions WHERE user_id = $1", [userId]);
+}
+
+export class CredentialsChangedError extends Error {
+  constructor() { super("Account credentials changed. Please sign in again."); }
+}
 
 export const MAX_GUEST_SESSIONS = 5;
 // Separate bounded pool: callers waiting for an admission lock must not exhaust
@@ -39,14 +53,18 @@ export class PostgresSessionStore extends session.Store {
 
 export const sessionStore = new PostgresSessionStore();
 
-export async function admitSession(req: Request, identity: { userId: number; role: string; [key: string]: unknown }) {
+export async function admitSession(req: Request, identity: { userId: number; role: string; [key: string]: unknown }, expectedCredentialVersion: number) {
   const client = await admissionPool.connect();
   const previousSession = req.session;
   const previousId = req.sessionID;
   try {
     await client.query("BEGIN");
     // All instances and both login paths serialize capacity decisions per account.
-    await client.query("SELECT pg_advisory_xact_lock(7391, $1)", [identity.userId]);
+    await lockAccountSessions(client, identity.userId);
+    const account = await client.query("SELECT credential_version FROM users WHERE id = $1", [identity.userId]);
+    if (!account.rows.length || account.rows[0].credential_version !== expectedCredentialVersion) {
+      throw new CredentialsChangedError();
+    }
     await client.query("DELETE FROM app_sessions WHERE expire <= now()");
     if (identity.role === "hotel") {
       const existing = await client.query(

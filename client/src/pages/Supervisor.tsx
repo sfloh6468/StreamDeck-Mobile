@@ -199,12 +199,18 @@ export default function Supervisor({ user }: { user: AuthUser }) {
 
   const changePassword = useMutation({
     mutationFn: async ({ id, password }: { id: number; password: string }) => {
-      await apiRequest("PATCH", `/api/users/${id}/password`, { password });
+      const response = await apiRequest("PATCH", `/api/users/${id}/password`, { password });
+      return await response.json();
     },
-    onSuccess: () => {
+    onSuccess: async (result: { signedOut: boolean }) => {
       setChangePasswordId(null);
       setNewPasswordValue("");
-      toast({ title: "Success", description: "Password updated." });
+      toast({ title: "Success", description: "Password updated. Existing sessions signed out." });
+      if (result.signedOut) {
+        await queryClient.cancelQueries();
+        queryClient.removeQueries({ predicate: query => query.queryKey[0] !== "/api/auth/me" });
+        queryClient.setQueryData(["/api/auth/me"], null);
+      }
     },
     onError: (err: Error) => {
       toast({ title: "Error", description: err.message, variant: "destructive" });
@@ -551,6 +557,17 @@ export default function Supervisor({ user }: { user: AuthUser }) {
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
+            onClick={() => { setChangePasswordId(user.id); setNewPasswordValue(""); }}
+            className="flex items-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-full transition-colors border border-white/5"
+            aria-label="Change my password"
+            data-testid={`button-change-password-${user.id}`}
+          >
+            <Key className="w-5 h-5" />
+            <span className="hidden sm:inline">My password</span>
+          </motion.button>
+          <motion.button
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
             onClick={() => logout.mutate()}
             className="flex items-center gap-2 px-4 py-3 bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white rounded-full transition-colors border border-white/5"
             data-testid="button-logout"
@@ -827,6 +844,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-400">New Password</label>
                     <input type="password" value={newPasswordValue} onChange={(e) => setNewPasswordValue(e.target.value)} className={inputClass} placeholder="Enter new password..." required autoFocus data-testid="input-change-password" />
+                    <p className="text-sm text-white/60">This signs out all sessions for this account. Resetting your own password also signs you out.</p>
                   </div>
                   <div className="flex justify-end gap-3 pt-2">
                     <button type="button" onClick={() => setChangePasswordId(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>

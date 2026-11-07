@@ -1,11 +1,11 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
 import { isAccountPasswordHash, verifyAccountPassword } from "./account-password";
 import { accountLoginSource, consumeAccountLogin } from "./account-login-limit";
 import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
-import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS } from "./session-store";
+import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS, CredentialsChangedError } from "./session-store";
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
@@ -30,6 +30,15 @@ export async function registerRoutes(
   sessions: { store: session.Store; admit: typeof admitSession } = { store: sessionStore, admit: admitSession },
   accountLoginLimiter: typeof consumeAccountLogin = consumeAccountLogin,
 ): Promise<Server> {
+  async function admitAccountSession(req: Request, res: Response, identity: Parameters<typeof admitSession>[1], version: number) {
+    try {
+      return await sessions.admit(req, identity, version);
+    } catch (error) {
+      if (!(error instanceof CredentialsChangedError)) throw error;
+      res.status(401).json({ message: error.message });
+      return false;
+    }
+  }
   if (accountLoginLimiter !== consumeAccountLogin && process.env.NODE_ENV !== "test") {
     throw new Error("Account login limiter overrides are only permitted in tests");
   }
@@ -101,7 +110,8 @@ export async function registerRoutes(
 
   registerRoomAccessRoutes(app, {
     async login(req, res, hotel, pass) {
-      if (!await sessions.admit(req, { userId: hotel.id, role: "hotel", roomPass: pass })) {
+      if (!await admitAccountSession(req, res, { userId: hotel.id, role: "hotel", roomPass: pass }, hotel.credentialVersion)) {
+        if (res.headersSent) return;
         res.status(429).json({ message: "Too many active guest sessions. Please contact reception." });
         return;
       }
@@ -194,7 +204,8 @@ export async function registerRoutes(
       return res.status(403).json({ message: "This account has been deactivated. Please contact the administrator." });
     }
 
-    if (!await sessions.admit(req, { userId: user.id, role: user.role, pmsStay })) {
+    if (!await admitAccountSession(req, res, { userId: user.id, role: user.role, pmsStay }, user.credentialVersion)) {
+        if (res.headersSent) return;
         return res.status(429).json({ message: `Too many active sessions (max ${MAX_GUEST_SESSIONS}). Please try again later or ask another device to log out.` });
     }
 
@@ -373,8 +384,14 @@ export async function registerRoutes(
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
     const { password } = req.body;
     if (typeof password !== "string" || !password) return res.status(400).json({ message: "Password is required" });
-    await storage.updateUserPassword(id, password);
-    return res.json({ message: "Password updated" });
+    if (!await storage.updateUserPassword(id, password)) return res.status(404).json({ message: "Account not found" });
+    const signedOut = (req.session as any).userId === id;
+    if (signedOut) {
+      // The row is already gone atomically; do not issue another session write.
+      req.session = null as any;
+      res.clearCookie("connect.sid", { path: "/" });
+    }
+    return res.json({ message: "Password updated. Existing sessions signed out.", signedOut });
   });
 
   app.patch("/api/users/:id", async (req, res) => {

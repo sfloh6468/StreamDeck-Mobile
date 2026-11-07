@@ -85,6 +85,24 @@ const test = base.extend<{ app: App }>({
 });
 test.afterAll(async () => { await pool.end(); });
 
+test("self password reset returns to login and clears access across instances", async ({ page, app }) => {
+  const supervisor = await storage.createUser({
+    username: `reset-supervisor-${randomUUID()}`, password: "test-only", role: "supervisor",
+  });
+  await page.goto(app.url);
+  await login(page, supervisor.username);
+  await page.getByTestId(`button-change-password-${supervisor.id}`).click();
+  await page.getByTestId("input-change-password").fill("changed-password");
+  await page.getByTestId("button-submit-password").click();
+  await expect(page.getByTestId("input-username")).toBeVisible();
+  app.switchInstance();
+  expect(await (await page.request.get(`${app.url}/api/auth/me`)).json()).toBeNull();
+  await page.getByTestId("input-username").fill(supervisor.username);
+  await page.getByTestId("input-password").fill("changed-password");
+  await page.getByTestId("button-login").click();
+  await expect(page.getByTestId(`button-change-password-${supervisor.id}`)).toBeVisible();
+});
+
 async function login(page: Page, username: string) {
   await page.getByTestId("input-username").fill(username);
   await page.getByTestId("input-password").fill("test-only");
