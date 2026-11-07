@@ -2,6 +2,7 @@ import { users, videos, videoShares, allowedIps, guestAccessCodes, serviceButton
 import { db } from "./db";
 import { eq, and, inArray, or } from "drizzle-orm";
 import { sql } from "drizzle-orm";
+import { hashAccountPassword, isAccountPasswordHash, verifyAccountPassword } from "./account-password";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -10,6 +11,7 @@ export interface IStorage {
   getUsers(): Promise<User[]>;
   createUser(user: InsertUser): Promise<User>;
   updateUserPassword(id: number, password: string): Promise<void>;
+  upgradeUserPassword(id: number, expected: string): Promise<boolean>;
   updateUserActiveStatus(id: number, isActive: boolean): Promise<void>;
   updateUserLogo(id: number, logoUrl: string | null): Promise<void>;
   updateUser(id: number, data: { username?: string; hotelName?: string }): Promise<User>;
@@ -90,12 +92,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const [user] = await db.insert(users).values(insertUser).returning();
+    const password = await hashAccountPassword(insertUser.password);
+    const [user] = await db.insert(users).values({ ...insertUser, password }).returning();
     return user;
   }
 
   async updateUserPassword(id: number, password: string): Promise<void> {
-    await db.update(users).set({ password }).where(eq(users.id, id));
+    await db.update(users).set({ password: await hashAccountPassword(password) }).where(eq(users.id, id));
+  }
+
+  async upgradeUserPassword(id: number, expected: string): Promise<boolean> {
+    if (isAccountPasswordHash(expected) || expected.startsWith("$account$")) return false;
+    const password = await hashAccountPassword(expected);
+    const changed = await db.update(users).set({ password })
+      .where(and(eq(users.id, id), eq(users.password, expected))).returning({ id: users.id });
+    if (changed.length) return true;
+    // A concurrent login may have upgraded it; a reset must not be overwritten
+    // or grant a session using the old password.
+    const current = await this.getUser(id);
+    return !!current && verifyAccountPassword(expected, current.password);
   }
 
   async updateUserActiveStatus(id: number, isActive: boolean): Promise<void> {

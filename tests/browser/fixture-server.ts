@@ -3,6 +3,7 @@ import express from "express";
 import { createServer } from "node:http";
 import path from "node:path";
 import { sessionFixture } from "../session-fixture";
+import { hashAccountPassword } from "../../server/account-password";
 
 process.env.DATABASE_URL = "postgresql://fixture:fixture@127.0.0.1:1/never_connect";
 process.env.SESSION_SECRET = "disposable-browser-fixture-session";
@@ -32,6 +33,7 @@ if (serviceFixture) {
   });
 }
 if (roomFixture) accounts[1].pmsEnabled = false;
+for (const account of accounts) account.password = await hashAccountPassword(account.password);
 const rooms: any[] = [];
 const limits = new Map<string, number>();
 // Keep every browser fixture disconnected from a database, including new APIs.

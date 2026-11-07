@@ -5,6 +5,7 @@ import { createServer } from "node:http";
 import { registerRoutes } from "./routes";
 import { storage } from "./storage";
 import { sessionFixture } from "../tests/session-fixture";
+import { hashAccountPassword } from "./account-password";
 
 test("authenticated manager replaces a shared video; guest visibility and permissions remain correct", async () => {
   const originalFetch = global.fetch;
@@ -15,6 +16,7 @@ test("authenticated manager replaces a shared video; guest visibility and permis
     { id: 2, username: "test-guest", password: "fixture-only", role: "hotel", isActive: true },
     { id: 3, username: "test-shared", password: "fixture-only", role: "hotel", isActive: true },
   ];
+  for (const account of accounts) account.password = await hashAccountPassword(account.password);
   let video: any = { id: 7, userId: 2, title: "Fixture", youtubeUrl: "https://youtu.be/abcdefghijk", isAvailable: false };
   mock("getUsersByUsername", async (name: string) => accounts.filter(u => u.username === name));
   mock("getUser", async (id: number) => accounts.find(u => u.id === id));

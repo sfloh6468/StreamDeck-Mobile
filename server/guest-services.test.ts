@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import express from "express";
 import { createServer } from "node:http";
 import { sessionFixture } from "../tests/session-fixture";
+import { hashAccountPassword } from "./account-password";
 
 test("real signed-in service routes isolate contact context, PMS stays and hotel settings", async () => {
   process.env.DATABASE_URL = "postgresql://fixture:fixture@127.0.0.1:1/never_connect";
@@ -21,6 +22,7 @@ test("real signed-in service routes isolate contact context, PMS stays and hotel
     { id: 104, username: "sub", role: "hotel", parentUserId: 102 },
     { id: 105, username: "pms-hotel", role: "hotel", pmsEnabled: true },
   ].map(u => ({ ...u, isActive: true, password: "secret-fixture-only" }));
+  for (const user of users) user.password = await hashAccountPassword(user.password);
   const stay: any = { id: 10, userId: 105, roomNumber: "001A", guestLastName: "Loh", reservationId: "stay-A", isActive: true, checkInDate: new Date("2026-01-01") };
   const buttons: any[] = [];
   Object.assign(storage, {

@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
+import { isAccountPasswordHash, verifyAccountPassword } from "./account-password";
 import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
 import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS } from "./session-store";
@@ -111,13 +112,20 @@ export async function registerRoutes(
 
   app.post("/api/auth/login", async (req, res) => {
     const { username, password } = req.body;
-    if (!username || !password) {
+    if (typeof username !== "string" || !username || typeof password !== "string" || !password) {
       return res.status(400).json({ message: "Username and password required" });
     }
 
     let pmsStay: StayReference | undefined;
     const matchingUsers = await storage.getUsersByUsername(username);
-    let user = matchingUsers.find((u) => u.password === password);
+    let user;
+    for (const candidate of matchingUsers) {
+      if (!await verifyAccountPassword(password, candidate.password)) continue;
+      if (!isAccountPasswordHash(candidate.password) &&
+          !await storage.upgradeUserPassword(candidate.id, candidate.password)) continue;
+      user = candidate;
+      break;
+    }
 
     if (!user) {
       for (const u of matchingUsers) {
@@ -273,7 +281,7 @@ export async function registerRoutes(
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
     const { username, password, hotelName, role: newRole, logoUrl, landingPageEnabled, landingImage1, landingImage2, landingImage3 } = req.body;
-    if (!username || !password || !hotelName) {
+    if (typeof username !== "string" || !username || typeof password !== "string" || !password || !hotelName) {
       return res.status(400).json({ message: "Username, password, and hotel name are required" });
     }
     const targetRole = newRole === "manager" ? "manager" : "hotel";
@@ -315,10 +323,12 @@ export async function registerRoutes(
       return res.status(400).json({ message: "Cannot create sub-account from another sub-account" });
     }
     const { password } = req.body;
-    if (!password) return res.status(400).json({ message: "Password is required" });
+    if (typeof password !== "string" || !password) return res.status(400).json({ message: "Password is required" });
     const allMatching = await storage.getUsersByUsername(parentUser.username);
-    if (allMatching.some((u) => u.password === password)) {
-      return res.status(409).json({ message: "A user with this username and password already exists" });
+    for (const candidate of allMatching) {
+      if (await verifyAccountPassword(password, candidate.password)) {
+        return res.status(409).json({ message: "A user with this username and password already exists" });
+      }
     }
     const sub = await storage.createUser({
       username: parentUser.username,
@@ -336,7 +346,7 @@ export async function registerRoutes(
     const id = parseInt(req.params.id);
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
     const { password } = req.body;
-    if (!password) return res.status(400).json({ message: "Password is required" });
+    if (typeof password !== "string" || !password) return res.status(400).json({ message: "Password is required" });
     await storage.updateUserPassword(id, password);
     return res.json({ message: "Password updated" });
   });
