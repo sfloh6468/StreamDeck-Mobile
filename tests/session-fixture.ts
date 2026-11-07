@@ -1,6 +1,9 @@
 import session from "express-session";
 import type { Request } from "express";
 
+// Database-backed throttling has separate real-database, multi-process tests.
+export const accountLoginLimitFixture = async () => 0;
+
 // Browser/unit fixtures deliberately cannot connect to any database.
 // Persistence and capacity are covered by the owned-cluster integration suite.
 export function sessionFixture() {

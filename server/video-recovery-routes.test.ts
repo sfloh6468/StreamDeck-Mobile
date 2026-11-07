@@ -4,10 +4,11 @@ import express from "express";
 import { createServer } from "node:http";
 import { registerRoutes } from "./routes";
 import { storage } from "./storage";
-import { sessionFixture } from "../tests/session-fixture";
+import { sessionFixture, accountLoginLimitFixture } from "../tests/session-fixture";
 import { hashAccountPassword } from "./account-password";
 
 test("authenticated manager replaces a shared video; guest visibility and permissions remain correct", async () => {
+  process.env.NODE_ENV = "test";
   const originalFetch = global.fetch;
   const originals = new Map<string, any>();
   const mock = (key: string, fn: any) => { originals.set(key, (storage as any)[key]); (storage as any)[key] = fn; };
@@ -19,6 +20,7 @@ test("authenticated manager replaces a shared video; guest visibility and permis
   for (const account of accounts) account.password = await hashAccountPassword(account.password);
   let video: any = { id: 7, userId: 2, title: "Fixture", youtubeUrl: "https://youtu.be/abcdefghijk", isAvailable: false };
   mock("getUsersByUsername", async (name: string) => accounts.filter(u => u.username === name));
+  mock("getUserByUsername", async (name: string) => accounts.find(u => u.username === name));
   mock("getUser", async (id: number) => accounts.find(u => u.id === id));
   mock("getAllowedIps", async () => []);
   mock("getVideo", async () => video);
@@ -28,7 +30,7 @@ test("authenticated manager replaces a shared video; guest visibility and permis
   const app = express();
   app.use(express.json());
   const server = createServer(app);
-  await registerRoutes(server, app, sessionFixture());
+  await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture);
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const request = (path: string, cookie = "", method = "GET", body?: any) => originalFetch(base + path, {

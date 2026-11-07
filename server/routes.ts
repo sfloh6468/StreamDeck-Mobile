@@ -2,6 +2,7 @@ import type { Express } from "express";
 import type { Server } from "http";
 import { storage } from "./storage";
 import { isAccountPasswordHash, verifyAccountPassword } from "./account-password";
+import { accountLoginSource, consumeAccountLogin } from "./account-login-limit";
 import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
 import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS } from "./session-store";
@@ -27,7 +28,11 @@ export async function registerRoutes(
   httpServer: Server,
   app: Express,
   sessions: { store: session.Store; admit: typeof admitSession } = { store: sessionStore, admit: admitSession },
+  accountLoginLimiter: typeof consumeAccountLogin = consumeAccountLogin,
 ): Promise<Server> {
+  if (accountLoginLimiter !== consumeAccountLogin && process.env.NODE_ENV !== "test") {
+    throw new Error("Account login limiter overrides are only permitted in tests");
+  }
   const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || "streamdeck-tv-secret",
     resave: false,
@@ -116,10 +121,25 @@ export async function registerRoutes(
       return res.status(400).json({ message: "Username and password required" });
     }
 
+    let retryAfter: number;
+    try {
+      retryAfter = await accountLoginLimiter(accountLoginSource(req), username);
+    } catch {
+      // Never fall back to unprotected, expensive password checks.
+      return res.status(503).set("Retry-After", "30").json({
+        message: "Sign-in is temporarily unavailable. Please try again in 30 seconds.",
+        retryAfter: 30,
+      });
+    }
     let pmsStay: StayReference | undefined;
     const matchingUsers = await storage.getUsersByUsername(username);
+    if (!retryAfter && matchingUsers.length === 0) {
+      // Do equivalent password work for unknown names; do not expose existence
+      // through a fast rejection. This is never run after the shared limit.
+      await verifyAccountPassword(password, `$account$scrypt$v1$${"0".repeat(32)}$${"0".repeat(128)}`);
+    }
     let user;
-    for (const candidate of matchingUsers) {
+    for (const candidate of retryAfter ? [] : matchingUsers) {
       if (!await verifyAccountPassword(password, candidate.password)) continue;
       if (!isAccountPasswordHash(candidate.password) &&
           !await storage.upgradeUserPassword(candidate.id, candidate.password)) continue;
@@ -162,6 +182,12 @@ export async function registerRoutes(
     }
 
     if (!user) {
+      if (retryAfter) {
+        return res.status(429).set("Retry-After", String(retryAfter)).json({
+          message: `Too many sign-in attempts. Please try again in ${retryAfter} seconds.`,
+          retryAfter,
+        });
+      }
       return res.status(401).json({ message: "Invalid credentials" });
     }
     if (!user.isActive && user.role === "hotel") {

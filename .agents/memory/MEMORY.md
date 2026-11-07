@@ -7,3 +7,4 @@
 - [Room import decisions](room-import-decisions.md) — additive batches must preserve existing passes and reconcile unknown save outcomes before retry.
 - [Account password rollout](account-password-rollout.md) — never restore plaintext for rollback; coordinate hash-aware instances and explicitly migrate dormant accounts.
 - [Room browsing snapshots](room-browsing.md) — preserve cross-page print selections when moving from complete hotel snapshots to server pagination.
+- [Login throttle boundaries](login-throttle-boundaries.md) — guest fallback availability and proxy trust must remain explicit when changing password limits.

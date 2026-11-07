@@ -2,7 +2,7 @@
 import express from "express";
 import { createServer } from "node:http";
 import path from "node:path";
-import { sessionFixture } from "../session-fixture";
+import { sessionFixture, accountLoginLimitFixture } from "../session-fixture";
 import { hashAccountPassword } from "../../server/account-password";
 
 process.env.DATABASE_URL = "postgresql://fixture:fixture@127.0.0.1:1/never_connect";
@@ -111,7 +111,7 @@ global.fetch = async input => {
 const app = express();
 app.use(express.json());
 const server = createServer(app);
-await registerRoutes(server, app, sessionFixture());
+await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture);
 app.use(express.static(path.resolve("dist/public")));
 app.get("/{*path}", (_req, res) => res.sendFile(path.resolve("dist/public/index.html")));
 server.listen(0, "127.0.0.1", () => {

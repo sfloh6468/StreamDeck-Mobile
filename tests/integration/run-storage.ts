@@ -61,6 +61,7 @@ try {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/room-access.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/sessions.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/account-passwords.test.ts"], testEnv);
+  await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/account-login-limit.test.ts"], testEnv);
   }
 } finally {
   cleanup();

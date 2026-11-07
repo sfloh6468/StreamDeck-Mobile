@@ -166,6 +166,12 @@ export const hotelRooms = pgTable("hotel_rooms", {
 }, table => [unique().on(table.hotelId, table.roomNumber)]);
 export type HotelRoom = typeof hotelRooms.$inferSelect;
 
+export const accountLoginLimits = pgTable("account_login_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, table => [index("account_login_limits_expiry_idx").on(table.expiresAt)]);
+
 export const roomLoginLimits = pgTable("room_login_limits", {
   key: text("key").primaryKey(),
   attempts: integer("attempts").notNull(),

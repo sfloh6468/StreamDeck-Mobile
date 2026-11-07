@@ -2,13 +2,21 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { createServer } from "node:http";
-import { sessionFixture } from "../tests/session-fixture";
+import { sessionFixture, accountLoginLimitFixture } from "../tests/session-fixture";
 import { hashAccountPassword } from "./account-password";
 
 test("real signed-in service routes isolate contact context, PMS stays and hotel settings", async () => {
+  process.env.NODE_ENV = "test";
   process.env.DATABASE_URL = "postgresql://fixture:fixture@127.0.0.1:1/never_connect";
   const { storage } = await import("./storage");
   const { registerRoutes } = await import("./routes");
+  process.env.NODE_ENV = "production";
+  const guardApp = express();
+  await assert.rejects(
+    registerRoutes(createServer(guardApp), guardApp, sessionFixture(), accountLoginLimitFixture),
+    /only permitted in tests/,
+  );
+  process.env.NODE_ENV = "test";
   const originals = new Map<string, unknown>();
   for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(storage))) {
     if (key === "constructor") continue;
@@ -42,7 +50,7 @@ test("real signed-in service routes isolate contact context, PMS stays and hotel
   });
   const app = express(); app.use(express.json());
   const server = createServer(app);
-  await registerRoutes(server, app, sessionFixture());
+  await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture);
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const request = (path: string, cookie = "", method = "GET", body?: object) => fetch(base + path, {
