@@ -71,6 +71,33 @@ test("room QR stays use real database lifecycle and scoped authentication", asyn
     assert.equal((await issue(room, "Loh", { expiresAt: new Date(0).toISOString() })).status, 400);
   });
 
+  await t.test("reviewed imports preserve identifiers, skip malformed/duplicate rows and isolate hotels", async () => {
+    const path = `/api/room-access/hotels/${hotel.id}/rooms/import`;
+    const text = 'roomNumber\r\n"0007"\r\n12A\r\n0007\r\nbad,row\r\n\r\n001A\r\n../bad';
+    assert.equal((await anon(path, "POST", { text })).status, 403);
+    const preview = await staff(path, "POST", { text });
+    assert.deepEqual(preview.body.rows.map((r: any) => r.status), ["ready", "ready", "duplicate", "invalid", "invalid", "existing", "invalid"]);
+    assert.equal(await roomStore.find(hotel.id, "0007"), undefined);
+    const saved = await staff(path, "POST", { text, save: true });
+    assert.deepEqual(saved.body.created.sort(), ["0007", "12A"]);
+    assert.equal(saved.body.skipped, 5);
+    assert.deepEqual((await staff(path, "POST", { text, save: true })).body.created, []);
+    assert.deepEqual((await staff(`/api/room-access/hotels/${other.id}/rooms/import`, "POST", { text: "0007", save: true })).body.created, ["0007"]);
+    assert.equal((await staff(path, "POST", { text: Array(502).fill("x").join("\n") })).status, 400);
+    assert.equal((await staff(path, "POST", { text: 123 })).status, 400);
+    assert.equal((await staff(`/api/room-access/hotels/${manager.id}/rooms/import`, "POST", { text: "x" })).status, 404);
+    const concurrent = await Promise.all([staff(path, "POST", { text: "race001", save: true }), staff(path, "POST", { text: "race001", save: true })]);
+    assert.equal(concurrent.reduce((n, r) => n + r.body.created.length, 0), 1);
+  });
+
+  await t.test("database batch failure is atomic and retry does not duplicate successful rooms", async () => {
+    // PostgreSQL rejects the second row; the first must also be rolled back.
+    await assert.rejects(roomStore.createBatch(hotel.id, ["atomic001", null as any]));
+    assert.equal(await roomStore.find(hotel.id, "atomic001"), undefined);
+    assert.deepEqual(await roomStore.createBatch(hotel.id, ["atomic001"]), [{ roomNumber: "atomic001" }]);
+    assert.deepEqual(await roomStore.createBatch(hotel.id, ["atomic001"]), []);
+  });
+
   await t.test("password hashing, scoped login, WhatsApp identity, replacement and checkout", async () => {
     let room = (await roomStore.find(hotel.id, "001A"))!;
     const issued = await issue(room, "Loh & 王");

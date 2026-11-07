@@ -7,6 +7,7 @@ import { validateGuestContact } from "@shared/service-links";
 import { storage } from "./storage";
 import { roomStore } from "./room-access-store";
 import { stayReference } from "./guest-contact";
+import { previewRoomImport } from "@shared/room-import";
 
 const scrypt = promisify(scryptCallback);
 export type RoomPass = { roomId: number; version: string };
@@ -98,6 +99,19 @@ export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
     if (!hotel) return res.status(404).json({ message: "Hotel not found." });
     res.json({ hotel: { id: hotel.id, hotelName: hotel.hotelName, pmsEnabled: hotel.pmsEnabled },
       rooms: await Promise.all((await roomStore.list(hotel.id)).map(r => roomState(r, hotel))) });
+  }));
+  app.post("/api/room-access/hotels/:id/rooms/import", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    const hotel = await hotelById(positiveId.parse(req.params.id));
+    if (!hotel) return res.status(404).json({ message: "Hotel not found." });
+    const input = z.object({ text: z.string().min(1).max(25000), save: z.boolean().default(false) }).parse(req.body);
+    let rows;
+    try { rows = previewRoomImport(input.text, (await roomStore.list(hotel.id)).map(r => r.roomNumber)); }
+    catch { return res.status(400).json({ message: "Import at most 500 rooms at a time." }); }
+    if (!input.save) return res.json({ rows });
+    const created = await roomStore.createBatch(hotel.id, rows.filter(r => r.status === "ready").map(r => r.roomNumber));
+    res.json({ rows, created: created.map(r => r.roomNumber),
+      skipped: rows.length - created.length });
   }));
   app.post("/api/room-access/hotels/:id/rooms", safe(async (req, res) => {
     if (!await staff(req, res)) return;

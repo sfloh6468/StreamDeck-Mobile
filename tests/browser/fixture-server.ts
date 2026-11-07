@@ -45,6 +45,14 @@ Object.assign(roomStore, {
       passwordHash: null, version: null, expiresAt: null, pmsGuestId: null, pmsFingerprint: null };
     rooms.push(room); return room;
   },
+  createBatch: async (hotelId: number, numbers: string[]) => {
+    const created = [];
+    for (const number of numbers) {
+      const room = await roomStore.create(hotelId, number);
+      if (room) created.push({ roomNumber: room.roomNumber });
+    }
+    return created;
+  },
   change: async (id: number, version: string | null, values: object) => {
     const room = rooms.find(r => r.id === id && r.version === version);
     return room ? Object.assign(room, values) : undefined;

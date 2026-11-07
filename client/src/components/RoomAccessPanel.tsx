@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { apiRequest } from "@/lib/queryClient";
 import { useAccessHotels, useAccessRooms, issueRoomPass, roomAccessError, roomStayUrl, exactExpiry, type AccessRoom, type AccessHotel } from "@/hooks/use-room-access";
 import { printRoomAccess } from "@/components/RoomAccessPrint";
+import { RoomBatchImport } from "@/components/RoomBatchImport";
+import { RoomBatchPrint } from "@/components/RoomBatchPrint";
 import "@/components/room-access.css";
 
 const dialogClass = "ra-surface w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto rounded-2xl border-white/10 bg-card";
@@ -94,6 +96,10 @@ function HotelRooms({ hotelId }: { hotelId: number }) {
       </form>
       {error && <p role="alert" className="ra-error">{error}</p>}
       {notice && <p role="status" className="text-sm text-emerald-200">{notice}</p>}
+      {rooms.data && <>
+        <RoomBatchImport hotelId={hotelId} onRefresh={refresh} />
+        <RoomBatchPrint hotel={rooms.data.hotel} rooms={rooms.data.rooms} />
+      </>}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-end justify-between">
         <label className="ra-field flex-1" htmlFor="search-access-room"><span className="flex items-center gap-2"><Search className="h-4 w-4" />Find a room or guest</span><input id="search-access-room" className="ra-input" value={search} onChange={e => setSearch(e.target.value)} type="search" /></label>
         <button className="ra-button shrink-0" onClick={() => { setError(""); void rooms.refetch(); }} disabled={rooms.isFetching}><RefreshCw className="h-4 w-4" />Refresh rooms</button>

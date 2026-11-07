@@ -4,3 +4,4 @@
 - [Guest contact privacy](guest-contact-privacy.md) — session-only contact data, PMS stay identity checks, and auth-cache clearing constraints.
 - [PMS departure times](pms-departure-time.md) — timezone-qualified departure timestamps can control expiry; ambiguous dates require explicit front-desk expiry.
 - [Shared sessions](session-persistence.md) — prevent late writes from reviving logout; keep replacement atomic and avoid validation pool starvation.
+- [Room import decisions](room-import-decisions.md) — additive batches must preserve existing passes and reconcile unknown save outcomes before retry.

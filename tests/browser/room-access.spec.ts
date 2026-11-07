@@ -30,6 +30,71 @@ async function staffLogin(page: Page, appUrl: string, name = "manager") {
   await page.getByTestId("select-room-access-hotel").selectOption("2");
 }
 
+test("batch import review, failed response recovery and multi-page local QR printing", async ({ page, appUrl }, info) => {
+  await staffLogin(page, appUrl);
+  await page.getByText("Import rooms in batches", { exact: true }).click();
+  await page.getByLabel("Room file", { exact: true }).setInputFiles({
+    name: "rooms.csv", mimeType: "text/csv", buffer: Buffer.from('roomNumber\n"001"\n12A\n001\nbad,row\n\n003\n004\n005\n006\n007'),
+  });
+  await page.getByRole("button", { name: "Preview import", exact: true }).click();
+  await expect(page.getByLabel("Import preview")).toContainText("Repeated in this import");
+  await expect(page.getByLabel("Import preview")).toContainText("(empty)");
+  await expect(page.getByTestId("room-access-1")).toHaveCount(0);
+  // Simulate a lost response after the server committed. Preview must reconcile.
+  await page.route("**/rooms/import", async route => {
+    if (route.request().postDataJSON().save) {
+      await route.fetch();
+      await route.abort();
+    } else await route.continue();
+  });
+  await page.getByRole("button", { name: "Confirm import of ready rooms" }).click();
+  await expect(page.getByRole("alert")).toContainText("Preview again");
+  await page.unroute("**/rooms/import");
+  await page.getByRole("button", { name: "Preview import", exact: true }).click();
+  await expect(page.getByLabel("Import preview")).toContainText("Already in this hotel");
+  await expect(page.getByRole("button", { name: "Confirm import of ready rooms" })).toBeDisabled();
+  await expect(page.getByTestId("room-access-1")).toContainText("001");
+  await page.getByText("Print multi-room QR sheets", { exact: true }).click();
+  await page.getByRole("button", { name: "Select all rooms", exact: true }).click();
+  await page.getByRole("button", { name: "Preview 7 room QRs" }).click();
+  await expect(page.getByLabel("QR sheet preview").locator("img")).toHaveCount(7);
+  await expect(page.getByLabel("QR sheet preview")).toContainText("https://streamdeck.tv/stay/2/001");
+  await page.screenshot({ path: info.outputPath("batch-qr-preview.jpg") });
+  // Stub only the browser print dialog, leaving the actual print document intact.
+  await page.evaluate(() => {
+    const original = document.createElement.bind(document);
+    document.createElement = ((...args: any[]) => {
+      const node = (original as any)(...args);
+      if (args[0] === "iframe") {
+        const append = document.body.appendChild.bind(document.body);
+        document.body.appendChild = ((child: any) => {
+          const result = append(child);
+          if (child === node) {
+            child.contentWindow.print = () => {};
+            document.body.appendChild = append;
+          }
+          return result;
+        }) as any;
+      }
+      return node;
+    }) as any;
+  });
+  for (const paper of ["A4", "Letter"]) {
+    await page.getByLabel("Paper size").selectOption(paper);
+    await page.getByRole("button", { name: "Print QR sheets", exact: true }).click();
+    const frame = page.frameLocator('iframe[title="Room QR sheets"]');
+    await expect(frame.locator(".card")).toHaveCount(7);
+    await expect(frame.locator(".sheet")).toHaveCount(2);
+    expect(await frame.locator("style").textContent()).toContain(`size:${paper}`);
+    expect(await frame.locator(".card").evaluateAll(cards => cards.every(card => card.scrollHeight <= card.clientHeight))).toBe(true);
+    await expect(frame.locator("body")).not.toContainText("fixture-only");
+    await expect(frame.locator("body")).toContainText("https://streamdeck.tv/stay/2/001");
+  }
+  await page.getByTestId("select-room-access-hotel").selectOption("3");
+  await expect(page.getByLabel("QR sheet preview")).toHaveCount(0);
+  await expect(page.getByTestId("room-access-1")).toHaveCount(0);
+});
+
 test("front desk issues a room pass; guest QR login supplies WhatsApp identity and checkout revokes it", async ({ page, browser, appUrl }, info) => {
   test.setTimeout(90_000);
   page.on("dialog", dialog => dialog.accept());

@@ -80,7 +80,8 @@ export async function issueRoomPass(room: AccessRoom, guestName: string, expires
 }
 
 export function roomStayUrl(hotelId: number, roomNumber: string) {
-  return `${window.location.origin}/stay/${hotelId}/${encodeURIComponent(roomNumber)}`;
+  // Verified published custom domain; never encode development hosts or credentials.
+  return `https://streamdeck.tv/stay/${hotelId}/${encodeURIComponent(roomNumber)}`;
 }
 
 export function exactExpiry(value: string | null) {

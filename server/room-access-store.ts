@@ -16,6 +16,12 @@ export const roomStore = {
   async create(hotelId: number, roomNumber: string) {
     return (await db.insert(hotelRooms).values({ hotelId, roomNumber }).onConflictDoNothing().returning())[0];
   },
+  async createBatch(hotelId: number, numbers: string[]) {
+    // A single statement is atomic: failures cannot leave half an import saved.
+    if (!numbers.length) return [];
+    return db.insert(hotelRooms).values(numbers.map(roomNumber => ({ hotelId, roomNumber })))
+      .onConflictDoNothing().returning({ roomNumber: hotelRooms.roomNumber });
+  },
   async change(id: number, expectedVersion: string | null, values: Partial<HotelRoom>) {
     return (await db.update(hotelRooms).set(values).where(and(eq(hotelRooms.id, id),
       expectedVersion === null ? isNull(hotelRooms.version) : eq(hotelRooms.version, expectedVersion))).returning())[0];
