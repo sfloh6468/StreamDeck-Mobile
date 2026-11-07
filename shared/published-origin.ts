@@ -1,5 +1,13 @@
 // Verified deployment default. Override with PUBLISHED_ORIGIN at build time.
 export const DEFAULT_PUBLISHED_ORIGIN = "https://streamdeck.tv";
+export const DESTINATION_IDENTITY_PATH = "/api/qr-destination-identity";
+export const DESTINATION_IDENTITY = "streamdeck-room-access-v1";
+export type DestinationHealth = {
+  origin: string;
+  status: "healthy" | "timeout" | "dns" | "tls" | "network" | "http" | "wrong-app";
+  message: string;
+  checkedAt: string;
+};
 
 export function publishedOrigin(value: string | undefined): string {
   const input = value === undefined ? DEFAULT_PUBLISHED_ORIGIN : value;

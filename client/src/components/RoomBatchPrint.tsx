@@ -4,6 +4,7 @@ import { roomStayUrl, type AccessHotel, type AccessRoom } from "@/hooks/use-room
 import { printRoomQrSheets, type RoomQrCard } from "./RoomAccessPrint";
 import { PUBLISHED_ORIGIN } from "@/lib/published-origin";
 import { RoomPagination, useRoomPages } from "./RoomPagination";
+import { DestinationHealthNotice } from "./DestinationHealthNotice";
 
 export function RoomBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: AccessRoom[] }) {
   // Remount all selection and generation state at the hotel boundary.
@@ -31,6 +32,7 @@ function HotelBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: AccessRo
     <summary className="cursor-pointer text-white">Print multi-room QR sheets</summary>
     <div className="space-y-3 mt-4">
       <p className="ra-note">Six room cards per page, with cut lines. Links use {PUBLISHED_ORIGIN}, the published site. QRs are generated on this device and contain no credentials. Select up to 500 rooms.</p>
+      <DestinationHealthNotice />
       <div className="flex flex-wrap gap-2"><button className="ra-button" disabled={pending || rooms.length > 500} onClick={() => change(new Set(rooms.map(r => r.id)))}>Select all rooms</button><button className="ra-button" disabled={pending} onClick={() => change(new Set())}>Clear selection</button></div>
       <label className="ra-field">Find rooms to print<input className="ra-input" type="search" value={browse.search} onChange={e => browse.setSearch(e.target.value)} /></label>
       <p className="ra-note" role="status">{selected.size} of 500 rooms selected across all pages.</p>

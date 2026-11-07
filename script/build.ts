@@ -1,6 +1,7 @@
 import { build as esbuild } from "esbuild";
 import { build as viteBuild } from "vite";
 import { rm, readFile } from "fs/promises";
+import { publishedOrigin } from "../shared/published-origin";
 
 // server deps to bundle to reduce openat(2) syscalls
 // which helps cold start times
@@ -54,6 +55,7 @@ async function buildAll() {
     outfile: "dist/index.cjs",
     define: {
       "process.env.NODE_ENV": '"production"',
+      "process.env.PUBLISHED_ORIGIN": JSON.stringify(publishedOrigin(process.env.PUBLISHED_ORIGIN)),
     },
     minify: true,
     external: externals,

@@ -30,6 +30,37 @@ async function staffLogin(page: Page, appUrl: string, name = "manager") {
   await page.getByTestId("select-room-access-hotel").selectOption("2");
 }
 
+test("QR destination check is staff-only and shows health warnings and retry", async ({ page, appUrl }) => {
+  expect((await page.request.get(`${appUrl}/api/room-access/destination-health`)).status()).toBe(403);
+  expect(await (await page.request.get(`${appUrl}/api/qr-destination-identity`)).json()).toEqual({ app: "streamdeck-room-access-v1" });
+  await staffLogin(page, appUrl);
+  expect((await page.request.get(`${appUrl}/api/room-access/destination-health?url=https://other.example.com`)).status()).toBe(400);
+  await page.getByText("Print multi-room QR sheets", { exact: true }).click();
+  const notice = page.getByLabel("QR destination health");
+  await expect(notice).toContainText("has not been checked");
+  let status = "timeout";
+  await page.route("**/api/room-access/destination-health", async route => {
+    await route.fulfill({ json: {
+      origin: status === "mismatch" ? "https://other.example.com" : "https://streamdeck.tv",
+      status: status === "mismatch" ? "healthy" : status,
+      message: status === "timeout" ? "Destination check timed out." : "Destination is reachable over HTTPS.",
+      checkedAt: new Date().toISOString(),
+    } });
+  });
+  await notice.getByRole("button").click();
+  await expect(notice).toContainText("Warning: Destination check timed out.");
+  status = "healthy";
+  await notice.getByRole("button").click();
+  await expect(notice).toContainText("Destination is reachable over HTTPS.");
+  status = "mismatch";
+  await notice.getByRole("button").click();
+  await expect(notice).toContainText("server checked a different origin");
+  await page.unroute("**/api/room-access/destination-health");
+  await page.route("**/api/room-access/destination-health", route => route.fulfill({ status: 403 }));
+  await notice.getByRole("button").click();
+  await expect(notice.getByRole("alert")).toContainText("Staff access required");
+});
+
 test("large hotel browsing preserves selections across pages and search with a 500-room cap", async ({ page, appUrl }) => {
   test.setTimeout(120_000);
   await staffLogin(page, appUrl);

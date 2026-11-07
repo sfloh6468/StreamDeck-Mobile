@@ -8,6 +8,8 @@ import { storage } from "./storage";
 import { roomStore } from "./room-access-store";
 import { stayReference } from "./guest-contact";
 import { previewRoomImport } from "@shared/room-import";
+import { checkDestination } from "./destination-health";
+import { DESTINATION_IDENTITY, DESTINATION_IDENTITY_PATH } from "@shared/published-origin";
 
 const scrypt = promisify(scryptCallback);
 export type RoomPass = { roomId: number; version: string };
@@ -100,6 +102,15 @@ export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
     const hotel = await storage.getUser(id);
     return hotel?.role === "hotel" && !hotel.parentUserId ? hotel : null;
   }
+  // Public, static identity only. This never probes anything or touches guest login.
+  app.get(DESTINATION_IDENTITY_PATH, (_req, res) => {
+    res.set("Cache-Control", "no-store").json({ app: DESTINATION_IDENTITY });
+  });
+  app.get("/api/room-access/destination-health", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    if (Object.keys(req.query).length) return res.status(400).json({ message: "This check accepts no target or query parameters." });
+    res.json(await checkDestination());
+  }));
   app.get("/api/room-access/hotels", safe(async (req, res) => {
     if (!await staff(req, res)) return;
     res.json((await storage.getUsers()).filter(u => u.role === "hotel" && !u.parentUserId)
