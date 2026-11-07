@@ -35,6 +35,29 @@ async function library(page: Page) {
   await page.getByTestId("button-language-English").click();
   await page.getByTestId("button-category-Musical").click();
 }
+
+test("manager can save an email, opt out and keep the setting after reload", async ({ page, appUrl }) => {
+  await login(page, `${appUrl}/?view=manager`, "manager");
+  const settings = page.getByRole("region", { name: "Video health emails" });
+  await expect(settings).toBeVisible();
+  await expect(settings.getByText(/Email delivery is not configured/)).toBeVisible();
+  const email = settings.getByLabel("Manager email");
+  const enabled = settings.getByLabel("Email me when videos go unavailable");
+  await email.fill("manager@example.com");
+  await enabled.uncheck();
+  await settings.getByRole("button", { name: "Save email preferences" }).click();
+  await expect(page.getByText("Email preferences saved").first()).toBeVisible();
+  await page.reload();
+  await expect(email).toHaveValue("manager@example.com");
+  await expect(enabled).not.toBeChecked();
+  await enabled.check();
+  await settings.getByRole("button", { name: "Save email preferences" }).click();
+  await expect(page.getByText("Email preferences saved").first()).toBeVisible();
+  await page.reload();
+  await expect(enabled).toBeChecked();
+  await expect(page.getByRole("heading", { name: "Select a User Account" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
 async function fits(page: Page, testId: string) {
   const box = await page.getByTestId(testId).boundingBox();
   expect(box).not.toBeNull();

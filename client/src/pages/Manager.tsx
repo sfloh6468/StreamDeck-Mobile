@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { RoomAccessEntry } from "@/components/RoomAccessPanel";
+import { VideoHealthEmailSettings } from "@/components/VideoHealthEmailSettings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
@@ -478,6 +479,7 @@ export default function Manager({ user }: { user: AuthUser }) {
       </header>
 
       <main className="container mx-auto px-6 py-8 md:px-12">
+        {!selectedUser && <VideoHealthEmailSettings />}
         {!selectedUser ? (
           <div>
             <div className="flex items-center gap-3 mb-6">

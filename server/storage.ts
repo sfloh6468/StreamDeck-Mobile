@@ -4,12 +4,16 @@ import { admissionPool, lockAccountSessions, revokeAccountSessions } from "./ses
 import { eq, and, inArray, or } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 import { hashAccountPassword, isAccountPasswordHash, verifyAccountPassword } from "./account-password";
+import { videoHealthDigests, type VideoHealthDigestItem } from "@shared/schema";
+import type { Health } from "./video-probe";
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   getUsersByUsername(username: string): Promise<User[]>;
   getUsers(): Promise<User[]>;
+  updateVideoHealthEmailSettings(id: number, data: { email: string | null; videoHealthEmailsEnabled: boolean }): Promise<void>;
+  recordScheduledVideoHealth(checks: { video: Video; health: Health }[]): Promise<void>;
   createUser(user: InsertUser): Promise<User>;
   updateUserPassword(id: number, password: string): Promise<boolean>;
   upgradeUserPassword(id: number, expected: string): Promise<boolean>;
@@ -90,6 +94,48 @@ export class DatabaseStorage implements IStorage {
 
   async getUsers(): Promise<User[]> {
     return await db.select().from(users);
+  }
+
+  async updateVideoHealthEmailSettings(id: number, data: { email: string | null; videoHealthEmailsEnabled: boolean }): Promise<void> {
+    await db.transaction(async tx => {
+      await tx.update(users).set(data).where(eq(users.id, id));
+      // Explicit opt-out or removing an address also cancels queued deliveries.
+      if (!data.videoHealthEmailsEnabled || !data.email) {
+        await tx.update(videoHealthDigests).set({ cancelledAt: new Date() })
+          .where(and(eq(videoHealthDigests.managerId, id), sql`${videoHealthDigests.sentAt} IS NULL`));
+      }
+    });
+  }
+
+  async recordScheduledVideoHealth(checks: { video: Video; health: Health }[]): Promise<void> {
+    await db.transaction(async tx => {
+      const newlyUnavailable: Video[] = [];
+      // Lock in a consistent order across scheduler instances. URL changes made
+      // while probes were running must never generate stale alerts.
+      for (const { video, health } of [...checks].sort((a, b) => a.video.id - b.video.id)) {
+        if (health.status === "unknown") continue;
+        const [current] = await tx.select().from(videos).where(eq(videos.id, video.id)).for("update");
+        if (!current || current.youtubeUrl !== video.youtubeUrl) continue;
+        await tx.update(videos).set({ isAvailable: health.status === "available", lastCheckedAt: new Date() })
+          .where(eq(videos.id, current.id));
+        if (current.isAvailable && health.status === "unavailable") newlyUnavailable.push(current);
+      }
+      if (!newlyUnavailable.length) return;
+      const accounts = await tx.select().from(users);
+      const managers = accounts.filter(u => u.role === "manager" && u.isActive && u.email && u.videoHealthEmailsEnabled);
+      if (!managers.length) return;
+      const shares = await tx.select().from(videoShares).where(inArray(videoShares.videoId, newlyUnavailable.map(v => v.id)));
+      const hotels: VideoHealthDigestItem[] = [];
+      for (const hotel of accounts.filter(u => u.role === "hotel" && !u.parentUserId && u.isActive)) {
+        const affected = newlyUnavailable.filter(v => v.userId === hotel.id ||
+          shares.some(s => s.videoId === v.id && s.userId === hotel.id));
+        if (affected.length) hotels.push({
+          hotelId: hotel.id, hotelName: hotel.hotelName || hotel.username,
+          videos: affected.map(v => ({ id: v.id, title: v.title, youtubeUrl: v.youtubeUrl })),
+        });
+      }
+      if (hotels.length) await tx.insert(videoHealthDigests).values(managers.map(manager => ({ managerId: manager.id, hotels })));
+    });
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {

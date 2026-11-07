@@ -16,6 +16,8 @@ export const users = pgTable("users", {
   credentialVersion: integer("credential_version").notNull().default(0),
   role: text("role").notNull().default("hotel"),
   hotelName: text("hotel_name"),
+  email: text("email"),
+  videoHealthEmailsEnabled: boolean("video_health_emails_enabled").notNull().default(true),
   logoUrl: text("logo_url"),
   isActive: boolean("is_active").notNull().default(true),
   parentUserId: integer("parent_user_id"),
@@ -61,6 +63,28 @@ export const videoShares = pgTable("video_shares", {
 }, (table) => [
   unique().on(table.videoId, table.userId),
 ]);
+
+export type VideoHealthDigestItem = {
+  hotelId: number;
+  hotelName: string;
+  videos: { id: number; title: string; youtubeUrl: string }[];
+};
+
+// Durable outbox: availability changes and their digests commit together.
+export const videoHealthDigests = pgTable("video_health_digests", {
+  id: serial("id").primaryKey(),
+  managerId: integer("manager_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  hotels: jsonb("hotels").$type<VideoHealthDigestItem[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+  sentAt: timestamp("sent_at", { withTimezone: true }),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+}, table => [index("video_health_digests_pending_idx").on(table.nextAttemptAt)]);
+
+export const videoHealthEmailSettingsSchema = z.object({
+  email: z.union([z.string().trim().email().max(254), z.literal(""), z.null()]),
+  videoHealthEmailsEnabled: z.boolean(),
+}).strict().transform(value => ({ ...value, email: value.email || null }));
 
 export const allowedIps = pgTable("allowed_ips", {
   id: serial("id").primaryKey(),

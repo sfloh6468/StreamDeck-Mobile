@@ -16,7 +16,7 @@ const accounts: any[] = [
   { id: 2, username: "owner", role: "hotel" },
   { id: 3, username: "shared", role: "hotel" },
   { id: 4, username: "room", role: "hotel", parentUserId: 2 },
-].map(u => ({ parentUserId: null, ...u, password: "fixture-only", hotelName: `Fixture ${u.username}`, isActive: true }));
+].map(u => ({ parentUserId: null, email: null, videoHealthEmailsEnabled: true, ...u, password: "fixture-only", hotelName: `Fixture ${u.username}`, isActive: true }));
 const serviceFixture = process.env.SERVICE_FIXTURE === "1";
 const roomFixture = process.env.ROOM_FIXTURE === "1";
 const serviceButtons: any[] = serviceFixture ? [
@@ -80,6 +80,7 @@ Object.assign(storage, {
   getUsers: async () => accounts,
   getUsersByUsername: async (name: string) => accounts.filter(u => u.username === name),
   getUser: async (id: number) => accounts.find(u => u.id === id),
+  updateVideoHealthEmailSettings: async (id: number, data: object) => { Object.assign(accounts.find(u => u.id === id), data); },
   getAllowedIps: async () => [],
   getPmsEnabledUsers: async () => serviceFixture ? [accounts[1]] : [],
   getAccessCodeByCode: async () => undefined,

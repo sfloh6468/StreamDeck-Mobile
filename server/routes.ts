@@ -4,7 +4,8 @@ import { storage } from "./storage";
 import { isAccountPasswordHash, verifyAccountPassword } from "./account-password";
 import { accountLoginSource, consumeAccountLogin } from "./account-login-limit";
 import { consumeGuestLogin } from "./guest-login-limit";
-import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
+import { insertVideoSchema, insertServiceButtonSchema, videoHealthEmailSettingsSchema } from "@shared/schema";
+import { emailDeliveryConfigured } from "./video-health-email";
 import session from "express-session";
 import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS, CredentialsChangedError } from "./session-store";
 import { pmsManager } from "./pms/manager";
@@ -319,6 +320,26 @@ export async function registerRoutes(
       (req.session as any).guestContact = validateGuestContact(req.body);
       return res.json(await resolveGuestContact(req.session as any));
     } catch (err) { return res.status(400).json({ message: (err as Error).message }); }
+  });
+
+  app.get("/api/manager/video-health-emails", async (req, res) => {
+    const manager = await storage.getUser((req.session as any)?.userId);
+    if (!manager || manager.role !== "manager" || !manager.isActive) return res.status(403).json({ message: "Forbidden" });
+    res.set("Cache-Control", "no-store");
+    return res.json({
+      email: manager.email, videoHealthEmailsEnabled: manager.videoHealthEmailsEnabled,
+      deliveryConfigured: emailDeliveryConfigured(),
+    });
+  });
+
+  app.patch("/api/manager/video-health-emails", async (req, res) => {
+    const manager = await storage.getUser((req.session as any)?.userId);
+    if (!manager || manager.role !== "manager" || !manager.isActive) return res.status(403).json({ message: "Forbidden" });
+    const parsed = videoHealthEmailSettingsSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ message: "Enter a valid email address and notification preference." });
+    await storage.updateVideoHealthEmailSettings(manager.id, parsed.data);
+    res.set("Cache-Control", "no-store");
+    return res.json({ ...parsed.data, deliveryConfigured: emailDeliveryConfigured() });
   });
 
   app.get("/api/users", async (req, res) => {

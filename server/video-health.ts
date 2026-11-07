@@ -1,6 +1,7 @@
 import { storage } from "./storage";
 import type { Video } from "@shared/schema";
 import { probeVideo, type Health } from "./video-probe";
+import { deliverPendingVideoHealthEmails } from "./video-health-email";
 export { searchYouTubeByTitle, type ReplacementSuggestion } from "./youtube-search";
 const CHECK_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
 let isRunning = false;
@@ -67,11 +68,22 @@ export async function runHealthCheckForVideo(id: number) {
 export async function runScheduledHealthCheck() {
   if (isRunning) return;
   isRunning = true;
-  try { await runHealthCheck(await storage.getVideosForHealthCheck(CHECK_INTERVAL_MS)); }
+  try {
+    const checks: { video: Video; health: Health }[] = [];
+    for (const video of await storage.getVideosForHealthCheck(CHECK_INTERVAL_MS)) {
+      checks.push({ video, health: await probeVideo(video.youtubeUrl) });
+      await new Promise(r => setTimeout(r, 100));
+    }
+    await storage.recordScheduledVideoHealth(checks);
+    await deliverPendingVideoHealthEmails();
+  }
   catch (err) { console.error("[VideoHealth] Scheduled check failed", err); }
   finally { isRunning = false; }
 }
 export function startHealthCheckScheduler() {
   setTimeout(() => void runScheduledHealthCheck(), 30_000);
   setInterval(() => void runScheduledHealthCheck(), CHECK_INTERVAL_MS);
+  setInterval(() => void deliverPendingVideoHealthEmails().catch(() => {
+    console.error("[VideoHealthEmail] Pending delivery check failed");
+  }), 60 * 60 * 1000);
 }
