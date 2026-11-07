@@ -30,6 +30,68 @@ async function staffLogin(page: Page, appUrl: string, name = "manager") {
   await page.getByTestId("select-room-access-hotel").selectOption("2");
 }
 
+test("large hotel browsing preserves selections across pages and search with a 500-room cap", async ({ page, appUrl }) => {
+  test.setTimeout(120_000);
+  await staffLogin(page, appUrl);
+  for (let start = 0; start < 1000; start += 500) {
+    const response = await page.request.post(`${appUrl}/api/room-access/hotels/2/rooms/import`, {
+      data: { text: Array.from({ length: 500 }, (_, i) => `L${String(start + i).padStart(4, "0")}`).join("\n"), save: true },
+    });
+    expect(response.ok()).toBe(true);
+  }
+  await page.getByRole("button", { name: "Refresh rooms", exact: true }).click();
+  const list = page.getByLabel("Room access list", { exact: true });
+  const pages = page.getByRole("navigation", { name: "Room list pages" });
+  await expect(list.locator("article")).toHaveCount(25);
+  await expect(pages).toContainText("1000 rooms · Page 1 of 40");
+  await pages.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(list).toContainText("Room L0025");
+  await page.getByLabel("Find a room or guest").fill("L0999");
+  await expect(list.locator("article")).toHaveCount(1);
+  await expect(list).toContainText("Room L0999");
+  await page.getByLabel("Find a room or guest").fill("not-a-room");
+  await expect(page.getByText("No matching rooms", { exact: true })).toBeVisible();
+  await page.getByLabel("Find a room or guest").fill("");
+  await expect(pages).toContainText("Page 1 of 40");
+  await page.getByText("Print multi-room QR sheets", { exact: true }).click();
+  const choices = page.getByLabel("Rooms to print", { exact: true });
+  const printPages = page.getByRole("navigation", { name: "Print selection pages" });
+  await expect(choices.getByRole("checkbox")).toHaveCount(25);
+  await expect(page.getByRole("button", { name: "Select all rooms", exact: true })).toBeDisabled();
+  await choices.getByRole("checkbox", { name: "Room L0000", exact: true }).check();
+  await printPages.getByRole("button", { name: "Next", exact: true }).click();
+  await choices.getByRole("checkbox", { name: "Room L0025", exact: true }).check();
+  await page.getByLabel("Find rooms to print").fill("L0999");
+  await choices.getByRole("checkbox", { name: "Room L0999", exact: true }).check();
+  await page.getByRole("button", { name: "Preview 3 room QRs", exact: true }).click();
+  await expect(page.getByLabel("QR sheet preview").locator("img")).toHaveCount(3);
+  await expect(page.getByLabel("QR sheet preview")).toContainText("Room L0000");
+  await expect(page.getByLabel("QR sheet preview")).toContainText("Room L0025");
+  await expect(page.getByLabel("QR sheet preview")).toContainText("Room L0999");
+  await page.getByLabel("Find rooms to print").fill("");
+  await expect(choices.getByRole("checkbox", { name: "Room L0000", exact: true })).toBeChecked();
+  await page.getByRole("button", { name: "Clear selection", exact: true }).click();
+  for (let i = 0; i < 20; i++) {
+    await page.getByRole("button", { name: "Select this page", exact: true }).click();
+    await printPages.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  await expect(page.getByRole("button", { name: "Preview 500 room QRs", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Select this page", exact: true })).toBeDisabled();
+  await expect(choices.getByRole("checkbox").first()).toBeDisabled();
+  await page.getByRole("button", { name: "Refresh rooms", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Preview 500 room QRs", exact: true })).toBeEnabled();
+  // Deleting a selected room prunes it without dropping other pages' choices.
+  page.on("dialog", dialog => dialog.accept());
+  await list.getByRole("button", { name: "Delete Room L0000", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Preview 499 room QRs", exact: true })).toBeEnabled();
+  await page.getByTestId("select-room-access-hotel").selectOption("3");
+  await page.getByText("Print multi-room QR sheets", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Preview 0 room QRs", exact: true })).toBeDisabled();
+  await page.getByTestId("select-room-access-hotel").selectOption("2");
+  await page.getByText("Print multi-room QR sheets", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Preview 0 room QRs", exact: true })).toBeDisabled();
+});
+
 test("batch import review, failed response recovery and multi-page local QR printing", async ({ page, appUrl }, info) => {
   await staffLogin(page, appUrl);
   await page.getByText("Import rooms in batches", { exact: true }).click();

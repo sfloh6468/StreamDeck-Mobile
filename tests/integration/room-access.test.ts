@@ -180,6 +180,30 @@ test("room QR stays use real database lifecycle and scoped authentication", asyn
     assert.ok(pms.id);
   });
 
+  await t.test("large hotel listing reads PMS once and keeps occupancy hotel-scoped", async () => {
+    const large = await storage.createUser({ username: "large-room-fixture", password: "legacy", role: "hotel", hotelName: "Large fixture", pmsEnabled: true });
+    for (let start = 0; start < 1000; start += 500) {
+      await roomStore.createBatch(large.id, Array.from({ length: 500 }, (_, i) => `L${String(start + i).padStart(4, "0")}`));
+    }
+    await storage.createPmsGuest({ userId: large.id, roomNumber: "L0000", guestLastName: "Large Guest", reservationId: "large-stay" });
+    await storage.createPmsGuest({ userId: other.id, roomNumber: "L0001", guestLastName: "Other Hotel Guest", reservationId: "other-stay" });
+    const original = storage.getPmsGuestsByUserId;
+    const calls: number[] = [];
+    storage.getPmsGuestsByUserId = async id => { calls.push(id); return original.call(storage, id); };
+    try {
+      const listed = await staff(`/api/room-access/hotels/${large.id}/rooms`);
+      assert.equal(listed.status, 200);
+      assert.equal(listed.body.rooms.length, 1000);
+      assert.deepEqual(calls, [large.id]);
+      assert.ok(listed.body.rooms.every((room: any) => room.hotelId === large.id));
+      assert.equal(listed.body.rooms.find((room: any) => room.roomNumber === "L0000").pmsGuest.guestLastName, "Large Guest");
+      assert.equal(listed.body.rooms.find((room: any) => room.roomNumber === "L0001").pmsGuest, null);
+      calls.length = 0;
+      await staff(`/api/room-access/hotels/${other.id}/rooms`);
+      assert.deepEqual(calls, [], "manual hotels without PMS-bound passes need no occupancy read");
+    } finally { storage.getPmsGuestsByUserId = original; }
+  });
+
   await t.test("PMS deadline parser rejects ambiguous date-only values and throttling is shared", async () => {
     const { parseDeparture, parseWebhookEvent } = await import("../../server/pms/opera-cloud");
     assert.equal(parseDeparture("2030-01-01"), null);

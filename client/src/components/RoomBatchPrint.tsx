@@ -3,8 +3,15 @@ import QRCode from "qrcode";
 import { roomStayUrl, type AccessHotel, type AccessRoom } from "@/hooks/use-room-access";
 import { printRoomQrSheets, type RoomQrCard } from "./RoomAccessPrint";
 import { PUBLISHED_ORIGIN } from "@/lib/published-origin";
+import { RoomPagination, useRoomPages } from "./RoomPagination";
 
 export function RoomBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: AccessRoom[] }) {
+  // Remount all selection and generation state at the hotel boundary.
+  return <HotelBatchPrint key={hotel.id} hotel={hotel} rooms={rooms.filter(room => room.hotelId === hotel.id)} />;
+}
+
+function HotelBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: AccessRoom[] }) {
+  const browse = useRoomPages(rooms);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [paper, setPaper] = useState<"A4" | "Letter">("A4");
   const [cards, setCards] = useState<RoomQrCard[]>([]);
@@ -15,7 +22,8 @@ export function RoomBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: Ac
   const roomKey = rooms.map(r => `${r.id}:${r.roomNumber}`).join("|");
   useEffect(() => {
     generation.current++; setCards([]);
-    setSelected(previous => new Set(Array.from(previous).filter(id => rooms.some(r => r.id === id))));
+    const ids = new Set(rooms.map(room => room.id));
+    setSelected(previous => new Set(Array.from(previous).filter(id => ids.has(id))));
   }, [roomKey]);
   useEffect(() => () => { generation.current++; cleanup.current?.(); }, []);
   const change = (next: Set<number>) => { generation.current++; setSelected(next); setCards([]); setError(""); };
@@ -24,9 +32,15 @@ export function RoomBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: Ac
     <div className="space-y-3 mt-4">
       <p className="ra-note">Six room cards per page, with cut lines. Links use {PUBLISHED_ORIGIN}, the published site. QRs are generated on this device and contain no credentials. Select up to 500 rooms.</p>
       <div className="flex flex-wrap gap-2"><button className="ra-button" disabled={pending || rooms.length > 500} onClick={() => change(new Set(rooms.map(r => r.id)))}>Select all rooms</button><button className="ra-button" disabled={pending} onClick={() => change(new Set())}>Clear selection</button></div>
+      <label className="ra-field">Find rooms to print<input className="ra-input" type="search" value={browse.search} onChange={e => browse.setSearch(e.target.value)} /></label>
+      <p className="ra-note" role="status">{selected.size} of 500 rooms selected across all pages.</p>
+      <button className="ra-button" disabled={pending || new Set([...Array.from(selected), ...browse.visible.map(room => room.id)]).size > 500 || !browse.visible.length}
+        onClick={() => change(new Set([...Array.from(selected), ...browse.visible.map(room => room.id)]))}>Select this page</button>
       <div className="max-h-48 overflow-auto grid grid-cols-2 gap-2" aria-label="Rooms to print">
-        {rooms.map(room => <label key={room.id} className="text-sm break-all"><input type="checkbox" checked={selected.has(room.id)} disabled={pending || (!selected.has(room.id) && selected.size >= 500)} onChange={e => { const next = new Set(selected); e.target.checked ? next.add(room.id) : next.delete(room.id); change(next); }} /> Room {room.roomNumber}</label>)}
+        {browse.visible.map(room => <label key={room.id} className="text-sm break-all"><input type="checkbox" checked={selected.has(room.id)} disabled={pending || (!selected.has(room.id) && selected.size >= 500)} onChange={e => { const next = new Set(selected); e.target.checked ? next.add(room.id) : next.delete(room.id); change(next); }} /> Room {room.roomNumber}</label>)}
       </div>
+      {!browse.total && <p className="ra-note">No matching rooms. Try a different room number or guest name.</p>}
+      <RoomPagination browse={browse} label="Print selection pages" />
       <label className="ra-field">Paper size<select className="ra-input" value={paper} onChange={e => setPaper(e.target.value as "A4" | "Letter")}><option>A4</option><option>Letter</option></select></label>
       <button className="ra-button" disabled={pending || !selected.size} onClick={async () => {
         const current = ++generation.current;

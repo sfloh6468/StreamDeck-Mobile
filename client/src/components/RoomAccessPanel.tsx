@@ -8,6 +8,7 @@ import { useAccessHotels, useAccessRooms, issueRoomPass, roomAccessError, roomSt
 import { printRoomAccess } from "@/components/RoomAccessPrint";
 import { RoomBatchImport } from "@/components/RoomBatchImport";
 import { RoomBatchPrint } from "@/components/RoomBatchPrint";
+import { RoomPagination, useRoomPages } from "@/components/RoomPagination";
 import "@/components/room-access.css";
 
 const dialogClass = "ra-surface w-[calc(100%-2rem)] max-h-[90dvh] overflow-y-auto rounded-2xl border-white/10 bg-card";
@@ -61,7 +62,8 @@ function HotelRooms({ hotelId }: { hotelId: number }) {
   const rooms = useAccessRooms(hotelId);
   const client = useQueryClient();
   const [roomNumber, setRoomNumber] = useState("");
-  const [search, setSearch] = useState("");
+  const browse = useRoomPages(rooms.data?.rooms ?? []);
+  const { search, setSearch } = browse;
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -82,7 +84,7 @@ function HotelRooms({ hotelId }: { hotelId: number }) {
       if (err instanceof Error && err.message.startsWith("409:")) await refresh();
     } finally { if (mounted.current) setPending(false); }
   };
-  const filtered = rooms.data?.rooms.filter(room => `${room.roomNumber} ${room.guestName || ""}`.toLowerCase().includes(search.toLowerCase())) ?? [];
+  const filtered = browse.visible;
   return (
     <div className="space-y-5">
       {rooms.data && <p className="ra-note">{rooms.data.hotel.pmsEnabled ? "PMS hotel: guest names and departure times come from the current reservation. Rooms without a current PMS guest cannot receive a pass." : "Manual hotel: enter the guest name and choose when their pass expires."}</p>}
@@ -131,6 +133,7 @@ function HotelRooms({ hotelId }: { hotelId: number }) {
           ))}
         </div>
       )}
+      {rooms.data && <RoomPagination browse={browse} label="Room list pages" />}
       {issueRoom && rooms.data && <IssuePassDialog room={issueRoom} hotel={rooms.data.hotel} onClose={() => setIssueRoom(null)} onRefresh={refresh} />}
       {qrRoom && rooms.data && <RoomQrDialog room={qrRoom} hotel={rooms.data.hotel} onClose={() => setQrRoom(null)} />}
     </div>
