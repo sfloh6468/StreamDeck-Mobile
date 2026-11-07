@@ -117,6 +117,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - `shared/schema.ts` — Database schema, Zod insert schemas, TypeScript types, and constant arrays (LANGUAGES, CATEGORIES)
 
 ### Build & Deploy
+- **Room QR destination**: `PUBLISHED_ORIGIN` is an optional, validated build-time HTTPS origin override; the central default preserves existing links. See `docs/room-qr-domain-changes.md` before changing domains, including required old-domain redirects.
 - **Dev**: `npm run dev` runs tsx on `server/index.ts`, Vite dev server is set up as middleware with HMR
 - **Build**: Custom `script/build.ts` runs Vite build for client (outputs to `dist/public`) and esbuild for server (outputs to `dist/index.cjs`)
 - **Production**: `npm start` serves the built assets via Express static file serving with SPA fallback

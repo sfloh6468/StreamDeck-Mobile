@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { roomStayUrl, type AccessHotel, type AccessRoom } from "@/hooks/use-room-access";
 import { printRoomQrSheets, type RoomQrCard } from "./RoomAccessPrint";
+import { PUBLISHED_ORIGIN } from "@/lib/published-origin";
 
 export function RoomBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: AccessRoom[] }) {
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -21,7 +22,7 @@ export function RoomBatchPrint({ hotel, rooms }: { hotel: AccessHotel; rooms: Ac
   return <details className="ra-card">
     <summary className="cursor-pointer text-white">Print multi-room QR sheets</summary>
     <div className="space-y-3 mt-4">
-      <p className="ra-note">Six room cards per page, with cut lines. Links use https://streamdeck.tv, the published site. QRs are generated on this device and contain no credentials. Select up to 500 rooms.</p>
+      <p className="ra-note">Six room cards per page, with cut lines. Links use {PUBLISHED_ORIGIN}, the published site. QRs are generated on this device and contain no credentials. Select up to 500 rooms.</p>
       <div className="flex flex-wrap gap-2"><button className="ra-button" disabled={pending || rooms.length > 500} onClick={() => change(new Set(rooms.map(r => r.id)))}>Select all rooms</button><button className="ra-button" disabled={pending} onClick={() => change(new Set())}>Clear selection</button></div>
       <div className="max-h-48 overflow-auto grid grid-cols-2 gap-2" aria-label="Rooms to print">
         {rooms.map(room => <label key={room.id} className="text-sm break-all"><input type="checkbox" checked={selected.has(room.id)} disabled={pending || (!selected.has(room.id) && selected.size >= 500)} onChange={e => { const next = new Set(selected); e.target.checked ? next.add(room.id) : next.delete(room.id); change(next); }} /> Room {room.roomNumber}</label>)}

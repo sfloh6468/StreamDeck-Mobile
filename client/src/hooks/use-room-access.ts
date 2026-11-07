@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { AuthUser } from "@/hooks/use-auth";
+import { PUBLISHED_ORIGIN } from "@/lib/published-origin";
+import { roomStayLink } from "@shared/published-origin";
 
 export type AccessHotel = { id: number; hotelName: string; pmsEnabled: boolean };
 export type AccessRoom = {
@@ -80,8 +82,7 @@ export async function issueRoomPass(room: AccessRoom, guestName: string, expires
 }
 
 export function roomStayUrl(hotelId: number, roomNumber: string) {
-  // Verified published custom domain; never encode development hosts or credentials.
-  return `https://streamdeck.tv/stay/${hotelId}/${encodeURIComponent(roomNumber)}`;
+  return roomStayLink(PUBLISHED_ORIGIN, hotelId, roomNumber);
 }
 
 export function exactExpiry(value: string | null) {
