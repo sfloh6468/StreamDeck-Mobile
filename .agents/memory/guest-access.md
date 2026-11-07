@@ -1,14 +1,14 @@
 ---
 name: Guest access model
-description: User's revised shared QR and front-desk credential requirements.
+description: Per-room QR with guest-name login and stay password, superseding shared QR.
 ---
-All guest rooms in a hotel use a common QR code that opens the browser login page, not automatic room login. For non-PMS hotels, the manager uses the room number as login name, selects or enters expiry, and auto-generates an eight-digit random numeric password for check-in handover. New guests receive newly generated credentials after checkout. The user explicitly replaced the last-name login requirement with room number for this non-PMS solution.
+The user now wants individual permanent room QR codes supplying room context, with the guest name as login username. They explicitly confirmed keeping a stay-specific password. This replaces the earlier common-hotel-QR and room-number-username proposal.
 
-For PMS hotels, the user confirmed room number plus guest last name as credentials, with stay validity controlled by PMS during check-in/out; all rooms still use the common hotel QR. Do not apply the manual numeric-password/duration workflow to PMS hotels.
+Previously confirmed manual issuance uses a generated eight-digit numeric password and manager-selected expiry; new guests require new credentials. PMS stay validity remains tied to check-in/out. The new password requirement must not be implemented by treating the guest name as a secret or assuming a PMS password field exists.
 
-**Why:** The user explicitly replaced the earlier per-room automatic QR login approach with this front-desk-issued model.
+**Why:** The user revised the QR/login design and explicitly chose to keep a password.
 
-**How to apply:** Keep QR content independent of guest credentials; do not infer room identity from the common QR or auto-renew access on scanning it.
+**How to apply:** QR content selects hotel/room but grants no access; authenticate the current stay and never renew it on scan. Use hotel scope to prevent identical room numbers in different hotels colliding.
 
 For WhatsApp guest-service messages, use guest name and room number, never the login password. The user approved using a separate guest name; if unavailable, collect it before opening WhatsApp. The guest presses Send themselves.
 
