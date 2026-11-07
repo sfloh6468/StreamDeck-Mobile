@@ -9,11 +9,13 @@ import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
 import { normalizeServiceUrl, validateGuestContact } from "@shared/service-links";
 import { resolveGuestContact, stayReference, type StayReference } from "./guest-contact";
+import { registerRoomAccessRoutes, resolveRoomPass, type RoomPass } from "./room-access";
 import { parseVideoUrl, probeVideo } from "./video-probe";
 import { runManualHealthCheckForUser, runHealthCheckForVideo, runHealthCheckForUnavailableVideos, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
 
 const activeSessions = new Map<number, Set<string>>();
 const MAX_GUEST_SESSIONS = 5;
+const roomSessions = new Map<string, { userId: number; pass: RoomPass }>();
 
 function trackSession(userId: number, sessionId: string) {
   if (!activeSessions.has(userId)) {
@@ -23,6 +25,7 @@ function trackSession(userId: number, sessionId: string) {
 }
 
 function removeSession(userId: number, sessionId: string) {
+  roomSessions.delete(sessionId);
   const sessions = activeSessions.get(userId);
   if (sessions) {
     sessions.delete(sessionId);
@@ -58,6 +61,21 @@ export async function registerRoutes(
   });
 
   app.use(sessionMiddleware);
+
+  // Re-check current stay on every API request, not only the login screen.
+  app.use(async (req, res, next) => {
+    const current = req.session as any;
+    if (!req.path.startsWith("/api/") || !current.roomPass ||
+        ["/api/auth/logout", "/api/auth/login", "/api/auth/room-login"].includes(req.path)) return next();
+    try {
+      await resolveRoomPass(current.userId, current.roomPass);
+      return next();
+    } catch {
+      removeSession(current.userId, req.session.id);
+      req.session.destroy(() => {});
+      return res.status(401).json({ message: "Your stay has ended or changed. Please sign in again." });
+    }
+  });
 
   app.use(async (req, res, next) => {
     if (req.path.startsWith("/api/auth/login") || req.path.startsWith("/api/auth/me") || req.path.startsWith("/api/ip-check") || req.path.startsWith("/api/webhooks/opera/")) {
@@ -98,6 +116,40 @@ export async function registerRoutes(
     const normalizedIp = clientIp.replace(/^::ffff:/, "");
     const allowed = ips.some((entry) => entry.ip === normalizedIp || entry.ip === clientIp);
     return res.json({ allowed, ip: normalizedIp });
+  });
+
+  registerRoomAccessRoutes(app, {
+    invalidate(roomId) {
+      for (const [id, entry] of Array.from(roomSessions)) {
+        if (entry.pass.roomId === roomId) removeSession(entry.userId, id);
+      }
+    },
+    async login(req, res, hotel, pass) {
+      // Free capacity used by expired/revoked room sessions before applying the existing cap.
+      for (const [id, entry] of Array.from(roomSessions)) {
+        if (entry.userId !== hotel.id) continue;
+        try { await resolveRoomPass(entry.userId, entry.pass); }
+        catch { removeSession(entry.userId, id); }
+      }
+      const previous = (req.session as any).userId;
+      const alreadyCounted = previous === hotel.id && activeSessions.get(hotel.id)?.has(req.session.id);
+      if (getSessionCount(hotel.id) - (alreadyCounted ? 1 : 0) >= MAX_GUEST_SESSIONS) {
+        res.status(429).json({ message: "Too many active guest sessions. Please contact reception." });
+        return;
+      }
+      if (previous) removeSession(previous, req.session.id);
+      await new Promise<void>((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
+      Object.assign(req.session, { userId: hotel.id, role: "hotel", roomPass: pass });
+      trackSession(hotel.id, req.session.id);
+      roomSessions.set(req.session.id, { userId: hotel.id, pass });
+      res.json({
+        id: hotel.id, username: hotel.username, role: "hotel", hotelName: hotel.hotelName,
+        logoUrl: hotel.logoUrl, landingPageEnabled: hotel.landingPageEnabled,
+        landingImage1: hotel.landingImage1, landingImage2: hotel.landingImage2, landingImage3: hotel.landingImage3,
+        webrtcButtonImage: hotel.webrtcButtonImage, webrtcUrl: hotel.webrtcUrl,
+        ...await resolveRoomPass(hotel.id, pass),
+      });
+    },
   });
 
   app.post("/api/auth/login", async (req, res) => {
@@ -254,7 +306,7 @@ export async function registerRoutes(
   app.post("/api/auth/guest-contact", async (req, res) => {
     const user = await storage.getUser((req.session as any).userId);
     if (!user || !user.isActive || user.role !== "hotel") return res.status(401).json({ message: "Please sign in as a guest." });
-    if ((req.session as any).pmsStay) return res.status(403).json({ message: "Guest details are supplied by your hotel PMS." });
+    if ((req.session as any).pmsStay || (req.session as any).roomPass) return res.status(403).json({ message: "Guest details are supplied by your verified stay." });
     try {
       (req.session as any).guestContact = validateGuestContact(req.body);
       return res.json(await resolveGuestContact(req.session as any));

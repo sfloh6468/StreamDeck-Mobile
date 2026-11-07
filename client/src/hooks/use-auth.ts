@@ -1,10 +1,11 @@
+import { useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import type { GuestContact } from "@shared/service-links";
 
 export type GuestContactContext = {
   guestContact: GuestContact | null;
-  guestContactSource: "pms" | "manual" | null;
+  guestContactSource: "pms" | "manual" | "stay" | null;
 };
 
 export type AuthUser = {
@@ -20,11 +21,14 @@ export type AuthUser = {
   webrtcButtonImage: string | null;
   webrtcUrl: string | null;
   guestContact: GuestContact | null;
-  guestContactSource: "pms" | "manual" | null;
+  guestContactSource: "pms" | "manual" | "stay" | null;
+  roomAccess?: { hotelId: number; roomNumber: string } | null;
 };
 
 export function useAuth() {
-  return useQuery<AuthUser | null>({
+  const queryClient = useQueryClient();
+  const hadSession = useRef(false);
+  const auth = useQuery<AuthUser | null>({
     queryKey: ["/api/auth/me"],
     queryFn: async () => {
       const res = await fetch("/api/auth/me", { credentials: "include" });
@@ -32,7 +36,22 @@ export function useAuth() {
       return await res.json();
     },
     staleTime: 0,
+    refetchInterval: 30000,
+    refetchIntervalInBackground: true,
   });
+  useEffect(() => {
+    if (auth.data) hadSession.current = true;
+    if (auth.data === null && hadSession.current) {
+      hadSession.current = false;
+      // The public room context has no guest data. Preserve it as well, since
+      // the room login may have just mounted during this same render.
+      const guestData = (query: { queryKey: readonly unknown[] }) =>
+        query.queryKey[0] !== "/api/auth/me" && query.queryKey[0] !== "/api/room-access/context";
+      void queryClient.cancelQueries({ predicate: guestData });
+      queryClient.removeQueries({ predicate: guestData });
+    }
+  }, [auth.data, queryClient]);
+  return auth;
 }
 
 export function useLogin() {

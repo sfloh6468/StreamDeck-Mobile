@@ -2,7 +2,7 @@
 name: Guest contact privacy
 description: Why service messaging uses session-only contact identity rather than account credentials.
 ---
-Keep manual contact details in the authenticated server session, not the shared hotel account or persistent browser storage. Legacy hotel usernames do not prove room identity; ask for missing room/name details.
+Keep guest-entered legacy contact details in the authenticated server session, not the shared hotel account or persistent browser storage. Legacy hotel usernames do not prove room identity; ask for missing room/name details. Front-desk-issued room passes are different: the current stay's verified name/room is durable authentication data, not a guest's editable contact field.
 
 **Why:** Multiple occupants share hotel accounts, and credentials must never become WhatsApp message data. PMS logins resolve to a hotel account, so the matched stay identity must remain separately associated with the session.
 

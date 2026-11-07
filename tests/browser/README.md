@@ -1,3 +1,14 @@
+# Room QR access coverage
+
+`npx playwright test tests/browser/room-access.spec.ts` runs the desktop/mobile
+room-access journeys against the already built frontend (`npm run build` first).
+The fixture's room store is isolated in memory and all database access is blocked.
+Checks include manager/supervisor entry, QR image/download, one-time password
+issuance and clearing, room login, verified WhatsApp details, logout/refresh,
+checkout polling, replacement, hotel switching and deletion.
+Screenshots are under the ignored `generated-artifacts/browser/` directory.
+Physical scanners, printer output and WhatsApp delivery are outside these tests.
+
 # Authenticated replacement regressions
 
 Run `npm run test:browser`. This builds the current client and runs desktop

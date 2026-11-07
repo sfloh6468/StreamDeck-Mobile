@@ -1,0 +1,135 @@
+import { test as base, expect, type Page } from "@playwright/test";
+import { fork } from "node:child_process";
+
+const test = base.extend<{ appUrl: string }>({
+  appUrl: async ({}, use) => {
+    const child = fork("tests/browser/fixture-server.ts", {
+      execArgv: ["--import", "tsx"],
+      env: { PATH: process.env.PATH, NODE_ENV: "test", SERVICE_FIXTURE: "1", ROOM_FIXTURE: "1" },
+      stdio: ["ignore", "pipe", "pipe", "ipc"],
+    });
+    try {
+      const port = await new Promise<number>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error("Fixture startup timeout")), 15000);
+        child.once("message", (m: any) => { clearTimeout(timer); resolve(m.port); });
+        child.once("exit", () => { clearTimeout(timer); reject(new Error("Fixture exited")); });
+      });
+      await use(`http://127.0.0.1:${port}`);
+    } finally {
+      child.kill("SIGKILL");
+      await new Promise<void>(r => child.exitCode !== null || child.signalCode !== null ? r() : child.once("exit", () => r()));
+    }
+  },
+});
+async function staffLogin(page: Page, appUrl: string, name = "manager") {
+  await page.goto(appUrl);
+  await page.getByTestId("input-username").fill(name);
+  await page.getByTestId("input-password").fill("fixture-only");
+  await page.getByTestId("button-login").click();
+  await page.getByTestId("button-room-access").click();
+  await page.getByTestId("select-room-access-hotel").selectOption("2");
+}
+
+test("front desk issues a room pass; guest QR login supplies WhatsApp identity and checkout revokes it", async ({ page, browser, appUrl }, info) => {
+  test.setTimeout(90_000);
+  page.on("dialog", dialog => dialog.accept());
+  const errors: string[] = [];
+  page.on("pageerror", err => errors.push(err.message));
+  await staffLogin(page, appUrl);
+  await page.getByTestId("input-new-room-number").fill("001A");
+  await page.getByTestId("button-add-room").click();
+  const room = page.getByTestId("room-access-1");
+  await expect(room).toContainText("Room 001A");
+  await page.getByTestId("button-room-qr-1").click();
+  const qr = page.getByTestId("image-room-qr");
+  await expect(qr).toHaveAttribute("src", /^data:image\/png;base64,/);
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download QR" }).click();
+  expect((await download).suggestedFilename()).toContain("001A");
+  await page.keyboard.press("Escape");
+  await page.getByTestId("button-issue-room-1").click();
+  await page.getByLabel("Guest name", { exact: true }).fill("Loh & 王");
+  await page.getByLabel("Pass duration").selectOption("3");
+  await page.getByRole("button", { name: "Issue guest pass", exact: true }).click();
+  const password = (await page.getByTestId("text-issued-room-password").textContent())!;
+  expect(password).toMatch(/^\d{8}$/);
+  const share = page.getByRole("link", { name: "Share via WhatsApp" });
+  const shareUrl = new URL((await share.getAttribute("href"))!);
+  expect(shareUrl.searchParams.get("text")).toContain(`/stay/2/001A`);
+  await page.getByRole("button", { name: "Done — clear password" }).click();
+  await expect(page.getByTestId("text-issued-room-password")).toHaveCount(0);
+  await expect(room).toContainText("active");
+  await page.screenshot({ path: info.outputPath("staff-room-access.jpg") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+
+  const guestContext = await browser.newContext({ viewport: page.viewportSize()! });
+  const guest = await guestContext.newPage();
+  try {
+    guest.on("pageerror", err => errors.push(err.message));
+    await guest.goto(`${appUrl}/stay/2/001A`);
+    await expect(guest.getByRole("heading", { name: "Room 001A", exact: true })).toBeVisible();
+    await guest.screenshot({ path: info.outputPath("room-login.jpg") });
+    await guest.getByTestId("input-stay-guest-name").fill("Loh & 王");
+    await guest.getByTestId("input-stay-password").fill("00000000");
+    await guest.getByTestId("button-stay-login").click();
+    await expect(guest.getByRole("alert")).toContainText("not valid");
+    await guest.getByTestId("input-stay-password").fill(password);
+    await guest.getByTestId("button-stay-login").click();
+    await expect(guest.getByTestId("button-logout")).toBeVisible();
+    await guest.reload();
+    await guest.getByTestId("button-webrtc-service").click();
+    await expect(guest.getByTestId("input-whatsapp-guest-name")).toHaveValue("Loh & 王");
+    await expect(guest.getByTestId("input-whatsapp-room-number")).toHaveValue("001A");
+    await expect(guest.getByTestId("input-whatsapp-guest-name")).toHaveAttribute("readonly", "");
+    await guest.getByTestId("button-confirm-whatsapp").click();
+    const url = new URL((await guest.getByTestId("link-open-whatsapp").getAttribute("href"))!);
+    expect(url.searchParams.get("text")).toBe("I am Loh & 王 from Room 001A");
+    expect(url.href).not.toContain(password);
+    await guest.keyboard.press("Escape");
+    await guest.getByTestId("button-logout").click();
+    await expect(guest.getByTestId("button-stay-login")).toBeVisible();
+    await guest.getByTestId("input-stay-guest-name").fill("Loh & 王");
+    await guest.getByTestId("input-stay-password").fill(password);
+    await guest.getByTestId("button-stay-login").click();
+    await expect(guest.getByTestId("button-logout")).toBeVisible();
+    await room.getByRole("button", { name: "Check out", exact: true }).click();
+    await expect(room).toContainText("vacant");
+    // No reload: auth polling must evict protected UI and stale guest identity.
+    await expect(guest.getByTestId("button-stay-login")).toBeVisible({ timeout: 35000 });
+    await guest.getByTestId("input-stay-guest-name").fill("Loh & 王");
+    await guest.getByTestId("input-stay-password").fill(password);
+    await guest.getByTestId("button-stay-login").click();
+    await expect(guest.getByRole("alert")).toContainText("not valid");
+    expect(await guest.evaluate(() => Object.keys(localStorage))).toHaveLength(0);
+    expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  } finally { await guestContext.close(); }
+  expect(errors).toEqual([]);
+});
+
+test("supervisor can replace and delete rooms; errors and hotel switching remain usable", async ({ page, appUrl }) => {
+  page.on("dialog", dialog => dialog.accept());
+  await staffLogin(page, appUrl, "supervisor");
+  await page.getByTestId("input-new-room-number").fill("1213");
+  await page.getByTestId("button-add-room").click();
+  await page.getByTestId("button-issue-room-1").click();
+  await page.getByLabel("Guest name", { exact: true }).fill("First Guest");
+  await page.getByRole("button", { name: "Issue guest pass", exact: true }).click();
+  const password1 = await page.getByTestId("text-issued-room-password").textContent();
+  await page.getByRole("button", { name: "Done — clear password" }).click();
+  await page.getByTestId("button-issue-room-1").click();
+  await page.getByLabel("Guest name", { exact: true }).fill("Second Guest");
+  await page.getByRole("button", { name: "Replace and issue pass", exact: true }).click();
+  await expect(page.getByTestId("text-issued-room-password")).toBeVisible();
+  const password2 = await page.getByTestId("text-issued-room-password").textContent();
+  expect(password2).not.toBe(password1);
+  await page.getByRole("button", { name: "Done — clear password" }).click();
+  await page.getByTestId("select-room-access-hotel").selectOption("3");
+  await expect(page.getByTestId("room-access-1")).toHaveCount(0);
+  await page.getByTestId("select-room-access-hotel").selectOption("2");
+  await expect(page.getByTestId("room-access-1")).toContainText("Second Guest");
+  await page.getByRole("button", { name: "Delete Room 1213", exact: true }).click();
+  await expect(page.getByTestId("room-access-1")).toHaveCount(0);
+  await page.goto(`${appUrl}/stay/2/1213`);
+  await expect(page.getByText("This room is unavailable.", { exact: false })).toBeVisible();
+  await expect(page.getByTestId("button-stay-login")).toHaveCount(0);
+});

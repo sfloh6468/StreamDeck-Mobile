@@ -1,4 +1,5 @@
 import { useState, useRef } from "react";
+import { RoomAccessEntry } from "@/components/RoomAccessPanel";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { isWhatsAppLink } from "@shared/service-links";
@@ -503,7 +504,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
 
   return (
     <div className="min-h-screen text-foreground">
-      <header className="sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between gap-4">
+      <header className="ra-staff-header sticky top-0 z-30 bg-background/80 backdrop-blur-md border-b border-white/5 px-6 py-4 md:px-12 md:py-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           <img src="/app-logo.png" alt="StreamDeck Mobile" className="w-12 h-12 rounded-xl shadow-lg shadow-primary/20" />
           <div>
@@ -514,6 +515,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
           </div>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
+          <RoomAccessEntry />
           <motion.button
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}

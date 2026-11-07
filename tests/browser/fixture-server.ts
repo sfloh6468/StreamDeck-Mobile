@@ -7,6 +7,7 @@ process.env.DATABASE_URL = "postgresql://fixture:fixture@127.0.0.1:1/never_conne
 process.env.SESSION_SECRET = "disposable-browser-fixture-session";
 process.env.YOUTUBE_API_KEY = "fixture-only";
 const { storage } = await import("../../server/storage");
+const { roomStore } = await import("../../server/room-access-store");
 const { registerRoutes } = await import("../../server/routes");
 const accounts: any[] = [
   { id: 1, username: "manager", role: "manager" },
@@ -15,6 +16,7 @@ const accounts: any[] = [
   { id: 4, username: "room", role: "hotel", parentUserId: 2 },
 ].map(u => ({ parentUserId: null, ...u, password: "fixture-only", hotelName: `Fixture ${u.username}`, isActive: true }));
 const serviceFixture = process.env.SERVICE_FIXTURE === "1";
+const roomFixture = process.env.ROOM_FIXTURE === "1";
 const serviceButtons: any[] = serviceFixture ? [
   { id: 1, userId: 2, label: "Housekeeping", buttonUrl: "https://wa.me/60122326331", buttonImage: null, sortOrder: 0 },
   { id: 2, userId: 2, label: "F&B", buttonUrl: "https://wa.me/60122326332", buttonImage: null, sortOrder: 1 },
@@ -28,6 +30,30 @@ if (serviceFixture) {
     webrtcButtonImage: "/app-logo.png",
   });
 }
+if (roomFixture) accounts[1].pmsEnabled = false;
+const rooms: any[] = [];
+const limits = new Map<string, number>();
+// Keep every browser fixture disconnected from a database, including new APIs.
+Object.assign(roomStore, {
+  list: async (hotelId: number) => rooms.filter(r => r.hotelId === hotelId),
+  get: async (id: number) => rooms.find(r => r.id === id),
+  find: async (hotelId: number, roomNumber: string) => rooms.find(r => r.hotelId === hotelId && r.roomNumber === roomNumber),
+  create: async (hotelId: number, roomNumber: string) => {
+    if (rooms.some(r => r.hotelId === hotelId && r.roomNumber === roomNumber)) return undefined;
+    const room = { id: Math.max(0, ...rooms.map(r => r.id)) + 1, hotelId, roomNumber, guestName: null,
+      passwordHash: null, version: null, expiresAt: null, pmsGuestId: null, pmsFingerprint: null };
+    rooms.push(room); return room;
+  },
+  change: async (id: number, version: string | null, values: object) => {
+    const room = rooms.find(r => r.id === id && r.version === version);
+    return room ? Object.assign(room, values) : undefined;
+  },
+  remove: async (id: number, version: string | null) => {
+    const index = rooms.findIndex(r => r.id === id && r.version === version);
+    return index >= 0 ? rooms.splice(index, 1)[0] : undefined;
+  },
+  attempt: async (key: string) => { const count = (limits.get(key) ?? 0) + 1; limits.set(key, count); return count; },
+});
 const videos = [
   { id: 7, title: "Unavailable fixture", youtubeUrl: "https://youtu.be/broken00001", isAvailable: false },
   { id: 8, title: "Unknown fixture", youtubeUrl: "https://youtu.be/unknown0001", isAvailable: false },

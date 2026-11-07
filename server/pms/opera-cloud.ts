@@ -12,6 +12,15 @@ export interface OperaGuestData {
   lastName: string;
   firstName: string;
   reservationId: string;
+  checkOutDate?: Date | null;
+}
+
+// Date-only hotel-local departures are not UTC instants. Do not invent a
+// checkout hour/timezone; the front desk supplies an expiry for these stays.
+export function parseDeparture(value: unknown): Date | null {
+  if (typeof value !== "string" || !/T.*(?:Z|[+-]\d{2}:\d{2})$/i.test(value)) return null;
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) ? date : null;
 }
 
 export type OperaEventType = "checkedIn" | "checkedOut" | "changed";
@@ -127,6 +136,7 @@ export async function fetchInHouseGuests(config: OperaCloudConfig): Promise<Oper
           lastName,
           firstName: firstName || "",
           reservationId: String(resId),
+          checkOutDate: parseDeparture(res?.roomStay?.departureDateTime || res?.roomStay?.departureDate),
         });
       }
     } catch {
@@ -180,6 +190,7 @@ export function parseWebhookEvent(body: any): OperaWebhookEvent | null {
         lastName: String(lastName || ""),
         firstName: String(firstName || ""),
         reservationId: String(reservationId || ""),
+        checkOutDate: parseDeparture(detail?.roomStay?.departureDateTime || detail?.departureDateTime || detail?.roomStay?.departureDate || detail?.departureDate),
       },
     };
   } catch {

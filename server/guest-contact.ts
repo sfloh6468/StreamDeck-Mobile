@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { PmsGuest } from "@shared/schema";
 import type { GuestContact } from "@shared/service-links";
 import { storage } from "./storage";
+import { resolveRoomPass, type RoomPass } from "./room-access";
 
 export type StayReference = { hotelId: number; guestId: number; fingerprint: string };
 export function stayReference(guest: PmsGuest): StayReference {
@@ -15,8 +16,9 @@ export function stayReference(guest: PmsGuest): StayReference {
 }
 
 export async function resolveGuestContact(session: {
-  userId?: number; pmsStay?: StayReference; guestContact?: GuestContact;
+  userId?: number; pmsStay?: StayReference; guestContact?: GuestContact; roomPass?: RoomPass;
 }) {
+  if (session.roomPass) return resolveRoomPass(session.userId, session.roomPass);
   if (session.pmsStay) {
     const ref = session.pmsStay;
     if (session.userId !== ref.hotelId) throw new Error("Your stay has changed. Please sign in again.");

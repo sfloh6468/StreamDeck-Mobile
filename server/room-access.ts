@@ -1,0 +1,195 @@
+import { createHash, randomBytes, randomInt, randomUUID, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import { promisify } from "node:util";
+import type { Express, Request, Response, NextFunction } from "express";
+import { z } from "zod";
+import type { HotelRoom, User } from "@shared/schema";
+import { validateGuestContact } from "@shared/service-links";
+import { storage } from "./storage";
+import { roomStore } from "./room-access-store";
+import { stayReference } from "./guest-contact";
+
+const scrypt = promisify(scryptCallback);
+export type RoomPass = { roomId: number; version: string };
+const normalizedName = (name: string) => name.normalize("NFKC").trim().replace(/\s+/g, " ").toLowerCase();
+const positiveId = z.coerce.number().int().positive();
+const versionBody = z.object({ expectedVersion: z.string().uuid().nullable() });
+function roomNumber(value: unknown) {
+  return validateGuestContact({ guestName: "Guest", roomNumber: value }).roomNumber;
+}
+export async function hashRoomPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  const hash = await scrypt(password, salt, 64) as Buffer;
+  return `${salt}:${hash.toString("hex")}`;
+}
+export async function verifyRoomPassword(password: string, encoded: string) {
+  const [salt, value] = encoded.split(":");
+  if (!salt || !value || value.length !== 128) return false;
+  const actual = await scrypt(password, salt, 64) as Buffer;
+  return timingSafeEqual(actual, Buffer.from(value, "hex"));
+}
+
+export async function roomState(room: HotelRoom, hotel: User) {
+  const guests = hotel.pmsEnabled || room.pmsGuestId ? await storage.getPmsGuestsByUserId(hotel.id) : [];
+  const candidates = guests.filter(g => g.isActive && g.roomNumber === room.roomNumber);
+  // Ambiguous PMS occupancy must be resolved at reception, not guessed.
+  const candidate = candidates.length === 1 ? candidates[0] : null;
+  const guest = room.pmsGuestId ? guests.find(g => g.id === room.pmsGuestId) : null;
+  const expiresAt = guest?.checkOutDate ?? room.expiresAt;
+  let status: "vacant" | "active" | "expired" | "invalid" = room.passwordHash ? "active" : "vacant";
+  if (status === "active" && (!hotel.isActive ||
+      !!hotel.pmsEnabled !== !!room.pmsGuestId ||
+      (room.pmsGuestId && (!guest?.isActive || guest.roomNumber !== room.roomNumber ||
+        stayReference(guest).fingerprint !== room.pmsFingerprint)))) status = "invalid";
+  if (status === "active" && (!expiresAt || expiresAt.getTime() <= Date.now())) status = "expired";
+  return {
+    id: room.id, hotelId: room.hotelId, roomNumber: room.roomNumber,
+    guestName: room.guestName, version: room.version, expiresAt, status,
+    pmsGuest: candidate ? { id: candidate.id, guestLastName: candidate.guestLastName, checkOutDate: candidate.checkOutDate ?? null } : null,
+  };
+}
+
+export async function resolveRoomPass(userId: number | undefined, pass: RoomPass) {
+  const room = await roomStore.get(pass.roomId);
+  if (!room || room.hotelId !== userId || !pass.version || room.version !== pass.version) throw new Error("Stay ended");
+  const hotel = await storage.getUser(room.hotelId);
+  if (!hotel || (await roomState(room, hotel)).status !== "active") throw new Error("Stay ended");
+  return {
+    guestContact: { guestName: room.guestName!, roomNumber: room.roomNumber },
+    guestContactSource: room.pmsGuestId ? "pms" as const : "stay" as const,
+    roomAccess: { hotelId: room.hotelId, roomNumber: room.roomNumber },
+  };
+}
+
+type SessionHooks = {
+  login: (req: Request, res: Response, hotel: User, pass: RoomPass) => Promise<void>;
+  invalidate: (roomId: number) => void;
+};
+export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
+  const safe = (fn: (req: Request, res: Response) => Promise<any>) =>
+    async (req: Request, res: Response, next: NextFunction) => {
+      res.set("Cache-Control", "no-store");
+      try { await fn(req, res); }
+      catch (error) {
+        if (error instanceof z.ZodError) return res.status(400).json({ message: "Check the supplied room and stay details." });
+        next(error);
+      }
+    };
+  async function staff(req: Request, res: Response) {
+    const id = (req.session as any)?.userId;
+    const actor = id ? await storage.getUser(id) : null;
+    if (!actor?.isActive || !["manager", "supervisor"].includes(actor.role)) {
+      res.status(403).json({ message: "Staff access required." });
+      return false;
+    }
+    // Existing manager/supervisor roles are global, not hotel-assigned.
+    return true;
+  }
+  async function hotelById(id: number) {
+    const hotel = await storage.getUser(id);
+    return hotel?.role === "hotel" && !hotel.parentUserId ? hotel : null;
+  }
+  app.get("/api/room-access/hotels", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    res.json((await storage.getUsers()).filter(u => u.role === "hotel" && !u.parentUserId)
+      .map(u => ({ id: u.id, hotelName: u.hotelName, pmsEnabled: u.pmsEnabled })));
+  }));
+  app.get("/api/room-access/hotels/:id/rooms", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    const hotel = await hotelById(positiveId.parse(req.params.id));
+    if (!hotel) return res.status(404).json({ message: "Hotel not found." });
+    res.json({ hotel: { id: hotel.id, hotelName: hotel.hotelName, pmsEnabled: hotel.pmsEnabled },
+      rooms: await Promise.all((await roomStore.list(hotel.id)).map(r => roomState(r, hotel))) });
+  }));
+  app.post("/api/room-access/hotels/:id/rooms", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    const hotel = await hotelById(positiveId.parse(req.params.id));
+    if (!hotel) return res.status(404).json({ message: "Hotel not found." });
+    let number;
+    try { number = roomNumber(req.body.roomNumber); }
+    catch { return res.status(400).json({ message: "Enter a room number using letters, digits, spaces or hyphens (maximum 40 characters)." }); }
+    const room = await roomStore.create(hotel.id, number);
+    if (!room) return res.status(409).json({ message: "This room already exists." });
+    res.status(201).json(await roomState(room, hotel));
+  }));
+  app.post("/api/room-access/rooms/:id/issue", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    const { expectedVersion } = versionBody.parse(req.body);
+    const room = await roomStore.get(positiveId.parse(req.params.id));
+    const hotel = room && await hotelById(room.hotelId);
+    if (!room || !hotel?.isActive) return res.status(404).json({ message: "Active hotel room not found." });
+    let name: string;
+    try { name = validateGuestContact({ guestName: req.body.guestName, roomNumber: room.roomNumber }).guestName; }
+    catch { return res.status(400).json({ message: "Enter a guest name (1–100 characters)." }); }
+    const state = await roomState(room, hotel);
+    const candidate = state.pmsGuest;
+    if (hotel.pmsEnabled && (!candidate || normalizedName(name) !== normalizedName(candidate.guestLastName))) {
+      return res.status(400).json({ message: "A single matching active PMS stay is required. Refresh the room list." });
+    }
+    const expiresAt = hotel.pmsEnabled && candidate?.checkOutDate
+      ? new Date(candidate.checkOutDate) : new Date(req.body.expiresAt);
+    if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now() ||
+        expiresAt.getTime() > Date.now() + 366 * 86400_000) {
+      return res.status(400).json({ message: "Choose a future expiry within one year. A PMS stay without departure time needs an explicit expiry." });
+    }
+    const password = String(randomInt(0, 100_000_000)).padStart(8, "0");
+    const pms = hotel.pmsEnabled ? (await storage.getPmsGuestsByUserId(hotel.id)).find(g => g.id === candidate!.id) : null;
+    const saved = await roomStore.change(room.id, expectedVersion, {
+      guestName: pms?.guestLastName ?? name, passwordHash: await hashRoomPassword(password),
+      version: randomUUID(), expiresAt, pmsGuestId: pms?.id ?? null,
+      pmsFingerprint: pms ? stayReference(pms).fingerprint : null,
+    });
+    if (!saved) return res.status(409).json({ message: "This stay changed. Refresh before issuing another password." });
+    hooks.invalidate(room.id);
+    res.json({ password, room: await roomState(saved, hotel) });
+  }));
+  app.post("/api/room-access/rooms/:id/checkout", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    const { expectedVersion } = versionBody.parse(req.body);
+    const room = await roomStore.change(positiveId.parse(req.params.id), expectedVersion, {
+      guestName: null, passwordHash: null, version: randomUUID(), expiresAt: null, pmsGuestId: null, pmsFingerprint: null,
+    });
+    if (!room) return res.status(409).json({ message: "This room changed or no longer exists. Refresh the list." });
+    hooks.invalidate(room.id);
+    res.json({ message: "Stay ended. Old credentials and sessions are revoked." });
+  }));
+  app.delete("/api/room-access/rooms/:id", safe(async (req, res) => {
+    if (!await staff(req, res)) return;
+    const { expectedVersion } = versionBody.parse(req.body);
+    const room = await roomStore.remove(positiveId.parse(req.params.id), expectedVersion);
+    if (!room) return res.status(409).json({ message: "This room changed or no longer exists. Refresh the list." });
+    hooks.invalidate(room.id);
+    res.json({ message: "Room removed." });
+  }));
+  app.get("/api/room-access/context/:hotelId/:roomNumber", safe(async (req, res) => {
+    const hotel = await hotelById(positiveId.parse(req.params.hotelId));
+    const room = hotel?.isActive && await roomStore.find(hotel.id, String(req.params.roomNumber));
+    if (!room || !hotel) return res.status(404).json({ message: "Room unavailable. Please contact reception." });
+    res.json({ hotelId: hotel.id, hotelName: hotel.hotelName, roomNumber: room.roomNumber });
+  }));
+  app.post("/api/auth/room-login", safe(async (req, res) => {
+    const input = z.object({ hotelId: positiveId, roomNumber: z.string().min(1).max(40),
+      guestName: z.string().min(1).max(100), password: z.string().regex(/^\d{8}$/) }).parse(req.body);
+    // Do not trust arbitrary forwarded-for headers. req.ip follows Express trust-proxy configuration.
+    const digest = (key: string) => createHash("sha256").update(key).digest("hex");
+    const [ipAttempts, roomAttempts] = await Promise.all([
+      roomStore.attempt(digest(`ip:${req.ip}`)),
+      roomStore.attempt(digest(`room:${input.hotelId}:${input.roomNumber}`)),
+    ]);
+    if (ipAttempts > 100 || roomAttempts > 30) {
+      res.set("Retry-After", "900");
+      return res.status(429).json({ message: "Too many attempts. Wait 15 minutes or contact reception." });
+    }
+    const room = await roomStore.find(input.hotelId, input.roomNumber);
+    const hotel = await hotelById(input.hotelId);
+    if (!room?.passwordHash || !hotel || (await roomState(room, hotel)).status !== "active" ||
+        normalizedName(input.guestName) !== normalizedName(room.guestName!) ||
+        !await verifyRoomPassword(input.password, room.passwordHash)) {
+      return res.status(401).json({ message: "Invalid credentials or expired stay. Please contact reception." });
+    }
+    // Revalidate after the slow password hash so a concurrent checkout cannot grant access.
+    const pass = { roomId: room.id, version: room.version! };
+    try { await resolveRoomPass(hotel.id, pass); }
+    catch { return res.status(401).json({ message: "This stay has ended. Please contact reception." }); }
+    await hooks.login(req, res, hotel, pass);
+  }));
+}

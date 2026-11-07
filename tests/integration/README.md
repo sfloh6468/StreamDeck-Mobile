@@ -1,5 +1,13 @@
 # Disposable PostgreSQL storage tests
 
+The runner also executes `room-access.test.ts` with real PostgreSQL, real Express
+sessions and no external services. It covers staff authorization, public QR
+metadata, same-number rooms in different hotels, password hashing and leading
+zeroes, current-stay contact identity, atomic replacement, expiry, checkout,
+deletion, PMS stay changes and extensions, and database-backed login throttling.
+Earlier suites may leave an intentional IP allowlist in the disposable cluster;
+the room suite explicitly authorizes its loopback test client.
+
 Run `npm run test:storage`. Requires Node dependencies and PostgreSQL 16's
 `initdb` / `pg_ctl` on PATH (already configured in this Replit project).
 Run as a non-root user, as required by PostgreSQL.

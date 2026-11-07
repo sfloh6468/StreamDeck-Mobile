@@ -133,6 +133,7 @@ export const pmsGuests = pgTable("pms_guests", {
   guestFirstName: text("guest_first_name"),
   reservationId: text("reservation_id"),
   checkInDate: timestamp("check_in_date").defaultNow(),
+  checkOutDate: timestamp("check_out_date"),
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -143,6 +144,26 @@ export const insertPmsGuestSchema = createInsertSchema(pmsGuests).omit({
 });
 export type PmsGuest = typeof pmsGuests.$inferSelect;
 export type InsertPmsGuest = z.infer<typeof insertPmsGuestSchema>;
+
+// Permanent room identity; only the current stay's hashed credential is retained.
+export const hotelRooms = pgTable("hotel_rooms", {
+  id: serial("id").primaryKey(),
+  hotelId: integer("hotel_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  roomNumber: text("room_number").notNull(),
+  guestName: text("guest_name"),
+  passwordHash: text("password_hash"),
+  version: text("version"),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  pmsGuestId: integer("pms_guest_id"),
+  pmsFingerprint: text("pms_fingerprint"),
+}, table => [unique().on(table.hotelId, table.roomNumber)]);
+export type HotelRoom = typeof hotelRooms.$inferSelect;
+
+export const roomLoginLimits = pgTable("room_login_limits", {
+  key: text("key").primaryKey(),
+  attempts: integer("attempts").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
 
 export const LANGUAGES = ["English", "中文", "Malay", "Tamil"] as const;
 export const CATEGORIES = [

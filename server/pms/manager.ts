@@ -166,11 +166,14 @@ class PmsConnectionManager {
           const existing = await storage.getPmsGuestByRoom(userId, guest.roomNumber);
           if (existing) {
             if (existing.guestLastName.toLowerCase() !== guest.lastName.toLowerCase() ||
-                (existing.guestFirstName || "").toLowerCase() !== (guest.firstName || "").toLowerCase()) {
+                (existing.guestFirstName || "").toLowerCase() !== (guest.firstName || "").toLowerCase() ||
+                existing.reservationId !== (guest.reservationId || null) ||
+                existing.checkOutDate?.getTime() !== guest.checkOutDate?.getTime()) {
               await storage.updatePmsGuestByRoom(userId, guest.roomNumber, {
                 guestLastName: guest.lastName,
                 guestFirstName: guest.firstName || null,
                 reservationId: guest.reservationId || null,
+                checkOutDate: guest.checkOutDate ?? null,
               });
             }
           } else {
@@ -181,6 +184,7 @@ class PmsConnectionManager {
               guestLastName: guest.lastName,
               guestFirstName: guest.firstName || null,
               reservationId: guest.reservationId || null,
+              checkOutDate: guest.checkOutDate ?? null,
               checkInDate: new Date(),
               isActive: true,
             });
@@ -229,6 +233,7 @@ class PmsConnectionManager {
           guestLastName: guest.lastName,
           guestFirstName: guest.firstName || null,
           reservationId: guest.reservationId || null,
+          checkOutDate: guest.checkOutDate ?? null,
           checkInDate: new Date(),
           isActive: true,
         });
@@ -247,6 +252,7 @@ class PmsConnectionManager {
             guestLastName: guest.lastName,
             guestFirstName: guest.firstName || null,
             reservationId: guest.reservationId || null,
+            ...(guest.checkOutDate ? { checkOutDate: guest.checkOutDate } : {}),
           });
         } else {
           await storage.createPmsGuest({
@@ -255,6 +261,7 @@ class PmsConnectionManager {
             guestLastName: guest.lastName,
             guestFirstName: guest.firstName || null,
             reservationId: guest.reservationId || null,
+            checkOutDate: guest.checkOutDate ?? null,
             checkInDate: new Date(),
             isActive: true,
           });

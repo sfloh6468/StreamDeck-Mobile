@@ -2,3 +2,4 @@
 - [Database test isolation](database-test-isolation.md) — real storage tests must own a disposable cluster and never reuse an application database.
 - [Guest access model](guest-access.md) — per-room QR supplies room context; guest-name login retains a stay-specific password.
 - [Guest contact privacy](guest-contact-privacy.md) — session-only contact data, PMS stay identity checks, and auth-cache clearing constraints.
+- [PMS departure times](pms-departure-time.md) — timezone-qualified departure timestamps can control expiry; ambiguous dates require explicit front-desk expiry.

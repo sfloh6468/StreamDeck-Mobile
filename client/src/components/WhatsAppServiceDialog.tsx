@@ -61,7 +61,7 @@ function ContactConfirmation({ context, service }: {
   const [contact, setContact] = useState<GuestContact>(context.guestContact || { guestName: "", roomNumber: "" });
   const [readyContact, setReadyContact] = useState<GuestContact | null>(null);
   const [error, setError] = useState("");
-  const readOnly = context.guestContactSource === "pms";
+  const readOnly = context.guestContactSource === "pms" || context.guestContactSource === "stay";
   const save = useMutation({
     mutationFn: async (value: GuestContact) => {
       if (readOnly) return value;

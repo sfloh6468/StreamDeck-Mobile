@@ -1,0 +1,20 @@
+.ra-surface { color: hsl(var(--foreground)); }
+.ra-field { display: grid; gap: .5rem; font-size: .875rem; color: #d1d5db; }
+.ra-input { width: 100%; min-height: 48px; padding: .75rem 1rem; border-radius: .75rem; border: 1px solid rgb(255 255 255 / .14); background: hsl(var(--secondary) / .5); color: hsl(var(--foreground)); color-scheme: dark; }
+.ra-input:focus-visible, .ra-button:focus-visible, .ra-link:focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 3px; }
+.ra-button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: .65rem 1rem; border-radius: .75rem; background: rgb(255 255 255 / .07); border: 1px solid rgb(255 255 255 / .12); font-weight: 500; font-size: .875rem; color: #e5e7eb; }
+.ra-button:hover:not(:disabled) { background: rgb(255 255 255 / .12); }
+.ra-button:disabled { opacity: .5; cursor: not-allowed; }
+.ra-primary { background: hsl(var(--primary)); border-color: transparent; color: #fafafa; }
+.ra-primary:hover:not(:disabled) { background: hsl(var(--primary) / .85); }
+.ra-danger { color: #fda4af; border-color: rgb(251 113 133 / .25); }
+.ra-error { border: 1px solid rgb(251 113 133 / .3); background: rgb(251 113 133 / .08); padding: 1rem; border-radius: .75rem; color: #fecdd3; font-size: .875rem; overflow-wrap: anywhere; }
+.ra-note { font-size: .875rem; line-height: 1.6; color: #9ca3af; }
+.ra-card { border: 1px solid rgb(255 255 255 / .1); background: hsl(var(--card)); border-radius: 1rem; padding: 1.25rem; }
+.ra-badge { display: inline-flex; padding: .2rem .6rem; font-size: .75rem; border-radius: 999px; background: rgb(255 255 255 / .07); color: #d1d5db; text-transform: capitalize; }
+.ra-badge[data-status="active"] { color: #a7f3d0; background: rgb(52 211 153 / .1); }
+.ra-badge[data-status="expired"], .ra-badge[data-status="invalid"] { color: #fecdd3; background: rgb(251 113 133 / .1); }
+.ra-loading { display: grid; gap: .75rem; }
+.ra-loading > div { height: 76px; border-radius: .75rem; background: rgb(255 255 255 / .06); }
+.ra-qr { width: 248px; max-width: 100%; height: auto; border-radius: .75rem; background: #fafafa; }
+@media (max-width: 639px) { .ra-staff-header { flex-direction: column; align-items: flex-start; } }

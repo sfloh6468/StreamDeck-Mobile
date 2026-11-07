@@ -55,6 +55,7 @@ try {
   // Route fixtures use distinct names and exercise the same disposable database.
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/library-routes.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/deletion.test.ts"], testEnv);
+  await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/room-access.test.ts"], testEnv);
 } finally {
   cleanup();
 }
