@@ -87,6 +87,28 @@ test("guest handoff uses session-only contact, all recipients, PMS identity and 
   await confirm(page, "60122326330", "Loh", "001A");
 });
 
+test("verified WhatsApp details are checked again before preparing a message", async ({ page, context, appUrl }) => {
+  await login(page, appUrl, "001A", "Loh");
+  await page.getByTestId("button-webrtc-service").click();
+  await expect(page.getByTestId("input-whatsapp-guest-name")).toHaveValue("Loh");
+  for (const status of [401, 503, 200]) {
+    await page.route("**/api/auth/guest-contact", route => route.fulfill({
+      status,
+      contentType: "application/json",
+      body: JSON.stringify(status === 200
+        ? { guestContactSource: "pms", guestContact: { guestName: "New occupant", roomNumber: "001A" } }
+        : { message: "Unavailable" }),
+    }));
+    await page.getByTestId("button-confirm-whatsapp").click();
+    await expect(page.getByTestId("whatsapp-confirm-error")).toBeVisible();
+    await expect(page.getByTestId("link-open-whatsapp")).toHaveCount(0);
+    await expect(page.getByTestId("input-whatsapp-guest-name")).toHaveValue("Loh");
+    expect(context.pages()).toHaveLength(1);
+    await page.unroute("**/api/auth/guest-contact");
+  }
+  await confirm(page, "60122326330", "Loh", "001A");
+});
+
 test("supervisor configures customer care and creates/edits department WhatsApp links", async ({ page, appUrl }) => {
   await login(page, appUrl, "supervisor");
   await page.getByTestId("button-webrtc-2").click();

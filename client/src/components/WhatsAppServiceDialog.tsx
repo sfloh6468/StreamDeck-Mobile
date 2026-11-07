@@ -64,7 +64,16 @@ function ContactConfirmation({ context, service }: {
   const readOnly = context.guestContactSource === "pms" || context.guestContactSource === "stay";
   const save = useMutation({
     mutationFn: async (value: GuestContact) => {
-      if (readOnly) return value;
+      if (readOnly) {
+        const response = await apiRequest("GET", "/api/auth/guest-contact");
+        const current = await response.json() as GuestContactContext;
+        const verified = validateGuestContact(current.guestContact);
+        if (current.guestContactSource !== context.guestContactSource ||
+            verified.guestName !== value.guestName || verified.roomNumber !== value.roomNumber) {
+          throw new Error("Guest details changed");
+        }
+        return verified;
+      }
       const response = await apiRequest("POST", "/api/auth/guest-contact", value);
       const saved = await response.json() as GuestContactContext;
       const validated = validateGuestContact(saved.guestContact);
@@ -75,7 +84,9 @@ function ContactConfirmation({ context, service }: {
       setContact(saved);
       setReadyContact(saved);
     },
-    onError: (e) => setError(contactError(e, "Unable to save your guest details. Please check your connection and try again.")),
+    onError: (e) => setError(contactError(e, readOnly
+      ? "Unable to verify your current stay. No information has been shared. Please close this window and try again, or contact reception."
+      : "Unable to save your guest details. Please check your connection and try again.")),
   });
   let recipient = "";
   let serviceError = "";
