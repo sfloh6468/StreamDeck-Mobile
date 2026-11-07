@@ -2,6 +2,7 @@ import { storage } from "./storage";
 import type { Video } from "@shared/schema";
 import { probeVideo, type Health } from "./video-probe";
 import { deliverPendingVideoHealthEmails } from "./video-health-email";
+import type { VideoHealthProgress } from "@shared/video-health-progress";
 export { searchYouTubeByTitle, type ReplacementSuggestion } from "./youtube-search";
 const CHECK_INTERVAL_MS = 3 * 24 * 60 * 60 * 1000;
 let isRunning = false;
@@ -19,10 +20,20 @@ async function checkVideo(video: Video): Promise<CheckResult> {
   return { ...health, id: video.id, userId: video.userId, title: video.title };
 }
 
-export async function runHealthCheck(videos: Video[]) {
+export async function runHealthCheck(
+  videos: Video[],
+  onProgress?: (progress: VideoHealthProgress) => void,
+  signal?: AbortSignal,
+) {
   const results: CheckResult[] = [];
+  let recovered = 0;
+  onProgress?.({ checked: 0, total: videos.length, recovered });
   for (const video of videos) {
-    results.push(await checkVideo(video));
+    if (signal?.aborted) break;
+    const result = await checkVideo(video);
+    results.push(result);
+    if (result.status === "available") recovered++;
+    onProgress?.({ checked: results.length, total: videos.length, recovered });
     await new Promise(r => setTimeout(r, 100));
   }
   return {
@@ -35,8 +46,12 @@ export async function runHealthCheck(videos: Video[]) {
 export async function runManualHealthCheckForUser(userId: number) {
   return runHealthCheck(await storage.getVideosByUserId(userId));
 }
-export async function runHealthCheckForUnavailableVideos(userId: number) {
-  const result = await runHealthCheck((await storage.getVideosByUserId(userId)).filter(v => !v.isAvailable));
+export async function runHealthCheckForUnavailableVideos(
+  userId: number,
+  onProgress?: (progress: VideoHealthProgress) => void,
+  signal?: AbortSignal,
+) {
+  const result = await runHealthCheck((await storage.getVideosByUserId(userId)).filter(v => !v.isAvailable), onProgress, signal);
   return { ...result, recovered: result.results.filter(r => r.status === "available").length, stillBroken: result.unavailable };
 }
 export async function runHealthCheckForAllUnavailable(parentUserIds: number[]) {

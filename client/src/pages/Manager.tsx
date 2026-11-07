@@ -3,6 +3,8 @@ import { RoomAccessEntry } from "@/components/RoomAccessPanel";
 import { VideoHealthEmailSettings } from "@/components/VideoHealthEmailSettings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { readVideoHealthProgress } from "@/lib/video-health-progress";
+import type { VideoHealthProgress } from "@shared/video-health-progress";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -55,6 +57,7 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [showAccessCodes, setShowAccessCodes] = useState<HotelUser | null>(null);
   const [bulkRetryResult, setBulkRetryResult] = useState<BulkRetryResult | null>(null);
   const [healthResults, setHealthResults] = useState<Record<number, VideoHealth>>({});
+  const [retryProgress, setRetryProgress] = useState<(VideoHealthProgress & { userId: number }) | null>(null);
   const [generateCount, setGenerateCount] = useState("50");
   const [generateDuration, setGenerateDuration] = useState("1");
   const [codeFilter, setCodeFilter] = useState<"all" | "unused" | "active" | "expired">("all");
@@ -205,8 +208,13 @@ export default function Manager({ user }: { user: AuthUser }) {
 
   const retryAllUnavailable = useMutation({
     mutationFn: async (userId: number) => {
-      const res = await apiRequest("POST", `/api/videos/health-check/${userId}/unavailable`);
-      return await res.json() as HotelRetryResult;
+      setRetryProgress(null);
+      const res = await fetch(`/api/videos/health-check/${userId}/unavailable`, {
+        method: "POST",
+        credentials: "include",
+        headers: { Accept: "application/x-ndjson" },
+      });
+      return readVideoHealthProgress(res, (progress) => setRetryProgress({ ...progress, userId }));
     },
     onSuccess: (data, userId) => {
       refreshLibraries();
@@ -222,7 +230,11 @@ export default function Manager({ user }: { user: AuthUser }) {
       }
     },
     onError: (err: Error) => {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      refreshLibraries();
+      toast({ title: "Retry interrupted", description: err.message, variant: "destructive" });
+    },
+    onSettled: () => {
+      setRetryProgress(null);
     },
   });
   const deleteVideo = useMutation({
@@ -691,9 +703,18 @@ export default function Manager({ user }: { user: AuthUser }) {
             ) : (
               <>
               {videoFilter === "unavailable" && (
-                <div className="mb-4 flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30" data-testid="filter-unavailable-banner">
+                <div className="mb-4 flex flex-wrap items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/30" data-testid="filter-unavailable-banner">
                   <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
-                  <span className="text-sm text-red-300 flex-1">Showing hidden videos — unavailable or awaiting verification ({videos.filter((v) => v.isAvailable === false).length})</span>
+                  <div className="text-sm text-red-300 flex-1 min-w-0">
+                    <span>Showing hidden videos — unavailable or awaiting verification ({videos.filter((v) => v.isAvailable === false).length})</span>
+                    {retryAllUnavailable.isPending && retryAllUnavailable.variables === selectedUser.id && (
+                      <p role="status" aria-live="polite" aria-atomic="true" className="mt-1 text-white" data-testid="text-retry-progress">
+                        {retryProgress?.userId === selectedUser.id
+                          ? `${retryProgress.checked} / ${retryProgress.total} checked, ${retryProgress.recovered} recovered`
+                          : "Preparing retry…"}
+                      </p>
+                    )}
+                  </div>
                   <button
                     onClick={() => selectedUser && retryAllUnavailable.mutate(selectedUser.id)}
                     disabled={retryAllUnavailable.isPending || videos.filter((v) => v.isAvailable === false).length === 0}

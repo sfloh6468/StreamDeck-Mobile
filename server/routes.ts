@@ -16,6 +16,7 @@ import { resolveGuestContact, stayReference, type StayReference } from "./guest-
 import { registerRoomAccessRoutes, resolveRoomPass } from "./room-access";
 import { parseVideoUrl, probeVideo } from "./video-probe";
 import { runManualHealthCheckForUser, runHealthCheckForVideo, runHealthCheckForUnavailableVideos, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
+import type { VideoHealthStreamEvent } from "@shared/video-health-progress";
 
 function generateCode(): string {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -849,6 +850,35 @@ export async function registerRoutes(
     const targetUser = await storage.getUser(userId);
     if (!targetUser) return res.status(404).json({ message: "User not found" });
     const libraryOwnerId = targetUser.parentUserId || targetUser.id;
+    if (req.get("Accept") === "application/x-ndjson") {
+      res.set({
+        "Content-Type": "application/x-ndjson",
+        "Cache-Control": "no-cache, no-store, no-transform",
+        "X-Accel-Buffering": "no",
+      });
+      res.flushHeaders();
+      const controller = new AbortController();
+      const disconnect = () => controller.abort();
+      res.on("close", disconnect);
+      const send = (event: VideoHealthStreamEvent) => {
+        if (!controller.signal.aborted) res.write(`${JSON.stringify(event)}\n`);
+      };
+      const heartbeat = setInterval(() => send({ type: "heartbeat" }), 15_000);
+      try {
+        const result = await runHealthCheckForUnavailableVideos(
+          libraryOwnerId, (data) => send({ type: "progress", data }), controller.signal,
+        );
+        send({ type: "complete", data: result });
+      } catch (error) {
+        console.error("[VideoHealth] Unavailable retry failed", error);
+        send({ type: "error", message: "Retry interrupted. Refresh the library and try again; completed checks have been saved." });
+      } finally {
+        clearInterval(heartbeat);
+        res.off("close", disconnect);
+        res.end();
+      }
+      return;
+    }
     const result = await runHealthCheckForUnavailableVideos(libraryOwnerId);
     return res.json(result);
   });

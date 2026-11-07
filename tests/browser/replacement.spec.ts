@@ -2,10 +2,10 @@ import { test as base, expect, type Page } from "@playwright/test";
 import { fork } from "node:child_process";
 
 const test = base.extend<{ appUrl: string }>({
-  appUrl: async ({}, use) => {
+  appUrl: async ({}, use, testInfo) => {
     const child = fork("tests/browser/fixture-server.ts", {
       execArgv: ["--import", "tsx"],
-      env: { PATH: process.env.PATH, NODE_ENV: "test" },
+      env: { PATH: process.env.PATH, NODE_ENV: "test", PROGRESS_FIXTURE: testInfo.title.includes("retry progress") ? "1" : "0" },
       stdio: ["ignore", "pipe", "pipe", "ipc"],
     });
     let logs = "";
@@ -65,6 +65,75 @@ async function fits(page: Page, testId: string) {
   expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
+
+test("retry progress updates live, prevents duplicate clicks and preserves the results summary", async ({ page, appUrl }) => {
+  await login(page, appUrl, "manager");
+  await page.getByTestId("badge-unavailable-count-2").click();
+  const retry = page.getByTestId("button-retry-all-unavailable");
+  const progress = page.getByTestId("text-retry-progress");
+  await retry.click();
+  await expect(retry).toBeDisabled();
+  await expect(progress).toHaveText("0 / 3 checked, 0 recovered");
+  await expect(progress).toHaveText("1 / 3 checked, 1 recovered");
+  await fits(page, "filter-unavailable-banner");
+  await expect(progress).toHaveText("2 / 3 checked, 1 recovered");
+  await expect(page.getByTestId("stat-recovered")).toContainText("1");
+  await expect(page.getByTestId("stat-unknown")).toContainText("1");
+  await expect(page.getByTestId("stat-still-broken")).toContainText("1");
+  await expect(progress).toHaveCount(0);
+  await expect(retry).toBeEnabled();
+  // The recovered card is no longer in the hidden-video list.
+  await expect(page.getByTestId("card-video-9")).toHaveCount(0);
+});
+
+test("retry failures clear progress, re-enable retry and never show a success summary", async ({ page, appUrl }) => {
+  await login(page, appUrl, "manager");
+  await page.getByTestId("badge-unavailable-count-2").click();
+  const endpoint = "**/api/videos/health-check/2/unavailable";
+  for (const tail of [
+    `${JSON.stringify({ type: "error", message: "Retry interrupted after one check" })}\n`,
+    "", // Lost connection after partial progress, without a completion frame.
+  ]) {
+    await page.route(endpoint, route => route.fulfill({
+      contentType: "application/x-ndjson",
+      body: `${JSON.stringify({ type: "progress", data: { checked: 1, total: 3, recovered: 0 } })}\n${tail}`,
+    }));
+    await page.getByTestId("button-retry-all-unavailable").click();
+    await expect(page.getByText("Retry interrupted", { exact: true }).first()).toBeVisible();
+    await expect(page.getByTestId("text-retry-progress")).toHaveCount(0);
+    await expect(page.getByTestId("button-retry-all-unavailable")).toBeEnabled();
+    await expect(page.getByTestId("stat-recovered")).toHaveCount(0);
+    await page.unroute(endpoint);
+  }
+});
+
+test("unavailable retry keeps JSON compatibility, parent resolution and stream authorization", async ({ page, appUrl }) => {
+  const endpoint = `${appUrl}/api/videos/health-check/4/unavailable`;
+  expect((await page.request.post(endpoint, { headers: { Accept: "application/x-ndjson" } })).status()).toBe(403);
+  await login(page, appUrl, "manager");
+  const response = await page.request.post(endpoint, { headers: { Accept: "application/x-ndjson" } });
+  expect(response.headers()["content-type"]).toContain("application/x-ndjson");
+  const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
+  expect(events[0]).toEqual({ type: "progress", data: { checked: 0, total: 3, recovered: 0 } });
+  expect(events.filter(e => e.type === "progress").map(e => e.data.checked)).toEqual([0, 1, 2, 3]);
+  expect(events.at(-1)).toMatchObject({ type: "complete", data: { checked: 3, recovered: 1, unknown: 1, stillBroken: 1 } });
+  const legacy = await page.request.post(endpoint);
+  expect(legacy.headers()["content-type"]).toContain("application/json");
+  expect(await legacy.json()).toMatchObject({ checked: 2, recovered: 0, unknown: 1, stillBroken: 1 });
+  // Make the remaining hidden videos healthy, then retry an empty library.
+  for (const id of [7, 8]) {
+    expect((await page.request.patch(`${appUrl}/api/videos/manage/${id}`, {
+      data: { youtubeUrl: "https://youtu.be/visible0001" },
+    })).status()).toBe(200);
+  }
+  const empty = await page.request.post(endpoint, {
+    headers: { Accept: "application/x-ndjson" },
+  });
+  expect((await empty.text()).trim().split("\n").map(line => JSON.parse(line))).toEqual([
+    { type: "progress", data: { checked: 0, total: 0, recovered: 0 } },
+    { type: "complete", data: { checked: 0, recovered: 0, stillBroken: 0, unknown: 0, unavailable: 0, results: [] } },
+  ]);
+});
 
 test("bulk outcomes, explicit approval, shared guests and playback destination", async ({ page, browser, appUrl }) => {
   // This journey repeats keyboard/player checks across three authenticated browsers.

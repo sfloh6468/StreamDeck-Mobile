@@ -63,6 +63,10 @@ failure. This entrypoint is never imported by the application.
 Coverage:
 - Unauthorized/guest mutation rejection; real manager and guest form logins.
 - Deduplicated bulk results for available, unavailable and unknown outcomes.
+- Live per-hotel retry counts before completion, recovered counts, duplicate-click
+  prevention, responsive banner fit, interrupted streams and retry recovery.
+- Stream authorization, parent-library resolution, empty retries and compatibility
+  with existing JSON callers.
 - Replacement selection and cancellation versus explicit save.
 - Rendered owner, shared-recipient and room-sub-account libraries after reload.
 - In-app iframe destination, no automatic popup, keyboard open/close, focus
@@ -78,6 +82,10 @@ session backend. PostgreSQL persistence, capacity and restart recovery are teste
 with two independent processes by `npm run test:storage`. Shared membership
 is supplied by the storage fixture, not a real database join. Guest libraries are
 reloaded after manager edits; this does not assert automatic cross-session push.
+
+`npx tsx --test tests/video-health-progress.test.ts` separately checks progress
+parsing across every two-chunk boundary, updates while the connection remains
+open, heartbeats, empty retries and missing/error completion frames.
 Failures retain screenshots/traces under ignored `generated-artifacts/browser`.
 
 ## Live playback boundary

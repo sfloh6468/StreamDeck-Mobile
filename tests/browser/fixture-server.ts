@@ -71,6 +71,8 @@ const videos = [
   { id: 9, title: "Recovered fixture", youtubeUrl: "https://youtu.be/recover0001", isAvailable: false },
   { id: 10, title: "Visible fixture", youtubeUrl: "https://youtu.be/visible0001", isAvailable: true },
 ].map(v => ({ ...v, userId: 2, language: "English", category: "Musical", description: "", imageUrl: "", lastCheckedAt: null }));
+// Recover the first video, then leave enough time to observe intermediate UI.
+if (process.env.PROGRESS_FIXTURE === "1") [videos[0], videos[2]] = [videos[2], videos[0]];
 // Fail closed: any unimplemented storage operation is a test failure, not a DB call.
 for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(storage))) {
   if (key !== "constructor") (storage as any)[key] = async () => { throw new Error(`Unimplemented fixture storage: ${key}`); };
@@ -102,6 +104,7 @@ Object.assign(storage, {
   updateVideoAvailability: async (id: number, isAvailable: boolean) => Object.assign(videos.find(v => v.id === id)!, { isAvailable }),
 });
 global.fetch = async input => {
+  if (process.env.PROGRESS_FIXTURE === "1") await new Promise(resolve => setTimeout(resolve, 700));
   const url = String(input);
   if (url.includes("googleapis.com")) return Response.json({ items: [{ id: { videoId: "replace0001" }, snippet: { title: "Approved candidate" } }] });
   const decoded = decodeURIComponent(url);
