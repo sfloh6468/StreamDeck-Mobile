@@ -7,6 +7,8 @@ StreamDeck Mobile is a hotel guest entertainment application. Hotels curate vide
 - Hotel-specific video libraries, with sharing between accounts.
 - Supervisor and manager portals for account and content management.
 - Guest access codes and Oracle Opera PMS integration through FIAS or Opera Cloud.
+- Newly generated legacy access codes use ten cryptographically random, unambiguous characters. Previously issued codes still work; generation does not invalidate them.
+- Supervisors can open an account's password controls and choose **Sign out all devices**, with confirmation, without changing its password. This affects only that account, not its children or other hotel accounts; it may sign in again immediately.
 - Configurable hotel landing pages and service links.
 - Video availability checks, broken-video alerts, bulk retries, and manager-approved replacement suggestions.
 - In-app YouTube and Dailymotion playback, introduced in v1.2.

@@ -190,6 +190,38 @@ test("atomic password reset revokes sessions and fences late admission across pr
     assert.equal((await auditRows(guest.id)).length, 101, "account deletion preserves evidence");
   });
 
+  await t.test("supervisor can revoke sessions without changing the password", async () => {
+    const target = await storage.createUser({ username: "revoke-only", password: "unchanged", role: "hotel" });
+    const old = await login(a.port, target.username, "unchanged");
+    const revoke = (id: string | number, cookie = staff.cookie) =>
+      request(b.port, `/api/users/${id}/sign-out`, cookie, {}, "POST");
+    assert.equal((await revoke(target.id, other.cookie)).status, 403);
+    assert.equal((await revoke(target.id, "")).status, 403);
+    assert.equal((await revoke("bad")).status, 400);
+    assert.equal((await revoke(2147483647)).status, 404);
+    const before = await storage.getUser(target.id);
+    const armed = once(a.child, "message"); a.child.send("pause-admission"); await armed;
+    const paused = once(a.child, "message");
+    const pending = login(a.port, target.username, "unchanged");
+    await paused;
+    assert.equal((await revoke(target.id)).status, 200);
+    a.child.send("release-admission");
+    assert.equal((await pending).status, 401);
+    assert.equal((await request(a.port, "/api/auth/me", old.cookie)).body, null);
+    assert.equal((await storage.getUser(target.id))!.password, before!.password);
+    assert.equal((await login(b.port, target.username, "unchanged")).status, 200);
+    assert.equal((await request(a.port, "/api/auth/me", other.cookie)).body.id, unrelated.id);
+    assert.equal((await auditRows(target.id)).length, 0, "sign-out is not a password reset");
+    const self = await storage.createUser({ username: "revoke-self", password: "same", role: "supervisor" });
+    const selfSession = await login(a.port, self.username, "same");
+    const result = await revoke(self.id, selfSession.cookie);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.signedOut, true);
+    assert.equal(result.cookie, "connect.sid=");
+    assert.equal((await request(a.port, "/api/auth/me", selfSession.cookie)).body, null);
+    assert.equal((await login(a.port, self.username, "same")).status, 200);
+  });
+
   await t.test("self-reset clears cookie and every supervisor session", async () => {
     const second = await login(b.port, supervisor.username, "actor");
     const result = await reset(supervisor.id, "new-actor");

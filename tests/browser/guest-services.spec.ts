@@ -109,6 +109,49 @@ test("verified WhatsApp details are checked again before preparing a message", a
   await confirm(page, "60122326330", "Loh", "001A");
 });
 
+test("sign-in retry guidance preserves the form and allows recovery", async ({ page, appUrl }) => {
+  await page.goto(appUrl);
+  await page.getByTestId("input-username").fill("room");
+  await page.getByTestId("input-password").fill("fixture-only");
+  for (const status of [429, 503]) {
+    const message = status === 429 ? "Too many sign-in attempts. Please try again in 30 seconds."
+      : "Sign-in is temporarily unavailable. Please try again in 30 seconds.";
+    await page.route("**/api/auth/login", route => route.fulfill({
+      status, headers: { "Retry-After": "30" }, json: { message, retryAfter: 30 },
+    }));
+    await page.getByTestId("button-login").click();
+    await expect(page.getByText(message, { exact: false }).first()).toBeVisible();
+    await expect(page.getByTestId("button-logout")).toHaveCount(0);
+    await expect(page.getByTestId("input-username")).toHaveValue("room");
+    await expect(page.getByTestId("button-login")).toBeEnabled();
+    await page.unroute("**/api/auth/login");
+  }
+  await page.getByTestId("button-login").click();
+  await expect(page.getByTestId("button-logout")).toBeVisible();
+});
+
+test("supervisor sign-out action requires confirmation and handles failure", async ({ page, appUrl }) => {
+  await login(page, appUrl, "supervisor");
+  await page.getByTestId("button-change-password-2").click();
+  let calls = 0;
+  await page.route("**/api/users/2/sign-out", route => {
+    calls++;
+    return route.fulfill({ status: calls === 1 ? 503 : 200,
+      json: calls === 1 ? { message: "Please retry" } : { signedOut: false } });
+  });
+  page.once("dialog", dialog => dialog.dismiss());
+  await page.getByTestId("button-sign-out-account").click();
+  expect(calls).toBe(0);
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByTestId("button-sign-out-account").click();
+  await expect(page.getByText("Sign-out failed", { exact: true })).toBeVisible();
+  await expect(page.getByTestId("button-sign-out-account")).toBeEnabled();
+  page.once("dialog", dialog => dialog.accept());
+  await page.getByTestId("button-sign-out-account").click();
+  await expect(page.getByText("Account signed out", { exact: true })).toBeVisible();
+  expect(calls).toBe(2);
+});
+
 test("supervisor configures customer care and creates/edits department WhatsApp links", async ({ page, appUrl }) => {
   await login(page, appUrl, "supervisor");
   await page.getByTestId("button-webrtc-2").click();

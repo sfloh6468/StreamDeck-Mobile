@@ -197,6 +197,21 @@ export default function Supervisor({ user }: { user: AuthUser }) {
     },
   });
 
+  const signOutAccount = useMutation({
+    mutationFn: async (id: number) => (await apiRequest("POST", `/api/users/${id}/sign-out`)).json(),
+    onSuccess: async (result: { signedOut: boolean }) => {
+      setChangePasswordId(null);
+      setNewPasswordValue("");
+      toast({ title: "Account signed out", description: "Existing sessions ended. The password is unchanged; the account can sign in again." });
+      if (result.signedOut) {
+        await queryClient.cancelQueries();
+        queryClient.removeQueries({ predicate: query => query.queryKey[0] !== "/api/auth/me" });
+        queryClient.setQueryData(["/api/auth/me"], null);
+      }
+    },
+    onError: (err: Error) => toast({ title: "Sign-out failed", description: err.message, variant: "destructive" }),
+  });
+
   const changePassword = useMutation({
     mutationFn: async ({ id, password }: { id: number; password: string }) => {
       const response = await apiRequest("PATCH", `/api/users/${id}/password`, { password });
@@ -835,7 +850,7 @@ export default function Supervisor({ user }: { user: AuthUser }) {
             <motion.div initial={{ opacity: 0, scale: 0.9, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.9, y: 20 }} className="fixed inset-0 flex items-center justify-center z-50 pointer-events-none p-4">
               <div className="w-full max-w-sm bg-card border border-white/10 rounded-2xl shadow-2xl overflow-hidden pointer-events-auto">
                 <div className="flex items-center justify-between p-6 border-b border-white/10 bg-white/5">
-                  <h2 className="text-xl font-bold text-white">Change Password</h2>
+                  <h2 className="text-xl font-bold text-white">Password and sessions</h2>
                   <button onClick={() => setChangePasswordId(null)} className="p-2 rounded-full hover:bg-white/10 text-white/70 hover:text-white transition-colors" data-testid="button-close-password">
                     <X className="w-6 h-6" />
                   </button>
@@ -848,9 +863,18 @@ export default function Supervisor({ user }: { user: AuthUser }) {
                   </div>
                   <div className="flex justify-end gap-3 pt-2">
                     <button type="button" onClick={() => setChangePasswordId(null)} className="px-6 py-3 rounded-xl font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-colors">Cancel</button>
-                    <button type="submit" disabled={changePassword.isPending} className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2" data-testid="button-submit-password">
+                    <button type="submit" disabled={changePassword.isPending || signOutAccount.isPending} className="px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center gap-2" data-testid="button-submit-password">
                       {changePassword.isPending ? <><Loader2 className="w-5 h-5 animate-spin" /> Saving...</> : "Update Password"}
                     </button>
+                  </div>
+                  <div className="border-t border-white/10 pt-4 space-y-2">
+                    <p className="text-sm text-white/60">End all sessions for this account without changing its password. Other accounts are unaffected. The account can sign in again immediately.</p>
+                    <button type="button" className="px-4 py-3 rounded-xl border border-amber-400/40 text-amber-200 disabled:opacity-50"
+                      disabled={signOutAccount.isPending || changePassword.isPending}
+                      data-testid="button-sign-out-account"
+                      onClick={() => {
+                        if (changePasswordId !== null && window.confirm("Sign out all devices for this account? The password will stay unchanged. If this is your account, you will also be signed out.")) signOutAccount.mutate(changePasswordId);
+                      }}>{signOutAccount.isPending ? "Signing out…" : "Sign out all devices"}</button>
                   </div>
                 </form>
               </div>

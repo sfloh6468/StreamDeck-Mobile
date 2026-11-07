@@ -21,6 +21,7 @@ export interface IStorage {
   recordScheduledVideoHealth(checks: { video: Video; health: Health }[]): Promise<void>;
   createUser(user: InsertUser): Promise<User>;
   updateUserPassword(id: number, password: string, actorAccountId: number): Promise<boolean>;
+  signOutAccount(id: number, actorAccountId: number): Promise<boolean>;
   listPasswordResetAudits(before?: number): Promise<PasswordResetAudit[]>;
   purgePasswordResetAudits(): Promise<void>;
   upgradeUserPassword(id: number, expected: string): Promise<boolean>;
@@ -181,6 +182,28 @@ export class DatabaseStorage implements IStorage {
           `INSERT INTO password_reset_audits (actor_account_id, target_account_id, outcome)
            VALUES ($1, $2, 'success')`, [actorAccountId, id]);
       }
+      await client.query("COMMIT");
+      return updated.rowCount === 1;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  async signOutAccount(id: number, actorAccountId: number): Promise<boolean> {
+    const client = await admissionPool.connect();
+    try {
+      await client.query("BEGIN");
+      await lockAccountSessions(client, id);
+      const actor = await client.query(
+        "SELECT id FROM users WHERE id = $1 AND role = 'supervisor' AND is_active = true", [actorAccountId]);
+      if (actor.rowCount !== 1) throw new Error("Active supervisor required");
+      // Fence sign-ins verified before revocation without changing the password.
+      const updated = await client.query(
+        "UPDATE users SET credential_version = credential_version + 1 WHERE id = $1 RETURNING id", [id]);
+      await revokeAccountSessions(client, id);
       await client.query("COMMIT");
       return updated.rowCount === 1;
     } catch (error) {
@@ -379,8 +402,23 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createAccessCodes(codes: InsertGuestAccessCode[]): Promise<GuestAccessCode[]> {
-    const results = await db.insert(guestAccessCodes).values(codes).returning();
-    return results;
+    if (!codes.length) return [];
+    return db.transaction(async tx => {
+      // Serialize generation for the same hotel across server instances.
+      const ids = Array.from(new Set(codes.map(code => code.userId))).sort((a, b) => a - b);
+      for (const id of ids) await tx.execute(sql`SELECT pg_advisory_xact_lock(7392, ${id})`);
+      const seen = new Set<string>();
+      for (const code of codes) {
+        const key = JSON.stringify([code.userId, code.code]);
+        if (seen.has(key)) throw new Error("Duplicate access code; please retry generation.");
+        seen.add(key);
+      }
+      const existing = await tx.select().from(guestAccessCodes).where(inArray(guestAccessCodes.userId, ids));
+      if (existing.some(code => seen.has(JSON.stringify([code.userId, code.code])))) {
+        throw new Error("Duplicate access code; please retry generation.");
+      }
+      return tx.insert(guestAccessCodes).values(codes).returning();
+    });
   }
 
   async activateAccessCode(id: number): Promise<GuestAccessCode> {

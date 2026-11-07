@@ -64,6 +64,7 @@ try {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/password-reset-sessions.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/account-login-limit.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/guest-login-limit.test.ts"], testEnv);
+  await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/access-code-generation.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/video-health-emails.test.ts"], testEnv);
   }
 } finally {

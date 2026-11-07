@@ -11,21 +11,13 @@ import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS, Credential
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
+import { generateAccessCode } from "./access-code";
 import { normalizeServiceUrl, validateGuestContact } from "@shared/service-links";
 import { resolveGuestContact, stayReference, type StayReference } from "./guest-contact";
 import { registerRoomAccessRoutes, resolveRoomPass } from "./room-access";
 import { parseVideoUrl, probeVideo } from "./video-probe";
 import { runManualHealthCheckForUser, runHealthCheckForVideo, runHealthCheckForUnavailableVideos, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
 import type { VideoHealthStreamEvent } from "@shared/video-health-progress";
-
-function generateCode(): string {
-  const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-  let code = "";
-  for (let i = 0; i < 4; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -423,6 +415,22 @@ export async function registerRoutes(
     return res.status(201).json({ id: sub.id, username: sub.username, role: sub.role, hotelName: sub.hotelName, isActive: sub.isActive, parentUserId: sub.parentUserId });
   });
 
+  app.post("/api/users/:id/sign-out", async (req, res) => {
+    const actor = (req.session as any)?.userId;
+    if ((req.session as any)?.role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0 || id > 2147483647) return res.status(400).json({ message: "Invalid account ID" });
+    const currentActor = await storage.getUser(actor);
+    if (!currentActor?.isActive || currentActor.role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    if (!await storage.signOutAccount(id, actor)) return res.status(404).json({ message: "Account not found" });
+    if (id === actor) {
+      req.session = null as any;
+      res.clearCookie("connect.sid", { path: "/" });
+    }
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ signedOut: id === actor, message: "Existing sessions signed out. Password unchanged." });
+  });
+
   app.get("/api/users/password-reset-audits", async (req, res) => {
     if ((req.session as any)?.role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
     const before = req.query.before === undefined ? undefined : Number(req.query.before);
@@ -637,12 +645,13 @@ export async function registerRoutes(
     let attempts = 0;
     while (newCodes.length < codeCount && attempts < codeCount * 10) {
       attempts++;
-      const code = generateCode();
+      const code = generateAccessCode();
       if (!existingSet.has(code) && !newCodes.some((c) => c.code === code)) {
         newCodes.push({ code, userId: parentId, durationDays: duration, status: "unused" });
       }
     }
 
+    if (newCodes.length !== codeCount) return res.status(503).json({ message: "Unable to generate the requested codes. Please retry." });
     const created = await storage.createAccessCodes(newCodes);
     return res.status(201).json(created);
   });

@@ -373,6 +373,77 @@ test("batch import review, failed response recovery and multi-page local QR prin
   await expect(page.getByTestId("room-access-1")).toHaveCount(0);
 });
 
+test("permanent room QR stays unchanged through guest replacement and checkout", async ({ page, appUrl }) => {
+  await staffLogin(page, appUrl);
+  await page.getByTestId("input-new-room-number").fill("001A");
+  await page.getByTestId("button-add-room").click();
+  await expect(page.getByTestId("room-access-1")).toBeVisible();
+  const getQr = async () => {
+    await page.getByTestId("button-room-qr-1").click();
+    const image = page.getByTestId("image-room-qr");
+    await expect(image).toHaveAttribute("src", /^data:image/);
+    const payload = await decodedPng(image);
+    await page.keyboard.press("Escape");
+    return payload;
+  };
+  const original = await getQr();
+  let version: string | null = null;
+  for (const guestName of ["First guest", "Second guest"]) {
+    const response = await page.request.post(`${appUrl}/api/room-access/rooms/1/issue`, {
+      data: { guestName, expectedVersion: version, expiresAt: new Date(Date.now() + 86400000).toISOString() },
+    });
+    expect(response.ok()).toBe(true);
+    const pass = await response.json();
+    version = pass.room.version;
+    expect(await getQr()).toBe(original);
+    expect(original).not.toContain(pass.password);
+    expect(original).not.toContain(guestName);
+  }
+  expect((await page.request.post(`${appUrl}/api/room-access/rooms/1/checkout`, {
+    data: { expectedVersion: version },
+  })).ok()).toBe(true);
+  expect(await getQr()).toBe(original);
+});
+
+test("staff can recover from single and batch QR generation failures without partial output", async ({ page, appUrl }) => {
+  await staffLogin(page, appUrl);
+  for (const room of ["001A", "002B"]) {
+    await page.getByTestId("input-new-room-number").fill(room);
+    await page.getByTestId("button-add-room").click();
+    await expect(page.getByTestId(room === "001A" ? "room-access-1" : "room-access-2")).toContainText(`Room ${room}`);
+  }
+  const failOnce = async (after: number) => page.evaluate(count => {
+    const original = HTMLCanvasElement.prototype.toDataURL;
+    let calls = 0;
+    HTMLCanvasElement.prototype.toDataURL = function(...args) {
+      if (++calls === count) {
+        HTMLCanvasElement.prototype.toDataURL = original;
+        throw new Error("Simulated canvas allocation failure");
+      }
+      return original.apply(this, args);
+    };
+  }, after);
+  await failOnce(1);
+  await page.getByTestId("button-room-qr-1").click();
+  await expect(page.getByRole("alert")).toContainText("Unable to generate");
+  await expect(page.getByRole("link", { name: "Download QR" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Print room QR", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Retry QR", exact: true }).click();
+  await expect(page.getByTestId("image-room-qr")).toHaveAttribute("src", /^data:image/);
+  await page.keyboard.press("Escape");
+  await page.getByText("Print multi-room QR sheets", { exact: true }).click();
+  await page.getByRole("button", { name: "Select all rooms", exact: true }).click();
+  await failOnce(2);
+  const generate = page.getByRole("button", { name: "Preview 2 room QRs", exact: true });
+  await generate.click();
+  await expect(page.getByRole("alert")).toContainText("No partial sheet");
+  await expect(page.getByLabel("QR sheet preview")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Print QR sheets", exact: true })).toHaveCount(0);
+  await expect(generate).toBeEnabled();
+  await generate.click();
+  await expect(page.getByLabel("QR sheet preview").locator("img")).toHaveCount(2);
+});
+
 test("front desk issues a room pass; guest QR login supplies WhatsApp identity and checkout revokes it", async ({ page, browser, appUrl }, info) => {
   test.setTimeout(90_000);
   page.on("dialog", dialog => dialog.accept());
