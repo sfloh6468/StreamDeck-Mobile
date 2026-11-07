@@ -8,6 +8,7 @@ import { useAccessHotels, useAccessRooms, issueRoomPass, roomAccessError, roomSt
 import { printRoomAccess } from "@/components/RoomAccessPrint";
 import { RoomBatchImport } from "@/components/RoomBatchImport";
 import { RoomBatchPrint } from "@/components/RoomBatchPrint";
+import { DestinationHealthNotice } from "@/components/DestinationHealthNotice";
 import { RoomPagination, useRoomPages } from "@/components/RoomPagination";
 import "@/components/room-access.css";
 
@@ -247,6 +248,8 @@ function RoomQrDialog({ room, hotel, onClose }: { room: AccessRoom; hotel: Acces
           {qr && <div className="flex justify-center"><img src={qr} alt={`Scan to sign in to Room ${room.roomNumber} at ${hotel.hotelName}`} className="ra-qr" data-testid="image-room-qr" /></div>}
           <p className="text-sm text-gray-300 break-all">{url}</p>
           <p className="ra-note">Print from the published site, not the development preview. This QR contains no guest name or password. Deleting the room disables its printed QR.</p>
+          <DestinationHealthNotice />
+          <p className="ra-note">The destination check is advisory. You can still print or download this room QR while a check is pending or the destination is unavailable.</p>
           {error && <div className="space-y-3"><p className="ra-error" role="alert">{error}</p><button className="ra-button" onClick={() => setRetry(value => value + 1)}>Retry QR</button></div>}
           <div className="flex flex-col sm:flex-row gap-3">
             <button className="ra-button flex-1" disabled={!qr} onClick={() => {

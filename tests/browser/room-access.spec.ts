@@ -167,6 +167,80 @@ test("QR destination check is staff-only and shows health warnings and retry", a
   await expect(notice.getByRole("alert")).toContainText("Staff access required");
 });
 
+for (const role of ["manager", "supervisor"]) {
+  test(`individual room destination warning remains advisory for ${role}`, async ({ page, appUrl }, info) => {
+    await staffLogin(page, appUrl, role);
+    await page.getByTestId("input-new-room-number").fill("001A");
+    await page.getByTestId("button-add-room").click();
+    await page.getByTestId("button-room-qr-1").click();
+    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Room 001A · Permanent QR", exact: true }) });
+    const notice = dialog.getByLabel("QR destination health");
+    const print = dialog.getByRole("button", { name: "Print room QR", exact: true });
+    await expect(notice).toContainText("has not been checked");
+    await expect(print).toBeEnabled();
+    const qr = await dialog.getByTestId("image-room-qr").getAttribute("src");
+    // Replace only the native print dialog; assert the real document and print call.
+    await page.evaluate(() => {
+      const append = document.body.appendChild.bind(document.body);
+      document.body.appendChild = ((child: Node) => {
+        const result = append(child);
+        if (child instanceof HTMLIFrameElement) {
+          child.contentWindow!.print = () => { child.dataset.printed = "true"; };
+        }
+        return result;
+      }) as typeof document.body.appendChild;
+    });
+    const assertPrint = async () => {
+      await expect(print).toBeEnabled();
+      await print.click();
+      const frame = page.locator('iframe[title="Room access print preview"]');
+      await expect(frame).toHaveAttribute("data-printed", "true");
+      const doc = page.frameLocator('iframe[title="Room access print preview"]');
+      await expect(doc.locator("h1")).toContainText("Room 001A");
+      await expect(doc.locator("body")).toContainText("https://streamdeck.tv/stay/2/001A");
+      await expect(doc.locator("img")).toHaveAttribute("src", qr!);
+      await expect(doc.locator("body")).not.toContainText("Warning:");
+      await frame.evaluate(node => (node as HTMLIFrameElement).contentWindow!.dispatchEvent(new Event("afterprint")));
+      await expect(frame).toHaveCount(0);
+    };
+    await assertPrint();
+    let release!: () => void;
+    const held = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/room-access/destination-health", async route => {
+      await held;
+      await route.fulfill({ json: {
+        origin: "https://streamdeck.tv", status: "timeout",
+        message: "Destination check timed out.", checkedAt: "2026-11-07T12:00:00Z",
+      } });
+    });
+    await notice.getByRole("button").click();
+    await expect(notice).toContainText("Checking HTTPS");
+    await assertPrint();
+    release();
+    await expect(notice).toContainText("Warning: Destination check timed out.");
+    await expect(notice).toContainText("Checked https://streamdeck.tv at");
+    await assertPrint();
+    await page.screenshot({ path: info.outputPath("individual-qr-warning.jpg") });
+    await page.unroute("**/api/room-access/destination-health");
+    await page.route("**/api/room-access/destination-health", route => route.fulfill({ status: 503 }));
+    await notice.getByRole("button").click();
+    await expect(notice.getByRole("alert")).toContainText("Destination availability is unknown");
+    await assertPrint();
+    await page.unroute("**/api/room-access/destination-health");
+    await page.route("**/api/room-access/destination-health", route => route.fulfill({ json: {
+      origin: "https://streamdeck.tv", status: "healthy",
+      message: "Destination is reachable over HTTPS.", checkedAt: "2026-11-07T12:01:00Z",
+    } }));
+    await notice.getByRole("button").click();
+    await expect(notice).toContainText("Destination is reachable over HTTPS.");
+    await expect(notice.getByRole("alert")).toHaveCount(0);
+    const download = page.waitForEvent("download");
+    await dialog.getByRole("link", { name: "Download QR" }).click();
+    expect((await download).suggestedFilename()).toContain("001A");
+    await expect(dialog.getByTestId("image-room-qr")).toHaveAttribute("src", qr!);
+  });
+}
+
 test("large hotel browsing preserves selections across pages and search with a 500-room cap", async ({ page, appUrl }) => {
   test.setTimeout(120_000);
   await staffLogin(page, appUrl);
@@ -333,9 +407,14 @@ test("front desk issues a room pass; guest QR login supplies WhatsApp identity a
 
   const guestContext = await browser.newContext({ viewport: page.viewportSize()! });
   const guest = await guestContext.newPage();
+  const guestHealthRequests: string[] = [];
+  guest.on("request", request => {
+    if (request.url().includes("/api/room-access/destination-health")) guestHealthRequests.push(request.url());
+  });
   try {
     guest.on("pageerror", err => errors.push(err.message));
     await guest.goto(`${appUrl}/stay/2/001A`);
+    await expect(guest.getByLabel("QR destination health")).toHaveCount(0);
     await expect(guest.getByRole("heading", { name: "Room 001A", exact: true })).toBeVisible();
     await guest.screenshot({ path: info.outputPath("room-login.jpg") });
     await guest.getByTestId("input-stay-guest-name").fill("Loh & 王");
@@ -371,6 +450,7 @@ test("front desk issues a room pass; guest QR login supplies WhatsApp identity a
     await expect(guest.getByRole("alert")).toContainText("not valid");
     expect(await guest.evaluate(() => Object.keys(localStorage))).toHaveLength(0);
     expect(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect(guestHealthRequests).toEqual([]);
   } finally { await guestContext.close(); }
   expect(errors).toEqual([]);
 });

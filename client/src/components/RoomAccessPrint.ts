@@ -39,6 +39,8 @@ export async function printRoomQrSheets(hotelName: string, cards: RoomQrCard[], 
 }
 
 export function printRoomAccess({ title, lines, qr }: { title: string; lines: string[]; qr?: string }) {
+  // Destination checks belong in the staff UI, never on the print critical path.
+  // Offline or pending checks must not prevent printing a locally generated QR.
   // DOM text nodes keep guest names and room numbers out of HTML interpolation.
   const frame = document.createElement("iframe");
   frame.title = "Room access print preview";
