@@ -9,3 +9,9 @@ For PMS hotels, the user confirmed room number plus guest last name as credentia
 **Why:** The user explicitly replaced the earlier per-room automatic QR login approach with this front-desk-issued model.
 
 **How to apply:** Keep QR content independent of guest credentials; do not infer room identity from the common QR or auto-renew access on scanning it.
+
+For WhatsApp guest-service messages, use guest name and room number, never the login password. The user approved using a separate guest name; if unavailable, collect it before opening WhatsApp. The guest presses Send themselves.
+
+**Why:** The user accepted this safer replacement for originally requested password-to-message substitution.
+
+**How to apply:** PMS names come from guest records; non-PMS generated passwords must never become contact names or enter WhatsApp URLs.
