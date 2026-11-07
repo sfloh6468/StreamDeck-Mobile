@@ -111,7 +111,9 @@ global.fetch = async input => {
 const app = express();
 app.use(express.json());
 const server = createServer(app);
-await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture);
+// Browser fixtures never connect to a database; real shared guest limits are
+// covered by the disposable-database multi-process suite.
+await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture, async () => 0);
 app.use(express.static(path.resolve("dist/public")));
 app.get("/{*path}", (_req, res) => res.sendFile(path.resolve("dist/public/index.html")));
 server.listen(0, "127.0.0.1", () => {

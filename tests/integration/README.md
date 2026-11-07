@@ -46,6 +46,29 @@ The HTTP server and database pool are closed on completion. Both test files
 refuse direct invocation without the disposable-cluster safety checks.
 These tests complement browser tests (`npm run test:browser`).
 
+`guest-login-limit.test.ts` starts independent real HTTP server processes against
+the disposable cluster. It verifies shared legacy access-code/PMS limits, atomic
+parallel reservations, restart persistence, automatic window recovery, duplicate
+hotel usernames, independent fallback budgets, forged-header resistance,
+identifier privacy, and fail-closed database errors. Browser fixtures inject a
+test-only no-op guest limiter and never connect to application databases.
+
+Legacy guest limits are separate from staff-password and room-QR limits. Each
+fallback has a fixed 15-minute window: 30 checks per source/username pair, 300 per
+username across sources, and 300 per source across usernames. Reservations count
+every attempted fallback, including successes, before credential lookup; success
+does not reset a budget. A single reservation covers all duplicate hotel
+accounts. Account-password successes do not consume guest budgets. One blocked
+fallback does not prevent another independently allowed method from succeeding.
+Blocked checks return 429 with Retry-After and retryAfter seconds; unavailable
+limiter storage returns 503 if no independent method authenticates. Active
+sessions are not affected. Limits use trusted Express/socket source resolution,
+not raw forwarding headers. Shared hotel/proxy addresses can share budgets; the
+separate proxy-trust task must address visitor separation before raising trust.
+The existing account_login_limits table holds domain-separated SHA-256 keys
+for these counters, so this addition needs no schema migration and stores no
+guest names, room strings, or credentials in rate-limit rows.
+
 Finally, `deletion.test.ts` exercises real `deleteVideo` and `deleteUser`
 operations for parents, shared-video recipients, and individual sub-accounts.
 Whole-table before/after comparisons check that only the intended accounts,

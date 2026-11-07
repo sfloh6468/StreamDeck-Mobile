@@ -3,6 +3,7 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { isAccountPasswordHash, verifyAccountPassword } from "./account-password";
 import { accountLoginSource, consumeAccountLogin } from "./account-login-limit";
+import { consumeGuestLogin } from "./guest-login-limit";
 import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
 import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS, CredentialsChangedError } from "./session-store";
@@ -29,6 +30,7 @@ export async function registerRoutes(
   app: Express,
   sessions: { store: session.Store; admit: typeof admitSession } = { store: sessionStore, admit: admitSession },
   accountLoginLimiter: typeof consumeAccountLogin = consumeAccountLogin,
+  guestLoginLimiter: typeof consumeGuestLogin = consumeGuestLogin,
 ): Promise<Server> {
   async function admitAccountSession(req: Request, res: Response, identity: Parameters<typeof admitSession>[1], version: number) {
     try {
@@ -41,6 +43,9 @@ export async function registerRoutes(
   }
   if (accountLoginLimiter !== consumeAccountLogin && process.env.NODE_ENV !== "test") {
     throw new Error("Account login limiter overrides are only permitted in tests");
+  }
+  if (guestLoginLimiter !== consumeGuestLogin && process.env.NODE_ENV !== "test") {
+    throw new Error("Guest login limiter overrides are only permitted in tests");
   }
   const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || "streamdeck-tv-secret",
@@ -157,7 +162,19 @@ export async function registerRoutes(
       break;
     }
 
-    if (!user) {
+    let guestRetryAfter = 0;
+    let guestLimiterUnavailable = false;
+    const allowGuestFallback = async (kind: Parameters<typeof consumeGuestLogin>[0]) => {
+      try {
+        const wait = await guestLoginLimiter(kind, accountLoginSource(req), username);
+        guestRetryAfter = Math.max(guestRetryAfter, wait);
+        return wait === 0;
+      } catch {
+        guestLimiterUnavailable = true;
+        return false;
+      }
+    };
+    if (!user && await allowGuestFallback("access-code")) {
       for (const u of matchingUsers) {
         if (u.role !== "hotel") continue;
         const parentId = u.parentUserId || u.id;
@@ -178,7 +195,7 @@ export async function registerRoutes(
       }
     }
 
-    if (!user) {
+    if (!user && await allowGuestFallback("pms")) {
       const pmsEnabledUsers = await storage.getPmsEnabledUsers();
       for (const pmsUser of pmsEnabledUsers) {
         if (pmsUser.role !== "hotel" || pmsUser.parentUserId) continue;
@@ -192,6 +209,13 @@ export async function registerRoutes(
     }
 
     if (!user) {
+      if (guestLimiterUnavailable) {
+        return res.status(503).set("Retry-After", "30").json({
+          message: "Sign-in is temporarily unavailable. Please try again in 30 seconds.",
+          retryAfter: 30,
+        });
+      }
+      retryAfter = Math.max(retryAfter, guestRetryAfter);
       if (retryAfter) {
         return res.status(429).set("Retry-After", String(retryAfter)).json({
           message: `Too many sign-in attempts. Please try again in ${retryAfter} seconds.`,

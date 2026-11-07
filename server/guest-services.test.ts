@@ -16,6 +16,10 @@ test("real signed-in service routes isolate contact context, PMS stays and hotel
     registerRoutes(createServer(guardApp), guardApp, sessionFixture(), accountLoginLimitFixture),
     /only permitted in tests/,
   );
+  await assert.rejects(
+    registerRoutes(createServer(guardApp), guardApp, sessionFixture(), undefined, async () => 0),
+    /Guest login limiter overrides are only permitted in tests/,
+  );
   process.env.NODE_ENV = "test";
   const originals = new Map<string, unknown>();
   for (const key of Object.getOwnPropertyNames(Object.getPrototypeOf(storage))) {
@@ -50,7 +54,7 @@ test("real signed-in service routes isolate contact context, PMS stays and hotel
   });
   const app = express(); app.use(express.json());
   const server = createServer(app);
-  await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture);
+  await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture, async () => 0);
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const request = (path: string, cookie = "", method = "GET", body?: object) => fetch(base + path, {

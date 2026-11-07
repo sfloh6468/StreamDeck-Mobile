@@ -30,7 +30,7 @@ test("authenticated manager replaces a shared video; guest visibility and permis
   const app = express();
   app.use(express.json());
   const server = createServer(app);
-  await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture);
+  await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture, async () => 0);
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const request = (path: string, cookie = "", method = "GET", body?: any) => originalFetch(base + path, {
