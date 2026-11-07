@@ -9,6 +9,18 @@ export const appSessions = pgTable("app_sessions", {
   expire: timestamp("expire", { withTimezone: true }).notNull(),
 }, table => [index("app_sessions_user_idx").on(table.userId), index("app_sessions_expire_idx").on(table.expire)]);
 
+// IDs deliberately have no cascading foreign keys: deleting an account must not
+// erase its security history. Never copy account names or credentials here.
+export const passwordResetAudits = pgTable("password_reset_audits", {
+  id: serial("id").primaryKey(),
+  actorAccountId: integer("actor_account_id").notNull(),
+  targetAccountId: integer("target_account_id").notNull(),
+  occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  outcome: text("outcome").notNull().default("success"),
+}, table => [index("password_reset_audits_time_idx").on(table.occurredAt)]);
+
+export type PasswordResetAudit = typeof passwordResetAudits.$inferSelect;
+
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull(),

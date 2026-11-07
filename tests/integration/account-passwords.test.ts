@@ -70,7 +70,7 @@ test("account migration, HTTP login/reset, concurrent writes and failed writes a
   assert.deepEqual(await Promise.all([
     storage.upgradeUserPassword(race, "before"), storage.upgradeUserPassword(race, "before"),
   ]), [true, true]);
-  await storage.updateUserPassword(race, "after");
+  await storage.updateUserPassword(race, "after", supervisor);
   assert.equal(await storage.upgradeUserPassword(race, "before"), false);
   assert.ok(await verifyAccountPassword("after", (await storage.getUser(race))!.password));
   const fail = await legacy("password-failure", "unchanged");
@@ -79,7 +79,7 @@ test("account migration, HTTP login/reset, concurrent writes and failed writes a
   await pool.query("CREATE TRIGGER reject_password_write BEFORE UPDATE OF password ON users FOR EACH ROW EXECUTE FUNCTION reject_password_write()");
   try {
     assert.equal((await login("password-failure", "unchanged")).status, 500);
-    await assert.rejects(storage.updateUserPassword(fail, "lost"));
+    await assert.rejects(storage.updateUserPassword(fail, "lost", supervisor));
     assert.equal((await storage.getUser(fail))!.password, "unchanged");
   } finally {
     await pool.query("DROP TRIGGER reject_password_write ON users");

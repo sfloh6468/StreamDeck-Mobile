@@ -10,3 +10,4 @@
 - [Login throttle boundaries](login-throttle-boundaries.md) — guest fallback availability and proxy trust must remain explicit when changing password limits.
 - [Proactive improvements](proactive-improvements.md) — user authorizes beneficial app improvements without repeated approval.
 - [QR destination checks](qr-destination-checks.md) — health warnings are advisory; older published versions cannot confirm app identity.
+- [Security audit privacy](security-audit-policy.md) — rationale for ID-only evidence and limited retention when no compliance period is specified.

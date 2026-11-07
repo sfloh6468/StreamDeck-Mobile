@@ -6,6 +6,11 @@ import { sql } from "drizzle-orm";
 import { hashAccountPassword, isAccountPasswordHash, verifyAccountPassword } from "./account-password";
 import { videoHealthDigests, type VideoHealthDigestItem } from "@shared/schema";
 import type { Health } from "./video-probe";
+import { passwordResetAudits, type PasswordResetAudit } from "@shared/schema";
+import { desc, gt, lt } from "drizzle-orm";
+
+export const PASSWORD_RESET_AUDIT_RETENTION_DAYS = 90;
+const auditCutoff = sql`now() - interval '90 days'`;
 
 export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
@@ -15,7 +20,9 @@ export interface IStorage {
   updateVideoHealthEmailSettings(id: number, data: { email: string | null; videoHealthEmailsEnabled: boolean }): Promise<void>;
   recordScheduledVideoHealth(checks: { video: Video; health: Health }[]): Promise<void>;
   createUser(user: InsertUser): Promise<User>;
-  updateUserPassword(id: number, password: string): Promise<boolean>;
+  updateUserPassword(id: number, password: string, actorAccountId: number): Promise<boolean>;
+  listPasswordResetAudits(before?: number): Promise<PasswordResetAudit[]>;
+  purgePasswordResetAudits(): Promise<void>;
   upgradeUserPassword(id: number, expected: string): Promise<boolean>;
   updateUserActiveStatus(id: number, isActive: boolean): Promise<void>;
   updateUserLogo(id: number, logoUrl: string | null): Promise<void>;
@@ -144,16 +151,36 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updateUserPassword(id: number, password: string): Promise<boolean> {
+  async listPasswordResetAudits(before?: number): Promise<PasswordResetAudit[]> {
+    return db.select().from(passwordResetAudits).where(and(
+      gt(passwordResetAudits.occurredAt, auditCutoff),
+      before === undefined ? undefined : lt(passwordResetAudits.id, before),
+    )).orderBy(desc(passwordResetAudits.id)).limit(100);
+  }
+
+  async purgePasswordResetAudits(): Promise<void> {
+    await db.delete(passwordResetAudits).where(lt(passwordResetAudits.occurredAt, auditCutoff));
+  }
+
+  async updateUserPassword(id: number, password: string, actorAccountId: number): Promise<boolean> {
+    if (!Number.isSafeInteger(actorAccountId) || actorAccountId <= 0) throw new Error("Reset actor required");
     const hash = await hashAccountPassword(password);
     const client = await admissionPool.connect();
     try {
       await client.query("BEGIN");
       await lockAccountSessions(client, id);
+      const actor = await client.query(
+        "SELECT id FROM users WHERE id = $1 AND role = 'supervisor' AND is_active = true", [actorAccountId]);
+      if (actor.rowCount !== 1) throw new Error("Supervisor reset actor required");
       const updated = await client.query(
         "UPDATE users SET password = $2, credential_version = credential_version + 1 WHERE id = $1 RETURNING id",
         [id, hash]);
       await revokeAccountSessions(client, id);
+      if (updated.rowCount === 1) {
+        await client.query(
+          `INSERT INTO password_reset_audits (actor_account_id, target_account_id, outcome)
+           VALUES ($1, $2, 'success')`, [actorAccountId, id]);
+      }
       await client.query("COMMIT");
       return updated.rowCount === 1;
     } catch (error) {

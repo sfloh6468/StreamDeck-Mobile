@@ -49,6 +49,14 @@ test("atomic password reset revokes sessions and fences late admission across pr
   const other = await login(a.port, unrelated.username, "other");
   assert.equal((await reset(unrelated.id, "blocked", other.cookie)).status, 403);
   assert.equal((await reset(2147483647, "missing")).status, 404);
+  const auditRows = async (target: number) =>
+    (await pool.query("SELECT * FROM password_reset_audits WHERE target_account_id = $1", [target])).rows;
+  assert.equal((await auditRows(unrelated.id)).length, 0);
+  assert.equal((await auditRows(2147483647)).length, 0);
+  const auditPath = "/api/users/password-reset-audits";
+  assert.equal((await request(a.port, auditPath)).status, 403);
+  assert.equal((await request(a.port, auditPath, other.cookie)).status, 403);
+  assert.equal((await request(a.port, `${auditPath}?before=invalid`, staff.cookie)).status, 400);
 
   for (const role of ["supervisor", "manager", "hotel"]) {
     await t.test(`${role}: existing and delayed sessions cannot survive reset`, async () => {
@@ -62,6 +70,12 @@ test("atomic password reset revokes sessions and fences late admission across pr
       const pendingLogin = login(a.port, user.username, "before");
       assert.equal((await paused)[0], "admission-paused");
       assert.equal((await reset(user.id, "after")).status, 200);
+      const rows = await auditRows(user.id);
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].actor_account_id, supervisor.id);
+      assert.equal(rows[0].outcome, "success");
+      assert.ok(rows[0].occurred_at instanceof Date);
+      assert.equal((await request(a.port, auditPath, first.cookie)).status, 403);
       a.child.send("release-admission");
       assert.equal((await pendingLogin).status, 401, "verified old credentials cannot admit after reset");
       for (const row of saved) {
@@ -120,6 +134,7 @@ test("atomic password reset revokes sessions and fences late admission across pr
       FOR EACH ROW EXECUTE FUNCTION reject_reset_delete()`);
     try {
       assert.equal((await reset(unrelated.id, "must-not-stick")).status, 500);
+      assert.equal((await auditRows(unrelated.id)).length, 0);
       const after = (await storage.getUser(unrelated.id))!;
       assert.equal(after.password, before.password);
       assert.equal(after.credentialVersion, before.credentialVersion);
@@ -130,12 +145,62 @@ test("atomic password reset revokes sessions and fences late admission across pr
     }
   });
 
+  await t.test("failure after audit insertion rolls back the audit, password and sessions", async () => {
+    const before = (await storage.getUser(unrelated.id))!;
+    // Deferred failure occurs at COMMIT, after the success entry was inserted.
+    await pool.query(`CREATE FUNCTION reject_audit_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'injected audit commit failure'; END $$;
+      CREATE CONSTRAINT TRIGGER reject_audit_commit AFTER INSERT ON password_reset_audits
+      DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION reject_audit_commit()`);
+    try {
+      assert.equal((await reset(unrelated.id, "must-not-stick")).status, 500);
+      assert.equal((await auditRows(unrelated.id)).length, 0);
+      const after = (await storage.getUser(unrelated.id))!;
+      assert.equal(after.password, before.password);
+      assert.equal(after.credentialVersion, before.credentialVersion);
+      assert.equal((await request(a.port, "/api/auth/me", other.cookie)).body.id, unrelated.id);
+    } finally {
+      await pool.query("DROP TRIGGER reject_audit_commit ON password_reset_audits; DROP FUNCTION reject_audit_commit()");
+    }
+  });
+
+  await t.test("supervisor reads are minimal, paginated and retention limited", async () => {
+    const guest = await storage.createUser({ username: "audit-reader-guest", password: "guest", role: "hotel" });
+    const guestSession = await login(a.port, guest.username, "guest");
+    assert.equal((await request(a.port, auditPath, guestSession.cookie)).status, 403);
+    await assert.rejects(storage.updateUserPassword(guest.id, "blocked", unrelated.id));
+    await pool.query(`INSERT INTO password_reset_audits(actor_account_id, target_account_id, occurred_at)
+      VALUES ($1, $2, now() - interval '91 days')`, [supervisor.id, guest.id]);
+    await pool.query(`INSERT INTO password_reset_audits(actor_account_id, target_account_id)
+      SELECT $1, $2 FROM generate_series(1, 101)`, [supervisor.id, guest.id]);
+    const first = await request(a.port, auditPath, staff.cookie);
+    assert.equal(first.status, 200);
+    assert.equal(first.body.entries.length, 100);
+    for (const entry of first.body.entries) {
+      assert.deepEqual(Object.keys(entry).sort(), ["actorAccountId", "id", "occurredAt", "outcome", "targetAccountId"]);
+      assert.ok(Date.parse(entry.occurredAt) > Date.now() - 90 * 86400_000);
+    }
+    const next = await request(a.port, `${auditPath}?before=${first.body.nextBefore}`, staff.cookie);
+    assert.ok(next.body.entries.length > 0);
+    assert.ok(next.body.entries.every((entry: { id: number }) => entry.id < first.body.nextBefore));
+    assert.ok(next.body.entries.every((entry: { occurredAt: string }) => Date.parse(entry.occurredAt) > Date.now() - 90 * 86400_000));
+    await storage.purgePasswordResetAudits();
+    assert.equal((await auditRows(guest.id)).length, 101);
+    await storage.deleteUser(guest.id);
+    assert.equal((await auditRows(guest.id)).length, 101, "account deletion preserves evidence");
+  });
+
   await t.test("self-reset clears cookie and every supervisor session", async () => {
     const second = await login(b.port, supervisor.username, "actor");
     const result = await reset(supervisor.id, "new-actor");
     assert.equal(result.status, 200);
     assert.equal(result.body.signedOut, true);
     assert.equal(result.cookie, "connect.sid=");
+    const rows = await auditRows(supervisor.id);
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].actor_account_id, supervisor.id);
+    assert.equal(rows[0].target_account_id, supervisor.id);
+    assert.equal(rows[0].outcome, "success");
     assert.equal((await request(a.port, "/api/auth/me", staff.cookie)).body, null);
     assert.equal((await request(b.port, "/api/auth/me", second.cookie)).body, null);
     assert.equal((await login(a.port, supervisor.username, "actor")).status, 401);

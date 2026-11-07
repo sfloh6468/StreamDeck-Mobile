@@ -423,6 +423,17 @@ export async function registerRoutes(
     return res.status(201).json({ id: sub.id, username: sub.username, role: sub.role, hotelName: sub.hotelName, isActive: sub.isActive, parentUserId: sub.parentUserId });
   });
 
+  app.get("/api/users/password-reset-audits", async (req, res) => {
+    if ((req.session as any)?.role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const before = req.query.before === undefined ? undefined : Number(req.query.before);
+    if (before !== undefined && (!Number.isSafeInteger(before) || before <= 0 || before > 2147483647)) {
+      return res.status(400).json({ message: "Invalid cursor" });
+    }
+    res.setHeader("Cache-Control", "no-store");
+    const entries = await storage.listPasswordResetAudits(before);
+    return res.json({ entries, nextBefore: entries.length === 100 ? entries[99].id : null });
+  });
+
   app.patch("/api/users/:id/password", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
@@ -430,8 +441,10 @@ export async function registerRoutes(
     if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
     const { password } = req.body;
     if (typeof password !== "string" || !password) return res.status(400).json({ message: "Password is required" });
-    if (!await storage.updateUserPassword(id, password)) return res.status(404).json({ message: "Account not found" });
-    const signedOut = (req.session as any).userId === id;
+    // Capture the actor before a self-reset revokes their session.
+    const actorAccountId = (req.session as any).userId;
+    if (!await storage.updateUserPassword(id, password, actorAccountId)) return res.status(404).json({ message: "Account not found" });
+    const signedOut = actorAccountId === id;
     if (signedOut) {
       // The row is already gone atomically; do not issue another session write.
       req.session = null as any;
