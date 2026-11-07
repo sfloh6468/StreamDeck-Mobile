@@ -37,7 +37,9 @@ Coverage:
 
 Provider metadata/search responses are deterministic fixtures. Selected error
 responses are injected at the browser network boundary; all successful writes,
-reads and login/session behavior use the real Express routes. Shared membership
+reads and login behavior use the real Express routes with a test-only in-memory
+session backend. PostgreSQL persistence, capacity and restart recovery are tested
+with two independent processes by `npm run test:storage`. Shared membership
 is supplied by the storage fixture, not a real database join. Guest libraries are
 reloaded after manager edits; this does not assert automatic cross-session push.
 Failures retain screenshots/traces under ignored `generated-artifacts/browser`.

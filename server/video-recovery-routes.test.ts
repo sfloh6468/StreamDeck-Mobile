@@ -4,6 +4,7 @@ import express from "express";
 import { createServer } from "node:http";
 import { registerRoutes } from "./routes";
 import { storage } from "./storage";
+import { sessionFixture } from "../tests/session-fixture";
 
 test("authenticated manager replaces a shared video; guest visibility and permissions remain correct", async () => {
   const originalFetch = global.fetch;
@@ -25,7 +26,7 @@ test("authenticated manager replaces a shared video; guest visibility and permis
   const app = express();
   app.use(express.json());
   const server = createServer(app);
-  await registerRoutes(server, app);
+  await registerRoutes(server, app, sessionFixture());
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const request = (path: string, cookie = "", method = "GET", body?: any) => originalFetch(base + path, {

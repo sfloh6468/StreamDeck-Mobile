@@ -3,39 +3,15 @@ import type { Server } from "http";
 import { storage } from "./storage";
 import { insertVideoSchema, insertServiceButtonSchema } from "@shared/schema";
 import session from "express-session";
-import MemoryStore from "memorystore";
+import { sessionStore, admitSession, isEndedStay, MAX_GUEST_SESSIONS } from "./session-store";
 import { pmsManager } from "./pms/manager";
 import { parseWebhookEvent } from "./pms/opera-cloud";
 import { randomUUID } from "crypto";
 import { normalizeServiceUrl, validateGuestContact } from "@shared/service-links";
 import { resolveGuestContact, stayReference, type StayReference } from "./guest-contact";
-import { registerRoomAccessRoutes, resolveRoomPass, type RoomPass } from "./room-access";
+import { registerRoomAccessRoutes, resolveRoomPass } from "./room-access";
 import { parseVideoUrl, probeVideo } from "./video-probe";
 import { runManualHealthCheckForUser, runHealthCheckForVideo, runHealthCheckForUnavailableVideos, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
-
-const activeSessions = new Map<number, Set<string>>();
-const MAX_GUEST_SESSIONS = 5;
-const roomSessions = new Map<string, { userId: number; pass: RoomPass }>();
-
-function trackSession(userId: number, sessionId: string) {
-  if (!activeSessions.has(userId)) {
-    activeSessions.set(userId, new Set());
-  }
-  activeSessions.get(userId)!.add(sessionId);
-}
-
-function removeSession(userId: number, sessionId: string) {
-  roomSessions.delete(sessionId);
-  const sessions = activeSessions.get(userId);
-  if (sessions) {
-    sessions.delete(sessionId);
-    if (sessions.size === 0) activeSessions.delete(userId);
-  }
-}
-
-function getSessionCount(userId: number): number {
-  return activeSessions.get(userId)?.size || 0;
-}
 
 function generateCode(): string {
   const chars = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -49,14 +25,13 @@ function generateCode(): string {
 export async function registerRoutes(
   httpServer: Server,
   app: Express,
+  sessions: { store: session.Store; admit: typeof admitSession } = { store: sessionStore, admit: admitSession },
 ): Promise<Server> {
-  const MemStore = MemoryStore(session);
-
   const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || "streamdeck-tv-secret",
     resave: false,
     saveUninitialized: false,
-    store: new MemStore({ checkPeriod: 86400000 }),
+    store: sessions.store,
     cookie: { maxAge: 24 * 60 * 60 * 1000 },
   });
 
@@ -65,14 +40,14 @@ export async function registerRoutes(
   // Re-check current stay on every API request, not only the login screen.
   app.use(async (req, res, next) => {
     const current = req.session as any;
-    if (!req.path.startsWith("/api/") || !current.roomPass ||
+    if (!req.path.startsWith("/api/") || (!current.roomPass && !current.pmsStay) ||
         ["/api/auth/logout", "/api/auth/login", "/api/auth/room-login"].includes(req.path)) return next();
     try {
-      await resolveRoomPass(current.userId, current.roomPass);
+      await resolveGuestContact(current);
       return next();
-    } catch {
-      removeSession(current.userId, req.session.id);
-      req.session.destroy(() => {});
+    } catch (error) {
+      if (!isEndedStay(error)) return next(error);
+      await new Promise<void>((resolve, reject) => req.session.destroy(err => err ? reject(err) : resolve()));
       return res.status(401).json({ message: "Your stay has ended or changed. Please sign in again." });
     }
   });
@@ -119,29 +94,11 @@ export async function registerRoutes(
   });
 
   registerRoomAccessRoutes(app, {
-    invalidate(roomId) {
-      for (const [id, entry] of Array.from(roomSessions)) {
-        if (entry.pass.roomId === roomId) removeSession(entry.userId, id);
-      }
-    },
     async login(req, res, hotel, pass) {
-      // Free capacity used by expired/revoked room sessions before applying the existing cap.
-      for (const [id, entry] of Array.from(roomSessions)) {
-        if (entry.userId !== hotel.id) continue;
-        try { await resolveRoomPass(entry.userId, entry.pass); }
-        catch { removeSession(entry.userId, id); }
-      }
-      const previous = (req.session as any).userId;
-      const alreadyCounted = previous === hotel.id && activeSessions.get(hotel.id)?.has(req.session.id);
-      if (getSessionCount(hotel.id) - (alreadyCounted ? 1 : 0) >= MAX_GUEST_SESSIONS) {
+      if (!await sessions.admit(req, { userId: hotel.id, role: "hotel", roomPass: pass })) {
         res.status(429).json({ message: "Too many active guest sessions. Please contact reception." });
         return;
       }
-      if (previous) removeSession(previous, req.session.id);
-      await new Promise<void>((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
-      Object.assign(req.session, { userId: hotel.id, role: "hotel", roomPass: pass });
-      trackSession(hotel.id, req.session.id);
-      roomSessions.set(req.session.id, { userId: hotel.id, pass });
       res.json({
         id: hotel.id, username: hotel.username, role: "hotel", hotelName: hotel.hotelName,
         logoUrl: hotel.logoUrl, landingPageEnabled: hotel.landingPageEnabled,
@@ -203,23 +160,8 @@ export async function registerRoutes(
       return res.status(403).json({ message: "This account has been deactivated. Please contact the administrator." });
     }
 
-    if (user.role === "hotel") {
-      const currentSessions = getSessionCount(user.id);
-      if (currentSessions >= MAX_GUEST_SESSIONS) {
+    if (!await sessions.admit(req, { userId: user.id, role: user.role, pmsStay })) {
         return res.status(429).json({ message: `Too many active sessions (max ${MAX_GUEST_SESSIONS}). Please try again later or ask another device to log out.` });
-      }
-    }
-
-    // A new login (even to the same shared hotel account) starts fresh contact context.
-    const previousUserId = (req.session as any).userId;
-    if (previousUserId) removeSession(previousUserId, req.session.id);
-    await new Promise<void>((resolve, reject) => req.session.regenerate(err => err ? reject(err) : resolve()));
-    (req.session as any).pmsStay = pmsStay;
-    (req.session as any).userId = user.id;
-    (req.session as any).role = user.role;
-
-    if (user.role === "hotel") {
-      trackSession(user.id, req.session.id);
     }
 
     let logoUrl = user.logoUrl;
@@ -249,13 +191,10 @@ export async function registerRoutes(
     });
   });
 
-  app.post("/api/auth/logout", (req, res) => {
-    const userId = (req.session as any)?.userId;
-    const role = (req.session as any)?.role;
-    if (userId && role === "hotel") {
-      removeSession(userId, req.session.id);
-    }
-    req.session.destroy(() => {
+  app.post("/api/auth/logout", (req, res, next) => {
+    req.session.destroy((error) => {
+      if (error) return next(error);
+      res.clearCookie("connect.sid");
       res.json({ message: "Logged out" });
     });
   });

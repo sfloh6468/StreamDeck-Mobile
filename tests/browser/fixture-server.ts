@@ -2,6 +2,7 @@
 import express from "express";
 import { createServer } from "node:http";
 import path from "node:path";
+import { sessionFixture } from "../session-fixture";
 
 process.env.DATABASE_URL = "postgresql://fixture:fixture@127.0.0.1:1/never_connect";
 process.env.SESSION_SECRET = "disposable-browser-fixture-session";
@@ -100,7 +101,7 @@ global.fetch = async input => {
 const app = express();
 app.use(express.json());
 const server = createServer(app);
-await registerRoutes(server, app);
+await registerRoutes(server, app, sessionFixture());
 app.use(express.static(path.resolve("dist/public")));
 app.get("/{*path}", (_req, res) => res.sendFile(path.resolve("dist/public/index.html")));
 server.listen(0, "127.0.0.1", () => {

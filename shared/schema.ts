@@ -1,6 +1,13 @@
-import { pgTable, text, serial, timestamp, integer, boolean, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, timestamp, integer, boolean, unique, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export const appSessions = pgTable("app_sessions", {
+  sid: text("sid").primaryKey(),
+  userId: integer("user_id").notNull(),
+  sess: jsonb("sess").notNull(),
+  expire: timestamp("expire", { withTimezone: true }).notNull(),
+}, table => [index("app_sessions_user_idx").on(table.userId), index("app_sessions_expire_idx").on(table.expire)]);
 
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),

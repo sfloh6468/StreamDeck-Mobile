@@ -62,7 +62,6 @@ export async function resolveRoomPass(userId: number | undefined, pass: RoomPass
 
 type SessionHooks = {
   login: (req: Request, res: Response, hotel: User, pass: RoomPass) => Promise<void>;
-  invalidate: (roomId: number) => void;
 };
 export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
   const safe = (fn: (req: Request, res: Response) => Promise<any>) =>
@@ -139,7 +138,6 @@ export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
       pmsFingerprint: pms ? stayReference(pms).fingerprint : null,
     });
     if (!saved) return res.status(409).json({ message: "This stay changed. Refresh before issuing another password." });
-    hooks.invalidate(room.id);
     res.json({ password, room: await roomState(saved, hotel) });
   }));
   app.post("/api/room-access/rooms/:id/checkout", safe(async (req, res) => {
@@ -149,7 +147,6 @@ export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
       guestName: null, passwordHash: null, version: randomUUID(), expiresAt: null, pmsGuestId: null, pmsFingerprint: null,
     });
     if (!room) return res.status(409).json({ message: "This room changed or no longer exists. Refresh the list." });
-    hooks.invalidate(room.id);
     res.json({ message: "Stay ended. Old credentials and sessions are revoked." });
   }));
   app.delete("/api/room-access/rooms/:id", safe(async (req, res) => {
@@ -157,7 +154,6 @@ export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
     const { expectedVersion } = versionBody.parse(req.body);
     const room = await roomStore.remove(positiveId.parse(req.params.id), expectedVersion);
     if (!room) return res.status(409).json({ message: "This room changed or no longer exists. Refresh the list." });
-    hooks.invalidate(room.id);
     res.json({ message: "Room removed." });
   }));
   app.get("/api/room-access/context/:hotelId/:roomNumber", safe(async (req, res) => {

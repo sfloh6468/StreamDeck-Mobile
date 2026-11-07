@@ -56,6 +56,7 @@ try {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/library-routes.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/deletion.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/room-access.test.ts"], testEnv);
+  await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/sessions.test.ts"], testEnv);
 } finally {
   cleanup();
 }

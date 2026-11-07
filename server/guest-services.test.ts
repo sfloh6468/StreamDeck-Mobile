@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import express from "express";
 import { createServer } from "node:http";
+import { sessionFixture } from "../tests/session-fixture";
 
 test("real signed-in service routes isolate contact context, PMS stays and hotel settings", async () => {
   process.env.DATABASE_URL = "postgresql://fixture:fixture@127.0.0.1:1/never_connect";
@@ -39,7 +40,7 @@ test("real signed-in service routes isolate contact context, PMS stays and hotel
   });
   const app = express(); app.use(express.json());
   const server = createServer(app);
-  await registerRoutes(server, app);
+  await registerRoutes(server, app, sessionFixture());
   await new Promise<void>(r => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as any).port}`;
   const request = (path: string, cookie = "", method = "GET", body?: object) => fetch(base + path, {
@@ -88,7 +89,7 @@ test("real signed-in service routes isolate contact context, PMS stays and hotel
     assert.equal((await request("/api/auth/guest-contact", pms.cookie, "POST", contact)).status, 403);
     stay.guestLastName = "NextGuest";
     assert.equal((await request("/api/auth/guest-contact", pms.cookie)).status, 401);
-    assert.equal((await request("/api/auth/me", pms.cookie)).status, 401);
+    assert.equal(await (await request("/api/auth/me", pms.cookie)).json(), null, "invalid stay destroys the session");
     stay.guestLastName = "Loh"; stay.isActive = false;
     assert.equal((await request("/api/auth/guest-contact", pms.cookie)).status, 401);
     await request("/api/auth/logout", switched.cookie, "POST");

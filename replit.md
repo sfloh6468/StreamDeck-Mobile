@@ -83,7 +83,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 
 ### Security Features
 - **IP Whitelist**: Supervisor can whitelist IPs. Empty list allows all. Supervisor is always exempt from IP restrictions.
-- **Concurrent Session Limits**: Hotel guest accounts limited to 5 active sessions. Supervisor/manager unlimited. Tracked via in-memory Map.
+- **Concurrent Session Limits**: Hotel guest accounts limited to 5 active sessions. Supervisor/manager unlimited. PostgreSQL session rows and per-account transactional locks enforce the limit across instances; expired/invalid stays do not consume slots.
 - **Guest Access Codes**: 4-char alphanumeric codes with 1/2/3 day validity. Up to 500 per batch. Auto-activate on first use.
 
 ### Landing Page
@@ -124,7 +124,7 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 ### Key Design Decisions
 - **Monorepo structure** with `client/`, `server/`, and `shared/` directories
 - **Multi-tenant**: Each hotel user has isolated video library via userId foreign key. Videos can be shared across users via video_shares table.
-- **Session-based auth**: express-session with memorystore
+- **Session-based auth**: express-session with PostgreSQL persistence; apply the shared schema before starting updated servers. All instances must use the same SESSION_SECRET. Previously process-local sessions require one new login during this transition.
 - **TV-first UI design**: large hit areas, high contrast focus states, dark theme, smooth scaling animations
 - **DatabaseStorage class** implements `IStorage` interface in `server/storage.ts`
 
@@ -134,5 +134,5 @@ Copyright: "Copyright (c) 2008-2018 BREITKOM Network Sdn Bhd, All Rights Reserve
 - **Google Fonts**: Outfit, Space Grotesk loaded via CDN
 - **YouTube**: Guest video cards open an in-app embedded player (YouTube privacy-enhanced iframe; Dailymotion also supported). Closing removes the iframe. Provider restrictions cannot be bypassed; an explicit external link is available, never an automatic redirect. Thumbnail images use validated provider URLs.
 - **Replacement search**: Uses YouTube Data API v3 `search.list`, not HTML scraping. Configure server-only `YOUTUBE_API_KEY` via Replit Secrets with YouTube Data API v3 enabled in Google Cloud. Restrict the key to that API and use restrictions compatible with server requests (not browser referrers). Each search uses one quota-bearing API request; no automatic API retries. Missing/invalid configuration and quota failures appear to managers, who can still enter URLs manually. Suggestions exclude the original YouTube ID and pass metadata checks; managers must save to approve. Metadata does not guarantee browser or regional playback.
-- **express-session + memorystore**: Server-side session management
+- **express-session + PostgreSQL**: Server-side session management
 - **No external auth services, no payment providers**
