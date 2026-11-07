@@ -10,6 +10,7 @@
     "check": "tsc",
     "test:browser": "npm run build && playwright test",
     "test:storage": "tsx tests/integration/run-storage.ts",
+    "test:browser:sessions": "npm run build && tsx tests/integration/run-storage.ts --browser",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {

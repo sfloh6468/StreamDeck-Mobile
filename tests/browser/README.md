@@ -1,5 +1,29 @@
 # Room QR access coverage
 
+## Real PostgreSQL browser sessions
+
+Run `npm run test:browser:sessions` for the separate desktop/mobile suite in
+`tests/browser-sessions/`. It builds the frontend and uses the same owned-cluster
+runner and socket guard as storage integration tests. Requires local `initdb`,
+`pg_ctl` and Chromium (the configured system binary or Playwright installation).
+The runner does not inherit application secrets, database URLs, PG settings or
+NODE_OPTIONS; there is no option to reuse an existing database.
+
+Two independent servers use the real routes, storage and PostgreSQL session store
+behind a loopback proxy with one stable browser origin. Coverage includes a hard
+process kill/restart followed by refresh, unchanged-cookie reuse on the second
+instance, persisted manual contact details, and logout/expiry followed by another
+hotel login without navigation. Expiry waits for the real auth poll and checks
+that old library/contact data is absent. No auth responses or storage methods are
+mocked. Provider calls are disabled, and no WhatsApp message is sent.
+
+The runner removes its disposable cluster on success, test failure and handled
+interrupts; server children also exit when their test worker disconnects. Direct
+Playwright invocation without the runner fails the database guard. Traces and
+failure screenshots are retained in `generated-artifacts/browser-sessions/`.
+This supplements, rather than replaces, the fast in-memory browser fixtures and
+the storage suite's capacity/race tests.
+
 `npx playwright test tests/browser/room-access.spec.ts` runs the desktop/mobile
 room-access journeys against the already built frontend (`npm run build` first).
 The fixture's room store is isolated in memory and all database access is blocked.

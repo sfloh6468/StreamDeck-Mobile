@@ -50,6 +50,9 @@ try {
   };
   // Use the current schema, not a hand-maintained copy of table definitions.
   await run(process.execPath, ["node_modules/drizzle-kit/bin.cjs", "push", "--config=drizzle.config.ts"], testEnv);
+  if (process.argv.includes("--browser")) {
+    await run(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config=playwright.sessions.config.ts"], testEnv);
+  } else {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/shared-library.test.ts"], testEnv);
   // Separate processes, sequentially: the storage suite verifies an empty cluster.
   // Route fixtures use distinct names and exercise the same disposable database.
@@ -58,6 +61,7 @@ try {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/room-access.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/sessions.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/account-passwords.test.ts"], testEnv);
+  }
 } finally {
   cleanup();
 }
