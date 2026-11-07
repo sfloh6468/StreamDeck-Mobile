@@ -114,8 +114,9 @@ const server = createServer(app);
 // Browser fixtures never connect to a database; real shared guest limits are
 // covered by the disposable-database multi-process suite.
 await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture, async () => 0);
-app.use(express.static(path.resolve("dist/public")));
-app.get("/{*path}", (_req, res) => res.sendFile(path.resolve("dist/public/index.html")));
+const publicDir = path.resolve(process.env.FIXTURE_PUBLIC_DIR || "dist/public");
+app.use(express.static(publicDir));
+app.get("/{*path}", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));
 server.listen(0, "127.0.0.1", () => {
   process.send?.({ port: (server.address() as import("node:net").AddressInfo).port });
 });

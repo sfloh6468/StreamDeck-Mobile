@@ -1,11 +1,16 @@
-import { test as base, expect, type Page } from "@playwright/test";
-import { fork } from "node:child_process";
+import { test as base, expect, type Page, type Locator } from "@playwright/test";
+import { fork, execFile } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import path from "node:path";
+import { promisify } from "node:util";
+import jsQR from "jsqr";
 
-const test = base.extend<{ appUrl: string }>({
-  appUrl: async ({}, use) => {
+const test = base.extend<{ appUrl: string; appDirectory: string }>({
+  appDirectory: ["dist/public", { option: true }],
+  appUrl: async ({ appDirectory }, use) => {
     const child = fork("tests/browser/fixture-server.ts", {
       execArgv: ["--import", "tsx"],
-      env: { PATH: process.env.PATH, NODE_ENV: "test", SERVICE_FIXTURE: "1", ROOM_FIXTURE: "1" },
+      env: { PATH: process.env.PATH, NODE_ENV: "test", SERVICE_FIXTURE: "1", ROOM_FIXTURE: "1", FIXTURE_PUBLIC_DIR: appDirectory },
       stdio: ["ignore", "pipe", "pipe", "ipc"],
     });
     try {
@@ -21,6 +26,107 @@ const test = base.extend<{ appUrl: string }>({
     }
   },
 });
+
+const origins = ["https://streamdeck.tv", "https://rooms.example.com"] as const;
+const qrTest = test.extend<{ qrOrigin: string }, { qrBuilds: Record<string, string> }>({
+  qrOrigin: [origins[0], { option: true }],
+  qrBuilds: [async ({}, use) => {
+    // Build both variants outside dist so neither mutates the preview or other suites.
+    const root = await mkdtemp(path.resolve("generated-artifacts/qr-build-"));
+    try {
+      const builds: Record<string, string> = {};
+      for (const [index, origin] of origins.entries()) {
+        const outDir = path.join(root, String(index));
+        await promisify(execFile)(process.execPath, [
+          "node_modules/vite/bin/vite.js", "build", "--outDir", outDir,
+        ], {
+          env: { PATH: process.env.PATH, NODE_ENV: "production",
+            ...(index === 0 ? {} : { PUBLISHED_ORIGIN: origin }) },
+          timeout: 120_000,
+        });
+        builds[origin] = outDir;
+      }
+      await use(builds);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, { scope: "worker", timeout: 240_000 }],
+  appDirectory: async ({ qrBuilds, qrOrigin }, use) => use(qrBuilds[qrOrigin]),
+});
+
+async function decodedPng(image: Locator): Promise<string> {
+  await expect(image).toHaveAttribute("src", /^data:image\/png;base64,/);
+  // Read original PNG pixels, not a screenshot scaled by responsive CSS.
+  const pixels = await image.evaluate(async node => {
+    const img = node as HTMLImageElement;
+    await img.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const context = canvas.getContext("2d")!;
+    context.drawImage(img, 0, 0);
+    const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let binary = "";
+    for (let offset = 0; offset < rgba.length; offset += 32768) {
+      binary += String.fromCharCode(...rgba.subarray(offset, offset + 32768));
+    }
+    return { width: canvas.width, height: canvas.height,
+      data: btoa(binary) };
+  });
+  const result = jsQR(new Uint8ClampedArray(Buffer.from(pixels.data, "base64")), pixels.width, pixels.height);
+  expect(result, "Generated PNG must contain a decodable QR").not.toBeNull();
+  return result!.data;
+}
+
+async function assertRoomQr(image: Locator, displayed: Locator, origin: string, room: string, credentials: string[]) {
+  const payload = await decodedPng(image);
+  expect(payload).toBe(await displayed.textContent());
+  expect(payload).toBe(`${origin}/stay/2/${encodeURIComponent(room)}`);
+  const url = new URL(payload);
+  expect([url.username, url.password, url.search, url.hash]).toEqual(["", "", "", ""]);
+  for (const credential of credentials) expect(decodeURIComponent(payload)).not.toContain(credential);
+}
+
+for (const origin of origins) {
+  qrTest.describe(`decoded QR payloads at ${origin}`, () => {
+    qrTest.use({ qrOrigin: origin });
+    qrTest("single-room and batch PNGs match displayed links without guest credentials", async ({ page, appUrl }) => {
+      qrTest.setTimeout(120_000);
+      await staffLogin(page, appUrl);
+      const rooms = ["001", "東翼-零二"];
+      const credentials = ["QR Guest 王", "fixture-only"];
+      for (const [index, number] of rooms.entries()) {
+        const id = index + 1;
+        await page.getByTestId("input-new-room-number").fill(number);
+        await page.getByTestId("button-add-room").click();
+        await expect(page.getByTestId(`room-access-${id}`)).toContainText(number);
+        await page.getByTestId(`button-issue-room-${id}`).click();
+        await page.getByLabel("Guest name", { exact: true }).fill(credentials[0]);
+        await page.getByRole("button", { name: "Issue guest pass", exact: true }).click();
+        const password = await page.getByTestId("text-issued-room-password").textContent();
+        expect(password).toMatch(/^\d{8}$/);
+        credentials.push(password!);
+        await page.getByRole("button", { name: "Done — clear password" }).click();
+        await page.getByTestId(`button-room-qr-${id}`).click();
+        const dialog = page.getByRole("dialog");
+        await assertRoomQr(page.getByTestId("image-room-qr"), dialog.locator("p").filter({ hasText: /^https:\/\// }),
+          origin, number, credentials);
+        expect(await page.getByRole("link", { name: "Download QR" }).getAttribute("href"))
+          .toBe(await page.getByTestId("image-room-qr").getAttribute("src"));
+        await page.keyboard.press("Escape");
+      }
+      await page.getByText("Print multi-room QR sheets", { exact: true }).click();
+      await page.getByRole("button", { name: "Select all rooms", exact: true }).click();
+      await page.getByRole("button", { name: "Preview 2 room QRs", exact: true }).click();
+      const preview = page.getByLabel("QR sheet preview");
+      await expect(preview.locator("img")).toHaveCount(rooms.length);
+      for (const number of rooms) {
+        const card = preview.locator(":scope > div").filter({ has: page.getByText(`Room ${number}`, { exact: true }) });
+        await assertRoomQr(card.locator("img"), card.locator("p").last(), origin, number, credentials);
+      }
+    });
+  });
+}
 async function staffLogin(page: Page, appUrl: string, name = "manager") {
   await page.goto(appUrl);
   await page.getByTestId("input-username").fill(name);
@@ -182,6 +288,11 @@ test("batch import review, failed response recovery and multi-page local QR prin
     expect(await frame.locator(".card").evaluateAll(cards => cards.every(card => card.scrollHeight <= card.clientHeight))).toBe(true);
     await expect(frame.locator("body")).not.toContainText("fixture-only");
     await expect(frame.locator("body")).toContainText("https://streamdeck.tv/stay/2/001");
+    for (const card of await frame.locator(".card").all()) {
+      const number = (await card.locator("h1").textContent())!.replace(/^Room /, "");
+      await assertRoomQr(card.locator("img"), card.locator("p").last(),
+        "https://streamdeck.tv", number, ["fixture-only"]);
+    }
   }
   await page.getByTestId("select-room-access-hotel").selectOption("3");
   await expect(page.getByLabel("QR sheet preview")).toHaveCount(0);

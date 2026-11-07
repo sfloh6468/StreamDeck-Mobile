@@ -33,6 +33,18 @@ checkout polling, replacement, hotel switching and deletion.
 Screenshots are under the ignored `generated-artifacts/browser/` directory.
 Physical scanners, printer output and WhatsApp delivery are outside these tests.
 
+The decoded QR cases use the independent `jsqr` decoder on original PNG pixels
+from the browser canvas, comparing the payload byte-for-byte with visible links
+and independently expected room URLs. They cover `001` and `東翼-零二`, active
+guest passes, absence of credentials/query/fragment, and the download image.
+Both the unset default origin and `PUBLISHED_ORIGIN=https://rooms.example.com`
+are compiled into isolated temporary Vite builds under `generated-artifacts/`,
+served by separate fixture processes, and removed after the worker finishes.
+Neither build overwrites `dist` or changes workspace environment settings.
+The existing A4/Letter batch-print journey also decodes every printed PNG.
+Run only the isolated cases with
+`npx playwright test tests/browser/room-access.spec.ts --grep 'decoded QR'`.
+
 # Authenticated replacement regressions
 
 Run `npm run test:browser`. This builds the current client and runs desktop
