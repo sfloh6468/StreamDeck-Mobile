@@ -43,6 +43,12 @@ function occupancyIndex(guests: PmsGuest[]) {
   return { byId, byRoom };
 }
 
+function hasReservationConflict(guest: PmsGuest, occupancy: ReturnType<typeof occupancyIndex>) {
+  return !!guest.reservationId && Array.from(occupancy.byId.values()).some(other =>
+    other.isActive && other.id !== guest.id && other.reservationId === guest.reservationId &&
+    other.roomNumber !== guest.roomNumber);
+}
+
 export async function roomState(room: HotelRoom, hotel: User, occupancy?: ReturnType<typeof occupancyIndex>) {
   const guests = occupancy ?? occupancyIndex(hotel.pmsEnabled || room.pmsGuestId ? await storage.getPmsGuestsByUserId(hotel.id) : []);
   const candidates = guests.byRoom.get(room.roomNumber) ?? [];
@@ -53,7 +59,10 @@ export async function roomState(room: HotelRoom, hotel: User, occupancy?: Return
   let status: "vacant" | "active" | "expired" | "invalid" = room.passwordHash ? "active" : "vacant";
   if (status === "active" && (!hotel.isActive ||
       !!hotel.pmsEnabled !== !!room.pmsGuestId ||
-      (room.pmsGuestId && (!guest?.isActive || guest.roomNumber !== room.roomNumber ||
+      (room.pmsGuestId && (!guest?.isActive || candidate?.id !== guest.id || guest.roomNumber !== room.roomNumber ||
+        // A move can arrive before the old-room checkout. A reservation active
+        // in another room is not trustworthy evidence of continued occupancy.
+        hasReservationConflict(guest, guests) ||
         stayReference(guest).fingerprint !== room.pmsFingerprint)))) status = "invalid";
   if (status === "active" && (!expiresAt || expiresAt.getTime() <= Date.now())) status = "expired";
   return {
@@ -165,6 +174,10 @@ export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
     if (hotel.pmsEnabled && (!candidate || normalizedName(name) !== normalizedName(candidate.guestLastName))) {
       return res.status(400).json({ message: "A single matching active PMS stay is required. Refresh the room list." });
     }
+    const pms = hotel.pmsEnabled ? occupancy.byId.get(candidate!.id) : null;
+    if (pms && hasReservationConflict(pms, occupancy)) {
+      return res.status(400).json({ message: "This PMS reservation is active in multiple rooms. Resolve the room assignment in PMS and refresh before issuing a pass." });
+    }
     const expiresAt = hotel.pmsEnabled && candidate?.checkOutDate
       ? new Date(candidate.checkOutDate) : new Date(req.body.expiresAt);
     if (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now() ||
@@ -172,7 +185,6 @@ export function registerRoomAccessRoutes(app: Express, hooks: SessionHooks) {
       return res.status(400).json({ message: "Choose a future expiry within one year. A PMS stay without departure time needs an explicit expiry." });
     }
     const password = String(randomInt(0, 100_000_000)).padStart(8, "0");
-    const pms = hotel.pmsEnabled ? occupancy.byId.get(candidate!.id) : null;
     const saved = await roomStore.change(room.id, expectedVersion, {
       guestName: pms?.guestLastName ?? name, passwordHash: await hashRoomPassword(password),
       version: randomUUID(), expiresAt, pmsGuestId: pms?.id ?? null,

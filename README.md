@@ -121,7 +121,20 @@ YouTube replacement search in v1.2 requires a server-side `YOUTUBE_API_KEY` with
 
 The version-specific files can be used as the description of GitHub Releases associated with the existing tags. Adding these files to the current branch does not insert them into older tagged snapshots.
 
-### v2.1 database rollout
+### Room guest-name matching
+
+Room sign-in compares names using Unicode NFKC normalization, trimming outer
+whitespace, collapsing internal whitespace to one space, and lowercasing.
+Punctuation and accents are not stripped; the stored display name is retained
+for the guest's service messages. Names are matched only within the scanned
+hotel and room, never globally. Room identifiers retain case and leading zeroes.
+
+PMS room passes fail closed when more than one active occupant is reported for
+the room, or the same reservation is active in another room at that hotel.
+Reception must resolve conflicting PMS occupancy before issuing a usable pass.
+This protects against room-move updates arriving before the old-room checkout.
+
+### Room access schema rollout
 
 This release adds `hotel_rooms`, `room_login_limits`, and a nullable
 `pms_guests.check_out_date` field. Apply the Drizzle schema to development with

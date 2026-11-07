@@ -180,6 +180,42 @@ test("room QR stays use real database lifecycle and scoped authentication", asyn
     assert.ok(pms.id);
   });
 
+  await t.test("PMS room moves and ambiguous occupancy invalidate existing room sessions", async () => {
+    const room = await create(pmsHotel.id, "MOVE001");
+    await storage.createPmsGuest({ userId: pmsHotel.id, roomNumber: room.roomNumber,
+      guestLastName: "Moving Guest", reservationId: "moving-reservation" });
+    const issued = await issue(room, "Moving Guest");
+    assert.equal(issued.status, 200);
+    assert.equal((await login(second, pmsHotel.id, room.roomNumber, "Moving Guest", issued.body.password)).status, 200);
+    // The new-room event precedes the old-room checkout.
+    await storage.createPmsGuest({ userId: pmsHotel.id, roomNumber: "MOVE002",
+      guestLastName: "Moving Guest", reservationId: "moving-reservation" });
+    assert.equal((await second("/api/auth/me")).status, 401);
+    assert.equal((await login(second, pmsHotel.id, room.roomNumber, "Moving Guest", issued.body.password)).status, 401);
+    const before = await roomStore.get(room.id);
+    const replacement = await issue(issued.body.room, "Moving Guest");
+    assert.equal(replacement.status, 400);
+    assert.match(replacement.body.message, /multiple rooms/);
+    assert.equal(replacement.body.password, undefined);
+    assert.deepEqual(await roomStore.get(room.id), before, "conflict must not replace an existing credential");
+    const movedRoom = await create(pmsHotel.id, "MOVE002");
+    const vacantBefore = await roomStore.get(movedRoom.id);
+    const vacantIssue = await issue(movedRoom, "Moving Guest");
+    assert.equal(vacantIssue.status, 400);
+    assert.equal(vacantIssue.body.password, undefined);
+    assert.deepEqual(await roomStore.get(movedRoom.id), vacantBefore, "conflict must not create a credential");
+
+    const ambiguous = await create(pmsHotel.id, "AMB001");
+    await storage.createPmsGuest({ userId: pmsHotel.id, roomNumber: ambiguous.roomNumber,
+      guestLastName: "Original Guest", reservationId: "original-reservation" });
+    const original = await issue(ambiguous, "Original Guest");
+    assert.equal((await login(second, pmsHotel.id, ambiguous.roomNumber, "Original Guest", original.body.password)).status, 200);
+    await storage.createPmsGuest({ userId: pmsHotel.id, roomNumber: ambiguous.roomNumber,
+      guestLastName: "Different Guest", reservationId: "different-reservation" });
+    assert.equal((await second("/api/auth/me")).status, 401);
+    assert.equal((await issue(original.body.room, "Original Guest")).status, 400);
+  });
+
   await t.test("large hotel listing reads PMS once and keeps occupancy hotel-scoped", async () => {
     const large = await storage.createUser({ username: "large-room-fixture", password: "legacy", role: "hotel", hotelName: "Large fixture", pmsEnabled: true });
     for (let start = 0; start < 1000; start += 500) {
