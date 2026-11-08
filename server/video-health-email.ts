@@ -4,12 +4,13 @@ import { db } from "./db";
 import { users, videoHealthDigests, type VideoHealthDigestItem } from "@shared/schema";
 import { publishedOrigin } from "@shared/published-origin";
 import { parseVideoUrl } from "./video-probe";
+import { emailTransportConfigured, sendResendRequest } from "./email-transport";
 
 const RETRY_MS = 60 * 60 * 1000;
 let delivering = false;
 
 export function emailDeliveryConfigured(): boolean {
-  return !!process.env.RESEND_API_KEY && z.string().email().safeParse(process.env.VIDEO_HEALTH_EMAIL_FROM).success;
+  return emailTransportConfigured() && z.string().email().safeParse(process.env.VIDEO_HEALTH_EMAIL_FROM).success;
 }
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, char =>
@@ -36,24 +37,15 @@ export function buildVideoHealthEmail(hotels: VideoHealthDigestItem[], origin: s
   return { subject: "StreamDeck: newly unavailable videos", text, html };
 }
 
-// Native fetch keeps credentials server-only; a missing sender never pretends to
+// Both transports keep credentials server-only; a missing sender never pretends to
 // have delivered mail. Outbox rows remain pending until configuration is ready.
 export async function sendVideoHealthEmail(to: string, hotels: VideoHealthDigestItem[], digestId: number) {
   if (!emailDeliveryConfigured()) throw new Error("Video health email sender is not configured");
   const content = buildVideoHealthEmail(hotels, publishedOrigin(process.env.PUBLISHED_ORIGIN));
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-      "Content-Type": "application/json",
-      "Idempotency-Key": `video-health-digest-${digestId}`,
-    },
-    body: JSON.stringify({ from: process.env.VIDEO_HEALTH_EMAIL_FROM, to: [to], ...content }),
-    signal: AbortSignal.timeout(15_000),
-  });
-  if (!response.ok) throw new Error(`Email provider returned HTTP ${response.status}`);
-  const result = await response.json();
-  if (typeof result.id !== "string" || !result.id) throw new Error("Email provider did not acknowledge delivery");
+  await sendResendRequest(
+    { from: process.env.VIDEO_HEALTH_EMAIL_FROM, to: [to], ...content },
+    `video-health-digest-${digestId}`,
+  );
 }
 
 export async function deliverPendingVideoHealthEmails() {

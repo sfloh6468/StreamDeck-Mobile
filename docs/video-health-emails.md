@@ -17,18 +17,25 @@ these settings or receive digests. Each manager configures only their own accoun
 
 ## Sender setup
 
-The email integration was declined during implementation. No live delivery is
-enabled by default. The Manager UI reports this explicitly.
+No live delivery is enabled merely by connecting Resend. The Manager UI reports
+whether the sender configuration is enabled; this is not an inbox-delivery check.
 
-The sender supports Resend's HTTPS API without an extra runtime dependency:
+The sender supports the Replit Resend connector and the direct HTTPS API:
 
-- Store `RESEND_API_KEY` in Replit Secrets.
+- Recommended: connect Resend and set `VIDEO_HEALTH_EMAIL_TRANSPORT=connector`.
+  The connectors SDK handles authentication without copying the provider key.
+- Legacy/direct: store `RESEND_API_KEY` in Replit Secrets and leave the transport
+  unset or set it to `direct`. Unknown transport values disable delivery.
 - Set `VIDEO_HEALTH_EMAIL_FROM` to a bare email address on a verified Resend
   sending domain (no display-name wrapper).
 - Manager links use the same validated `PUBLISHED_ORIGIN` as room links. Production
   builds embed it; do not use a preview hostname as an email destination.
 
-Do not copy keys into source or logs. Until a key and valid from-address are
+Before setting the transport and sender, verify the sending domain in Resend and
+test delivery to an explicitly authorized inbox. Enabling both settings allows
+the worker to send pending digests to opted-in managers, not only new digests.
+
+Do not copy keys into source or logs. Until a transport and valid from-address are
 configured, eligible digests remain queued rather than being reported as sent.
 The worker retries queued mail hourly and after each scheduled health check.
 An accepted response with a provider message ID is required to mark mail sent;
