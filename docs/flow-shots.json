@@ -1,0 +1,236 @@
+[
+  {
+    "id":1,"seconds":12,"title":"A memorable stay begins","screen":"14-guest-home-desktop",
+    "narration":"A memorable stay is built from the moments between check-in and checkout. Comfortable rooms matter. So do convenient entertainment and an easy way to reach your hotel team.",
+    "visual":"Exterior-to-lobby arrival: Alex, Maya and their son enter together with luggage. Establish warm hospitality, not an empty technology showroom.",
+    "camera":"Wide establishing shot, then medium tracking shot at walking pace. Two six-second clips.",
+    "prompt":"The approved reference family arrives at the approved modern city hotel, carrying one suitcase. Track gently beside them through the lobby toward reception. Warm daylight and natural expressions. No readable signage; add approved branding in post.",
+    "overlay":"A better stay, within reach.",
+    "edit":"The screen reference is an editorial brand/layout reference only, not the visual to animate for the lobby. Generate or film the hotel scene; don't turn the app screenshot into a building."
+  },
+  {
+    "id":2,"seconds":13,"title":"Introduce StreamDeck Mobile","screen":"07-guest-home-mobile",
+    "narration":"StreamDeck Mobile brings hotel branding, entertainment and guest-service contacts together in a browser-based experience. Help guests feel informed, connected and cared for, with more reasons to remember their stay.",
+    "visual":"Family reaches reception. Transition to a clean app overview beside the family, showing actual portal pixels.",
+    "camera":"Medium reception shot, then straight-on software insert. Keep app text legible.",
+    "prompt":"The reference receptionist welcomes the same family at the oak front desk. Alex smiles and places his phone on the counter. Gentle dolly in. Neutral phone screen for compositing. No automated holograms or invented screens.",
+    "overlay":"Your hotel brand. Entertainment. Service contacts.",
+    "edit":"Don't imply the software guarantees reviews, retention or repeat bookings. Intro graphic uses real screenshot, not AI-redrawn UI."
+  },
+  {
+    "id":3,"seconds":12,"title":"Prepare stay-specific access","screen":"02-room-login",
+    "narration":"At check-in, reception prepares access for the guest's stay. In this example, the guest name and a separate stay password protect access, with an expiry selected by the hotel.",
+    "visual":"Receptionist works at a demo workstation; close-up of a demonstration access pass for Alex, room 1213.",
+    "camera":"Over-shoulder receptionist, then insert of approved demo pass.",
+    "prompt":"Same receptionist checks the family into the reference hotel. Show calm typing at a desk monitor from an over-shoulder angle; keep monitor a neutral tracking surface. Alex and Maya wait naturally with their son.",
+    "overlay":"Access for this stay",
+    "edit":"Screen 02 shows the guest login, not pass creation. Acquire a separate real pass-generation recording before depicting that UI. Demo pass: label DEMO, masked password, no usable room QR."
+  },
+  {
+    "id":4,"seconds":13,"title":"Share the pass through WhatsApp","screen":"03-credentials-demo",
+    "narration":"With the guest's agreement, staff can share the pass through WhatsApp or provide a printed slip. The guest keeps the details ready. Sharing is a staff action, not an automatic message.",
+    "visual":"Alex checks a clearly fictional pass message on his phone while the receptionist confirms room 1213.",
+    "camera":"Phone insert and family reaction. Record a demo WhatsApp message separately.",
+    "prompt":"Reference Alex receives his room information at reception and glances at the same black phone. Wife and son remain beside him. Close-up hands hold the phone steadily with a blank screen for a later insert. Natural room ambience.",
+    "overlay":"Share securely at check-in",
+    "edit":"Do not use screenshot03 as a WhatsApp screenshot; it is only the name/password visual reference. Real WhatsApp or clearly labeled illustrative message insert is required."
+  },
+  {
+    "id":5,"seconds":8,"title":"Enter the room and scan","screen":"02-room-login",
+    "narration":"In their room, Alex scans the room's QR code. His phone browser opens the room-specific sign-in page.",
+    "visual":"Family enters room 1213. Alex scans the plaque near the desk.",
+    "camera":"Short room reveal, over-shoulder scan, match cut to browser.",
+    "prompt":"Same family enters the approved room. Alex raises his black phone toward a small plain placeholder plaque near the desk. Camera stays behind his shoulder. Leave plaque and phone blank for accurate QR and screen compositing.",
+    "overlay":"Scan your room QR",
+    "edit":"Room QR identifies context; it does not sign in automatically. Do not show the marketing website QR as the room login QR."
+  },
+  {
+    "id":6,"seconds":9,"title":"Enter guest name and password","screen":"03-credentials-demo",
+    "narration":"He enters his guest name and stay password. No dedicated StreamDeck app installation is needed.",
+    "visual":"Room login: room1213, guest name Alex, masked stay password, then Sign in.",
+    "camera":"Full-screen actual UI insert with a single tap highlight.",
+    "prompt":"Macro view of the reference phone held steadily at a desk in the approved hotel room. Neutral blank screen, realistic fingers near the lower edge. Slow subtle push-in, no generated interface.",
+    "overlay":"Browser access. Stay-specific sign-in.",
+    "edit":"Composite actual login recording. Never reveal working credentials. The fixture dummy is not an issued pass."
+  },
+  {
+    "id":7,"seconds":6,"title":"Landing slide one — welcome","screen":"04-landing-1",
+    "narration":"First, a hotel welcome introduces the stay.",
+    "visual":"First of the three landing images, preserving actual app controls.",
+    "camera":"Direct full-screen insert; very gentle editorial push.",
+    "prompt":"Animate only a restrained camera push around the supplied flat screen reference; do not alter or regenerate its text, layout, progress indicators or artwork. Prefer a direct screen insert in editing.",
+    "overlay":"Your hotel welcome",
+    "edit":"Current welcome art is fictional. Replace with approved hotel artwork. Runtime slideshow uses five-second slide changes; the six-second allocation includes transition handles."
+  },
+  {
+    "id":8,"seconds":6,"title":"Landing slide two — hotel promotion","screen":"05-landing-2",
+    "narration":"Then highlight dining or another hotel promotion.",
+    "visual":"Second landing image with dining promotion.",
+    "camera":"Exact image insert, soft transition matching the app.",
+    "prompt":"Use supplied screen as an unmodified editorial plate. No new offers, pricing, text or interface elements. Soft transition only; composite in post instead of asking a model to render readable words.",
+    "overlay":"Promote what matters to your hotel",
+    "edit":"No invented dining discounts or fulfilment guarantees. Demonstration artwork is not a real hotel's offer."
+  },
+  {
+    "id":9,"seconds":6,"title":"Landing slide three — services","screen":"06-landing-3",
+    "narration":"A third slide completes the introduction before the guest portal appears.",
+    "visual":"Third landing image, then transition into branded home.",
+    "camera":"Exact UI insert; dissolve into screen07.",
+    "prompt":"Preserve supplied reference screen exactly. Use only a subtle transition into the supplied branded-home plate; all app text remains from original captures, not generated.",
+    "overlay":"Three moments for your brand",
+    "edit":"These are three configured landing images within one sequence, not three independent websites or automatically generated advertisements."
+  },
+  {
+    "id":10,"seconds":10,"title":"Reveal the hotel-branded portal","screen":"07-guest-home-mobile",
+    "narration":"Now the hotel's logo and slogan welcome the guest. Movie languages and hotel-service cards are visible together, giving the stay a recognizable branded experience.",
+    "visual":"Highlight hotel header, language cards and three service contacts in that order.",
+    "camera":"Full-screen phone crop, then portrait device mockup with enlarged callouts.",
+    "prompt":"Reference Alex sits at the hotel desk holding his phone comfortably. Medium side angle with clean space beside him for an accurate software overlay. Do not generate any app text or extra controls.",
+    "overlay":"Your logo. Your slogan. Your guest experience.",
+    "edit":"Reference hotel is fictional. The sample slogan is displayed in the existing header text; don't imply an independently verified slogan-editor control."
+  },
+  {
+    "id":11,"seconds":10,"title":"Browse languages and categories","screen":"10-category-selection",
+    "narration":"Choose a language, explore categories, and browse the hotel's collection. Clear visual choices help guests find something that suits their interests.",
+    "visual":"English selection, then Documentary category; briefly reveal other configured language choices.",
+    "camera":"Direct UI recording, no more than one action per beat.",
+    "prompt":"Use exact supplied app screen references as composited footage. Create a restrained commercial-style framing background only, warm room tones and violet accents. Never invent extra supported languages or counts.",
+    "overlay":"Choose. Browse. Discover.",
+    "edit":"Capture actual transitions from portal to category to library. Don't animate all choices being tapped at once."
+  },
+  {
+    "id":12,"seconds":10,"title":"Explain the refreshed movie offer","screen":"11-movie-library",
+    "narration":"Our proposed movie offer starts with thirty titles, with selected titles refreshed every two months. Final selection and hotel-viewing rights are confirmed for each property.",
+    "visual":"Actual library insert with a separate editorial card:30movies / selected-title refresh every2months.",
+    "camera":"Library at readable size, then clean offer graphic.",
+    "prompt":"Subtle premium cinema-inspired background lighting behind an exact supplied screen insert. No movie characters, studio marks or invented posters. Keep text and offer cards for editing.",
+    "overlay":"30 movies • Selected titles refreshed every 2 months",
+    "edit":"Commercial offer, not proof of automated refresh. Fictional screenshot counts are not the delivered inventory. Use only approved title artwork; no “100% legal” badge without documented rights."
+  },
+  {
+    "id":13,"seconds":8,"title":"Open a movie and find TV Casting","screen":"13-player-tv-casting",
+    "narration":"Alex chooses a film. For a shared viewing experience, he selects TV Casting to open the video in YouTube.",
+    "visual":"Real player footage, then close-up of TV Casting link.",
+    "camera":"Crop to actual button; cut to supported external handoff.",
+    "prompt":"Close view of the same phone in Alex's hands, neutral screen for actual playback and button compositing. One deliberate tap near the bottom of the device. Same room, daylight and phone case.",
+    "overlay":"From phone to a shared screen",
+    "edit":"The supplied full screenshot contains intentionally blocked provider playback. Use only the TV Casting button crop; acquire an authorized successful playback recording for the rest."
+  },
+  {
+    "id":14,"seconds":10,"title":"Connect to the correct room TV","screen":"13-player-tv-casting",
+    "narration":"Using YouTube's available casting or TV-pairing controls, he connects to the correct room television. This requires a compatible device, TV and hotel setup.",
+    "visual":"Real phone and TV pairing or casting sequence tested at demonstration property.",
+    "camera":"Readable real device close-ups, then room-wide proof of the correct TV.",
+    "prompt":"Reference Alex points his phone naturally toward the approved room TV, with Maya and son seated nearby. Phone and television remain blank tracking surfaces. Do not invent pairing menus, TV codes, casting icons or connection success.",
+    "overlay":"Compatible TV and supported setup required",
+    "edit":"No native StreamDeck casting claim. Do not promise all smart TVs, any network, automatic discovery, one-tap pairing or checkout unpairing. Test room isolation and correct device selection."
+  },
+  {
+    "id":15,"seconds":12,"title":"The family watches together","screen":"14-guest-home-desktop",
+    "narration":"Now Maya and their son can enjoy the movie on the larger screen with Alex. Entertainment becomes a shared part of the stay, rather than three people watching one small phone.",
+    "visual":"Family watches room TV together, relaxed and believable.",
+    "camera":"Wide over-sofa shot with TV visible, then family reaction.",
+    "prompt":"Approved family of three sits together in the same hotel room facing the same television. Son sits safely between parents. Warm natural interaction, modest smiles, no exaggerated celebration. TV is neutral for authorized footage compositing; phone rests naturally in Alex's hand.",
+    "overlay":"Discover on your phone. Enjoy together on TV.",
+    "edit":"Use cleared footage and real connection evidence, or explicitly label the scene illustrative. Screenshot14 is app appearance reference, not a TV casting interface."
+  },
+  {
+    "id":16,"seconds":12,"title":"Request towels with room context","screen":"08-housekeeping-contact",
+    "narration":"Need extra towels? Alex opens Housekeeping. StreamDeck prepares his guest name and room number for the message, without sharing the stay password.",
+    "visual":"Home service card tap, then actual guest-contact confirmation.",
+    "camera":"Enlarged screen insert; highlight Alex and1213 without obscuring controls.",
+    "prompt":"Reference Alex at the hotel desk picks up the same phone while the family relaxes in the background. Blank phone screen for actual software insert; simple natural finger movement, calm pacing.",
+    "overlay":"Housekeeping • Guest and room context",
+    "edit":"Contact context is confirmed by actual UI. Never put the login password into a WhatsApp message. Main story stays with guest-name login, not room-number-plus-last-name PMS login."
+  },
+  {
+    "id":17,"seconds":10,"title":"Review and send in WhatsApp","screen":"09-whatsapp-handoff",
+    "narration":"He opens WhatsApp, reviews the prepared message, adds his request, and presses Send. The guest remains in control of what is sent.",
+    "visual":"Demo WhatsApp draft:“I am Alex from Room1213.” Guest adds:“May we have two extra towels, please?”",
+    "camera":"Actual demonstration phone capture; keep send action distinct from opening the link.",
+    "prompt":"Steady close-up of reference phone held by Alex, blank screen for an approved WhatsApp demonstration recording. One deliberate thumb action. No auto-sent messages, delivered badges or generated personal data.",
+    "overlay":"Review. Add your request. Send.",
+    "edit":"StreamDeck supplies the contact text; show the guest typing the towel request. Screenshot09 stops at handoff; it is not a WhatsApp conversation capture. Use a test recipient and no real department."
+  },
+  {
+    "id":18,"seconds":8,"title":"Service outcome and other departments","screen":"07-guest-home-mobile",
+    "narration":"Staff respond through their normal process. Customer Care and F and B contacts are also within reach, according to the hotel's configuration.",
+    "visual":"Illustrative staff acknowledgement and later towel delivery; show three service cards briefly.",
+    "camera":"Two short inserts: department contact cards, then a warm towel handover.",
+    "prompt":"Adult housekeeper in a neat uniform delivers folded towels at the approved room door to Alex. Respectful natural exchange. No stopwatch, response-time overlay, customer testimonial or implication of automatic dispatch.",
+    "overlay":"Hotel service, within reach",
+    "edit":"Illustrative response/delivery, not a promised SLA or built-in fulfilment tracker. If user wants live voice intercom, verify a separately configured WebRTC service; WhatsApp is messaging."
+  },
+  {
+    "id":19,"seconds":12,"title":"Show centralized content management","screen":"16-manager-library",
+    "narration":"Behind the guest experience, staff manage hotel video libraries and service destinations. They can organize content and review links needing attention, without changing the guest's phone.",
+    "visual":"Manager selects fictional hotel, opens library, then add-video form.",
+    "camera":"Desktop UI screen insert; crop meaningful controls at full readability.",
+    "prompt":"Approved hotel manager at a contemporary back-office workstation, adult, professional dress. Over-shoulder monitor with neutral tracking area. Gentle camera motion; no fake dashboards or analytics.",
+    "overlay":"Centralized management",
+    "edit":"Use screens15,16,17 in sequence. Management actions are role-specific; don't imply every manager has supervisor branding permissions or that a valid URL proves rights."
+  },
+  {
+    "id":20,"seconds":13,"title":"Control access and configure the hotel","screen":"15-manager-portal",
+    "narration":"Authorized staff configure the hotel experience and control access for each stay. Supported PMS integration is a separate option, subject to the hotel's system and integration setup.",
+    "visual":"Manager portal overview; verified supervisor/room-pass screen inserts must be captured separately.",
+    "camera":"Desktop insert then concise access-expiry graphic.",
+    "prompt":"Hotel operations staff reviews a laptop at the approved reception office. Neutral screen for approved actual portal footage. Show planning and control without invented automatic PMS animations.",
+    "overlay":"Stay access • Hotel configuration • Supported integrations",
+    "edit":"Need extra screenshots for room passes,expiry,branding/service URLs. Don't fake these controls using manager home. Product is software-based, not hardware/network/support-cost-free."
+  },
+  {
+    "id":21,"seconds":17,"title":"Comparison A — beyond telephone-only contact","screen":"07-guest-home-mobile",
+    "narration":"Compared with relying on a room telephone alone, StreamDeck adds a visual, branded way to find entertainment and everyday service contacts on the guest's own phone. Keep essential telephony and emergency calling in place.",
+    "visual":"Simple split-screen:room telephone for calling / StreamDeck for entertainment and configured service contacts.",
+    "camera":"Editorial vector comparison, minimal labels, actual portal on right.",
+    "prompt":"Photorealistic still-life insert of a plain hotel desk telephone beside a modern smartphone on a tidy oak desk. No logos or text. Neutral phone screen. Soft professional lighting; no broken phone imagery.",
+    "overlay":"Beyond telephone-only contact • Complement essential calling",
+    "edit":"Use more than one short clip if generating. Avoid blanket claims that all IP PBX systems lack messaging or cost more."
+  },
+  {
+    "id":22,"seconds":17,"title":"Comparison B — useful beyond Wi-Fi sign-in","screen":"14-guest-home-desktop",
+    "narration":"A basic Wi-Fi landing page mainly helps guests get online. StreamDeck gives them a reason to return throughout the stay: hotel branding, organized entertainment and service contacts together. It complements the network, rather than replacing it.",
+    "visual":"Neutral basic sign-in page illustration on left, actual StreamDeck portal on right; emphasize ongoing usefulness.",
+    "camera":"Editorial comparison cards, unhurried enough to read.",
+    "prompt":"Subtle abstract hospitality background with two clean blank comparison panels and gentle violet accents. No readable interface or generated text. Add all labels and actual app screen in editing.",
+    "overlay":"Beyond internet access • A destination throughout the stay",
+    "edit":"Clearly label left panel “Basic Wi-Fi sign-in illustration.” Advanced captive portals can have rich features. Don't claim StreamDeck supplies hotel Wi-Fi access control."
+  },
+  {
+    "id":23,"seconds":16,"title":"Comparison C — focused content and rights","screen":"11-movie-library",
+    "narration":"For hotels seeking a focused movie offer rather than a large entertainment bundle, a defined collection with regular partial refreshes provides a clear scope. Confirm permissions for hotel viewing, and compare costs against the property's actual requirements.",
+    "visual":"30-title offer card and refresh calendar, with concise rights-confirmation note.",
+    "camera":"Clean typography and original neutral artwork; no alleged illegal provider logos.",
+    "prompt":"Premium abstract film-library visual using original blank cover cards and a restrained calendar motif. No film posters, actors, studio marks or text. Quiet cinematic lighting, no piracy imagery.",
+    "overlay":"30 movies • Partial refresh every 2 months • Rights confirmed per property",
+    "edit":"Internal approval gate: replace last overlay with “Subject to title and rights confirmation” until evidence exists. No guaranteed savings, “100% legal” badge or suggestion embedding grants a license."
+  },
+  {
+    "id":24,"seconds":10,"title":"Summarize hotel value","screen":"14-guest-home-desktop",
+    "narration":"Your hotel brand, services at a glance, and entertainment for the stay. A flexible, software-based approach, with a rollout scoped to your rooms, network and operating needs.",
+    "visual":"Family relaxing, manager at portal, branded home in a three-part montage.",
+    "camera":"Two clean cuts, no tiny four-way interface collage.",
+    "prompt":"Return to the approved family relaxing together in the same reference room. Slow comfortable wide shot. Preserve faces, outfits, daylight and furniture. No testimonial dialogue or visible film content.",
+    "overlay":"Branded. Flexible. Software-based.",
+    "edit":"Economic positioning without invented prices, zero-maintenance claims, unlimited licensing or instant deployment promises."
+  },
+  {
+    "id":25,"seconds":7,"title":"Invite a property-specific demonstration","screen":"07-guest-home-mobile",
+    "narration":"Discover StreamDeck Mobile. Visit streamdecksuite dot live, or scan the code to explore a demonstration for your hotel.",
+    "visual":"Brand mark and website fade in while family scene resolves. Begin QR reveal near end of this shot if needed for transition, but final hold remains3seconds.",
+    "camera":"Gentle fade from family to exact brand artwork.",
+    "prompt":"Warm understated hotel-room background, softly defocused, with clean central negative space for the supplied StreamDeck brand and website added in post. No generated words or codes.",
+    "overlay":"StreamDeck Mobile • streamdecksuite.live",
+    "edit":"Read website naturally; begin this sentence early enough to avoid rushed speech. QR destination supplied by user; verify before distribution."
+  },
+  {
+    "id":26,"seconds":3,"title":"Three-second website and QR end card","screen":"website-qr",
+    "narration":"",
+    "visual":"Exact logo, website and functional QR on a clean background.",
+    "camera":"Static editorial plate. Exactly three-second hold, gentle music tail.",
+    "prompt":"Do not generate this frame with AI. Use supplied real logo, accurately typeset website, and generated QR PNG as static editing assets.",
+    "overlay":"Visit streamdecksuite.live • Scan to explore",
+    "edit":"No ten-second hold. Quiet margin around QR. Link is https://streamdecksuite.live and is not a guest login link."
+  }
+]

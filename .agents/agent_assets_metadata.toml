@@ -56,3 +56,31 @@ mtime_ms = 1796284595667
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/b922d1d6-9b86-4707-af5e-e3dd47074081/6ce6f0ca-c617-4fe7-b5fe-b95694a372c2"
 storage_version_token = "1796284776088604"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "Wjjy2_Fn3nCmjgXtyNVkM"
+uri = "file://generated-artifacts/flow-production/illustrated-production-guide.pdf"
+type = "pdf"
+title = "Detailed StreamDeck video script and illustrated storyboard"
+description = "4½-minute English story: 26 timed shots, full narration, scene prompts, camera direction, and 17 actual software-screen references using fictional demo data."
+logical_id = "057d1a58-a7c5-4000-aad7-9fdb1d2e6893"
+content_hash = "sha256:9d6c818940e3f3a0fe46c0071a1788721f9e76e7edcc5824580031462353b879"
+size = 1538690
+mtime_ms = 1796286926264
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/057d1a58-a7c5-4000-aad7-9fdb1d2e6893/1ec26532-28c2-4d01-a673-e3a6d404601a"
+storage_version_token = "1796286998135192"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "o-7mm5gezuz_xGRr0FGjq"
+uri = "file://generated-artifacts/flow-production/streamdeck-google-flow-package.zip"
+type = "unspecified"
+title = "Complete Google Flow production package"
+description = "Download all 17 screenshots, copy-ready prompts, narration, editable shot list, website QR, logo, and illustrated PDF/HTML guides."
+logical_id = "146f3580-5251-4b5f-8ff1-494dc4c4adb3"
+content_hash = "sha256:1575f187af50eef76d34c8ca602f2de6e9101a9b14ce9aedc5ef64da94c9d1a9"
+size = 7202002
+mtime_ms = 1796286941908
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/146f3580-5251-4b5f-8ff1-494dc4c4adb3/05144a4b-ce2b-431f-bbf4-769ed52abbca"
+storage_version_token = "1796286999732512"
+content_type = "application/octet-stream"
