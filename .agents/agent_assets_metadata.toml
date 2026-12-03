@@ -5,14 +5,14 @@ generated = []
 id = "pZR6ahaMGHiHG2tVWkkF4"
 uri = "file://docs/hotel-presentation/streamdeck-hotel-presentation-720p.mp4"
 type = "video"
-title = "StreamDeck Mobile — 3-minute hotel presentation"
-description = "720p widescreen MP4 with synthetic English narration, animated diagrams and visible captions. Download for offline hotel presentations."
+title = "StreamDeck hotel presentation video"
+description = "Three-minute English motion-graphics presentation. Download the MP4 to play offline. This version does not yet include the full revised family guest journey."
 logical_id = "c17a26c6-ee5a-45ef-9598-63020b28ca02"
 content_hash = "sha256:026186a46a40294fb07105983fdd98757a388bd5b27efa6a131bc581bf823238"
 size = 3957039
-mtime_ms = 1796284605074
-storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/c17a26c6-ee5a-45ef-9598-63020b28ca02/7f3ceb84-626a-43dd-96a7-39927a836b71"
-storage_version_token = "1796284772206320"
+mtime_ms = 1796284856512
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/c17a26c6-ee5a-45ef-9598-63020b28ca02/c3f63642-2ad3-4b88-8068-14739ac6b72f"
+storage_version_token = "1796285308951167"
 content_type = "video/mp4"
 
 [[outputs]]
