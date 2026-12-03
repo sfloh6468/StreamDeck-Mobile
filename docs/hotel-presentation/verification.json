@@ -1,0 +1,45 @@
+{
+  "durationSeconds": 180.0,
+  "dimensions": [
+    1280,
+    720
+  ],
+  "fps": 25,
+  "videoCodec": "h264",
+  "pixelFormat": "yuv420p",
+  "audioCodec": "aac",
+  "audioChannels": 2,
+  "captionCues": 56,
+  "maximumCaptionCharactersPerSecond": 20.48,
+  "fullDecode": "passed",
+  "fastStart": true,
+  "audioLevels": {
+    "input_i": "-16.62",
+    "input_tp": "-3.77",
+    "input_lra": "4.10",
+    "input_thresh": "-26.78",
+    "output_i": "-16.03",
+    "output_tp": "-2.92",
+    "output_lra": "4.10",
+    "output_thresh": "-26.18",
+    "normalization_type": "dynamic",
+    "target_offset": "0.03"
+  },
+  "bytes": 3957039,
+  "sha256": "026186a46a40294fb07105983fdd98757a388bd5b27efa6a131bc581bf823238",
+  "speechEndWithinEachScene": [
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1,
+    14.1
+  ],
+  "limits": "Automated media and visual inspection; no human listening session or physical hotel display test."
+}

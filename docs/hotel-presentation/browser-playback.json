@@ -1,0 +1,16 @@
+{
+  "metadata": {
+    "duration": 180,
+    "width": 1280,
+    "height": 720,
+    "error": null
+  },
+  "playback": {
+    "ended": true,
+    "currentTime": 180,
+    "decodedFrames": 4991,
+    "error": null
+  },
+  "javascriptErrors": [],
+  "method": "Local HTTP range playback, three seeks, and start-to-end playback at 16x, muted. Audio checked separately with FFmpeg."
+}

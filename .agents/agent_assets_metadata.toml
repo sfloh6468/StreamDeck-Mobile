@@ -1,0 +1,58 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "pZR6ahaMGHiHG2tVWkkF4"
+uri = "file://docs/hotel-presentation/streamdeck-hotel-presentation-720p.mp4"
+type = "video"
+title = "StreamDeck Mobile — 3-minute hotel presentation"
+description = "720p widescreen MP4 with synthetic English narration, animated diagrams and visible captions. Download for offline hotel presentations."
+logical_id = "c17a26c6-ee5a-45ef-9598-63020b28ca02"
+content_hash = "sha256:026186a46a40294fb07105983fdd98757a388bd5b27efa6a131bc581bf823238"
+size = 3957039
+mtime_ms = 1796284605074
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/c17a26c6-ee5a-45ef-9598-63020b28ca02/7f3ceb84-626a-43dd-96a7-39927a836b71"
+storage_version_token = "1796284772206320"
+content_type = "video/mp4"
+
+[[outputs]]
+id = "slvtr0XbmOvf4NXZ0TmT0"
+uri = "file://docs/hotel-presentation/creator-pack.pdf"
+type = "pdf"
+title = "Script, storyboard and creator brief"
+description = "Printable PDF with all twelve timed scenes, complete narration, animation directions, reusable prompts and production notes."
+logical_id = "aab1a344-c626-4753-a6a2-f11d69eb05b6"
+content_hash = "sha256:cb565311c3bdf5c2629f2289212ede62985decd0dba77d213b44552407a829ea"
+size = 579962
+mtime_ms = 1796284529954
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/aab1a344-c626-4753-a6a2-f11d69eb05b6/d50e96b5-a73d-421e-86b6-ea9ec797fc5c"
+storage_version_token = "1796284773529932"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "3cxOGrGDU5pUAqvz-_2cd"
+uri = "file://docs/hotel-presentation/creator-pack.txt"
+type = "text"
+title = "Reusable text-to-animation creator pack"
+description = "Editable plain-text script, storyboard, prompts and creator brief for future production."
+logical_id = "f2bdd6ae-f3eb-4dab-a066-f3d9aa65348c"
+content_hash = "sha256:9905a9374c51bdbce8b222127dc2f23387c4e8461bc29aceae53b2ed16601117"
+size = 20804
+mtime_ms = 1796284528482
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/f2bdd6ae-f3eb-4dab-a066-f3d9aa65348c/5f03ab43-7fbb-4b8a-a0b0-8a2458778311"
+storage_version_token = "1796284774818046"
+content_type = "text/plain"
+
+[[outputs]]
+id = "qwQCly0dJnT07HcrsvVJi"
+uri = "file://docs/hotel-presentation/english-captions.srt"
+type = "unspecified"
+title = "English captions"
+description = "Separate SRT containing all 56 timed caption cues."
+logical_id = "b922d1d6-9b86-4707-af5e-e3dd47074081"
+content_hash = "sha256:50b0c7799a21e22aafe6477aae267f391f889f40e3d5c1b8528d508c820dc6a8"
+size = 4692
+mtime_ms = 1796284595667
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/b922d1d6-9b86-4707-af5e-e3dd47074081/6ce6f0ca-c617-4fe7-b5fe-b95694a372c2"
+storage_version_token = "1796284776088604"
+content_type = "application/octet-stream"

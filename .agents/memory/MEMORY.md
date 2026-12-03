@@ -12,3 +12,4 @@
 - [QR destination checks](qr-destination-checks.md) — health warnings are advisory; older published versions cannot confirm app identity.
 - [Security audit privacy](security-audit-policy.md) — rationale for ID-only evidence and limited retention when no compliance period is specified.
 - [Video retry guarantees](video-retry-guarantees.md) — crash recovery can repeat an uncommitted provider check; browser independence is not an always-on worker.
+- [Presentation media rights](presentation-media-rights.md) — verify voice-specific source terms and service permissions separately before generating hotel marketing narration.

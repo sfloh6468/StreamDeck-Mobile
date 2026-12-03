@@ -1,0 +1,257 @@
+1
+00:00:00,450 --> 00:00:02,383
+Your guests arrive with a phone.
+
+2
+00:00:02,383 --> 00:00:07,116
+Make it easier for them to discover your
+hotel's services and entertainment.
+
+3
+00:00:07,116 --> 00:00:12,099
+Meet StreamDeck Mobile: a flexible,
+software-based guest experience, with
+
+4
+00:00:12,099 --> 00:00:14,100
+useful choices at a glance.
+
+5
+00:00:15,450 --> 00:00:21,229
+Guests scan a permanent room Q R code,
+then enter the name and stay password
+
+6
+00:00:21,229 --> 00:00:22,772
+supplied by reception.
+
+7
+00:00:22,772 --> 00:00:26,492
+The code identifies the room; it does not
+sign anyone in.
+
+8
+00:00:26,492 --> 00:00:29,100
+Staff control access for each stay.
+
+9
+00:00:30,450 --> 00:00:34,442
+Configured service buttons can link guests
+to housekeeping, dining, or
+
+10
+00:00:34,442 --> 00:00:35,467
+customer care.
+
+11
+00:00:35,467 --> 00:00:40,153
+With WhatsApp links, guests review their
+name and room, then press Send in
+
+12
+00:00:40,153 --> 00:00:40,869
+WhatsApp.
+
+13
+00:00:40,869 --> 00:00:44,100
+This is a handoff, not an automated
+dispatch system.
+
+14
+00:00:45,450 --> 00:00:49,668
+Hotels curate libraries by language and
+category, with YouTube and
+
+15
+00:00:49,668 --> 00:00:50,803
+Dailymotion playback.
+
+16
+00:00:50,803 --> 00:00:53,381
+Providers can restrict availability or
+embedding.
+
+17
+00:00:53,381 --> 00:00:57,115
+Casting depends on the device, television,
+network, and provider.
+
+18
+00:00:57,115 --> 00:00:59,100
+There is no automatic T V pairing.
+
+19
+00:01:00,450 --> 00:01:02,382
+An I P P B X handles calling.
+
+20
+00:01:02,382 --> 00:01:06,216
+StreamDeck adds a visual way to discover
+services and entertainment.
+
+21
+00:01:06,216 --> 00:01:07,722
+They serve different needs.
+
+22
+00:01:07,722 --> 00:01:11,743
+Keep essential telephony, emergency
+calling, and life-safety systems in
+
+23
+00:01:11,743 --> 00:01:12,345
+place.
+
+24
+00:01:12,345 --> 00:01:14,100
+StreamDeck does not replace them.
+
+25
+00:01:15,450 --> 00:01:18,363
+A basic Wi-Fi page may only welcome
+guests.
+
+26
+00:01:18,363 --> 00:01:23,079
+StreamDeck adds stay-based access, service
+links, and curated libraries.
+
+27
+00:01:23,079 --> 00:01:25,798
+Advanced portals may offer similar
+features.
+
+28
+00:01:25,798 --> 00:01:29,100
+StreamDeck does not replace Wi-Fi or a
+captive portal.
+
+29
+00:01:30,450 --> 00:01:34,409
+Premium packages can be costly;
+unauthorized content creates risk.
+
+30
+00:01:34,409 --> 00:01:38,012
+StreamDeck organizes supported video
+links, not content rights.
+
+31
+00:01:38,012 --> 00:01:40,863
+Free videos are not automatically suitable
+for hotels.
+
+32
+00:01:40,863 --> 00:01:44,100
+Verify permissions, provider terms, and
+required licences.
+
+33
+00:01:45,450 --> 00:01:48,623
+Managers and supervisors maintain
+libraries and accounts.
+
+34
+00:01:48,623 --> 00:01:51,276
+Availability checks flag videos needing
+attention.
+
+35
+00:01:51,276 --> 00:01:55,370
+Retry tools and replacement suggestions
+support review, with managers
+
+36
+00:01:55,370 --> 00:01:56,642
+approving replacements.
+
+37
+00:01:56,642 --> 00:01:59,100
+Checks do not guarantee playback for every
+guest.
+
+38
+00:02:00,450 --> 00:02:02,135
+Staff can issue room passes.
+
+39
+00:02:02,135 --> 00:02:06,537
+Oracle Opera FIAS or Opera Cloud options
+require configuration and
+
+40
+00:02:06,537 --> 00:02:07,786
+compatibility checks.
+
+41
+00:02:07,786 --> 00:02:09,642
+Updates depend on working connections.
+
+42
+00:02:09,642 --> 00:02:13,362
+When reliable departure times are
+unavailable, staff must set explicit
+
+43
+00:02:13,362 --> 00:02:14,100
+expiry.
+
+44
+00:02:15,450 --> 00:02:19,464
+Software-first discovery uses guests'
+phones and configurable service links.
+
+45
+00:02:19,464 --> 00:02:21,554
+This can support a budget-aware approach.
+
+46
+00:02:21,554 --> 00:02:25,292
+Compare hosting, connectivity, setup,
+support, and content permissions.
+
+47
+00:02:25,292 --> 00:02:29,100
+Actual savings depend on your hotel's
+existing systems and requirements.
+
+48
+00:02:30,450 --> 00:02:32,016
+Start with a small pilot.
+
+49
+00:02:32,016 --> 00:02:36,442
+Choose rooms, configure services, verify
+content permissions, and test guest
+
+50
+00:02:36,442 --> 00:02:37,583
+journeys with staff.
+
+51
+00:02:37,583 --> 00:02:42,181
+Agree success criteria before expanding,
+including useful service discovery
+
+52
+00:02:42,181 --> 00:02:44,100
+and a workable reception process.
+
+53
+00:02:45,450 --> 00:02:49,440
+Give guests a clearer way to explore your
+hotel, while keeping essential
+
+54
+00:02:49,440 --> 00:02:50,824
+systems where they belong.
+
+55
+00:02:50,824 --> 00:02:55,308
+StreamDeck Mobile: flexible guest services
+and curated entertainment.
+
+56
+00:02:55,308 --> 00:02:59,100
+Let's book a live demonstration and scope
+a pilot for your property.
