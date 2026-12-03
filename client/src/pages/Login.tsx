@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { Loader2, LogIn, ShieldX } from "lucide-react";
+import { Clock, Loader2, LogIn, ShieldX } from "lucide-react";
 import { motion } from "framer-motion";
-import { useLogin } from "@/hooks/use-auth";
+import { LoginError, useLogin } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 
 export default function Login() {
@@ -9,8 +9,20 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [ipBlocked, setIpBlocked] = useState(false);
   const [clientIp, setClientIp] = useState("");
+  // Temporary sign-in limits (429) and limiter outages (503) are shown inline
+  // with a live countdown instead of a toast that disappears before it expires.
+  const [limit, setLimit] = useState<{ unavailable: boolean; until: number | null } | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const login = useLogin();
   const { toast } = useToast();
+  const secondsLeft = limit?.until ? Math.max(0, Math.ceil((limit.until - now) / 1000)) : 0;
+  const waiting = secondsLeft > 0;
+
+  useEffect(() => {
+    if (!limit?.until) return;
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, [limit]);
 
   useEffect(() => {
     fetch("/api/ip-check", { credentials: "include" })
@@ -26,9 +38,20 @@ export default function Login() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (waiting || login.isPending) return;
+    setLimit(null);
     try {
       await login.mutateAsync({ username, password });
     } catch (err: any) {
+      if (err instanceof LoginError && (err.status === 503 || (err.status === 429 && err.retryAfter !== null))) {
+        const started = Date.now();
+        setNow(started);
+        setLimit({
+          unavailable: err.status === 503,
+          until: err.retryAfter ? started + err.retryAfter * 1000 : null,
+        });
+        return;
+      }
       const message = err?.message || "Invalid username or password. Please try again.";
       toast({
         title: "Login Failed",
@@ -115,15 +138,38 @@ export default function Login() {
               />
             </div>
 
+            {limit && (
+              <div role="alert" className="rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-sm text-amber-100" data-testid="alert-login-limited">
+                <p className="flex items-center gap-2 font-semibold">
+                  <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  {limit.unavailable ? "Sign-in is temporarily unavailable" : "Too many sign-in attempts"}
+                </p>
+                <p className="mt-1" data-testid="text-login-retry">
+                  {waiting
+                    ? `Please wait ${secondsLeft} second${secondsLeft === 1 ? "" : "s"}, then try again.`
+                    : limit.until
+                      ? "You can try signing in again now."
+                      : "Please wait a moment, then try again."}
+                </p>
+                <p className="mt-1 text-xs text-amber-100/70">
+                  Hotel guests: if this keeps happening, please contact reception.
+                </p>
+              </div>
+            )}
+
             <button
               type="submit"
-              disabled={login.isPending}
+              disabled={login.isPending || waiting}
               className="w-full px-8 py-3 rounded-xl font-semibold bg-primary text-white shadow-lg shadow-primary/25 hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 mt-6"
               data-testid="button-login"
             >
               {login.isPending ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" /> Signing in...
+                </>
+              ) : waiting ? (
+                <>
+                  <Clock className="w-5 h-5" /> Try again in {secondsLeft}s
                 </>
               ) : (
                 <>

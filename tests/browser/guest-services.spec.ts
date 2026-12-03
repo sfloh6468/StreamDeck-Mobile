@@ -110,6 +110,7 @@ test("verified WhatsApp details are checked again before preparing a message", a
 });
 
 test("sign-in retry guidance preserves the form and allows recovery", async ({ page, appUrl }) => {
+  await page.clock.install();
   await page.goto(appUrl);
   await page.getByTestId("input-username").fill("room");
   await page.getByTestId("input-password").fill("fixture-only");
@@ -120,9 +121,13 @@ test("sign-in retry guidance preserves the form and allows recovery", async ({ p
       status, headers: { "Retry-After": "30" }, json: { message, retryAfter: 30 },
     }));
     await page.getByTestId("button-login").click();
-    await expect(page.getByText(message, { exact: false }).first()).toBeVisible();
+    // Inline countdown (see login-limits.spec.ts for the full limiter matrix).
+    await expect(page.getByTestId("alert-login-limited")).toContainText(message.split(".")[0]);
+    await expect(page.getByTestId("text-login-retry")).toHaveText(/Please wait (29|30) seconds/);
     await expect(page.getByTestId("button-logout")).toHaveCount(0);
     await expect(page.getByTestId("input-username")).toHaveValue("room");
+    await expect(page.getByTestId("button-login")).toBeDisabled();
+    await page.clock.fastForward(30_000);
     await expect(page.getByTestId("button-login")).toBeEnabled();
     await page.unroute("**/api/auth/login");
   }

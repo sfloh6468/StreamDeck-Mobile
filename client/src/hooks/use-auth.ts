@@ -54,11 +54,50 @@ export function useAuth() {
   return auth;
 }
 
+/** A rejected sign-in, with any server-provided wait already normalised to seconds. */
+export class LoginError extends Error {
+  constructor(message: string, readonly status: number, readonly retryAfter: number | null) {
+    super(message);
+    this.name = "LoginError";
+  }
+}
+
+/** Accepts delta-seconds or an HTTP date, per the Retry-After header grammar. */
+function parseRetryAfterHeader(value: string | null): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  const date = Date.parse(trimmed);
+  return Number.isNaN(date) ? null : Math.max(0, Math.ceil((date - Date.now()) / 1000));
+}
+
+async function toLoginError(res: Response): Promise<LoginError> {
+  const text = await res.text().catch(() => "");
+  let body: { message?: unknown; retryAfter?: unknown } = {};
+  try { body = JSON.parse(text); } catch { /* Non-JSON proxy or error page. */ }
+  const waits = [parseRetryAfterHeader(res.headers.get("Retry-After"))];
+  if (typeof body.retryAfter === "number" && Number.isFinite(body.retryAfter) && body.retryAfter >= 0) {
+    waits.push(Math.ceil(body.retryAfter));
+  }
+  const known = waits.filter((w): w is number => w !== null);
+  const retryAfter = known.length ? Math.max(...known) : null;
+  const message = typeof body.message === "string" && body.message ? body.message
+    : res.status === 401 ? "Invalid username or password. Please try again."
+    : "Sign-in failed. Please try again.";
+  return new LoginError(message, res.status, retryAfter);
+}
+
 export function useLogin() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ username, password }: { username: string; password: string }) => {
-      const res = await apiRequest("POST", "/api/auth/login", { username, password });
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+        credentials: "include",
+      });
+      if (!res.ok) throw await toLoginError(res);
       return await res.json() as AuthUser;
     },
     onSuccess: async (user) => {

@@ -136,8 +136,28 @@ const retryJobs = {
   },
 };
 // Browser fixtures never connect to a database; real shared guest limits are
-// covered by the disposable-database multi-process suite.
-await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture, async () => 0, retryJobs);
+// covered by the disposable-database multi-process suite. LIMIT_FIXTURE lets a
+// test drive the injected (test-only) limiters over IPC: "open", a fixed wait
+// window ending at an absolute time, or "down" (limiter storage unavailable).
+type LimitMode = { kind: "open" } | { kind: "wait"; until: number } | { kind: "down" };
+const limitModes: Record<"account" | "guest", LimitMode> = { account: { kind: "open" }, guest: { kind: "open" } };
+const limiter = (name: "account" | "guest") => async () => {
+  const mode = limitModes[name];
+  if (mode.kind === "down") throw new Error("Fixture limiter unavailable");
+  return mode.kind === "wait" ? Math.max(0, Math.ceil((mode.until - Date.now()) / 1000)) : 0;
+};
+if (process.env.LIMIT_FIXTURE === "1") {
+  process.on("message", (m: any) => {
+    if (m?.limit !== "account" && m?.limit !== "guest") return;
+    limitModes[m.limit as "account" | "guest"] = m.mode.kind === "wait"
+      ? { kind: "wait", until: Date.now() + m.mode.seconds * 1000 } : m.mode;
+    process.send?.({ ack: m.id });
+  });
+}
+const limitFixture = process.env.LIMIT_FIXTURE === "1";
+await registerRoutes(server, app, sessionFixture(),
+  limitFixture ? limiter("account") : accountLoginLimitFixture,
+  limitFixture ? limiter("guest") : async () => 0, retryJobs);
 const publicDir = path.resolve(process.env.FIXTURE_PUBLIC_DIR || "dist/public");
 app.use(express.static(publicDir));
 app.get("/{*path}", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));

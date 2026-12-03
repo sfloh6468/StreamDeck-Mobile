@@ -128,3 +128,22 @@ The API fixture replaces every storage method with an in-memory fixture or a
 failure and uses a deliberately unusable database URL. It checks hotel isolation,
 sub-account inheritance, session switching, PMS stay changes/checkout, safe
 configuration normalization and password exclusion without touching hotel data.
+
+## Temporary sign-in limits
+
+`npx playwright test tests/browser/login-limits.spec.ts` (after `npm run build`)
+checks the legacy login form on desktop and mobile when sign-in is limited.
+The fixture runs with `LIMIT_FIXTURE=1`, which replaces the account and legacy
+guest limiters with test-only functions controlled over IPC (open, a short wait
+window, or unavailable). `registerRoutes` rejects limiter overrides outside
+`NODE_ENV=test`, so production limits are unchanged and no database is used.
+
+Coverage for both an account password and a PMS room/last-name guest:
+- 429 with `Retry-After` and `retryAfter`: an inline alert with a live countdown,
+  a disabled button (Enter does not resend), no raw status/JSON, no navigation
+  or session, then a successful sign-in once the real window expires.
+- 503 limiter outage: "temporarily unavailable" guidance, still signed out after
+  reload, and recovery after the 30-second wait (browser clock fast-forwarded).
+- Responses altered at the browser boundary: header-only, body-only, HTTP-date
+  `Retry-After`, and a 503 with no wait value.
+- Ordinary wrong-password errors still show a readable message.
