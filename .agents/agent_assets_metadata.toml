@@ -84,3 +84,17 @@ mtime_ms = 1796286941908
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/146f3580-5251-4b5f-8ff1-494dc4c4adb3/05144a4b-ce2b-431f-bbf4-769ed52abbca"
 storage_version_token = "1796286999732512"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "VPEI37IcS0a8dulaY18RR"
+uri = "file://generated-artifacts/intercom-voice/husband-fnb-call-natural-voice.mp4"
+type = "video"
+title = "Husband’s F&B call — replacement voice"
+description = "720p video with the original robotic audio removed and your ElevenLabs recording added. Voice timing adjusted; original video frames preserved."
+logical_id = "9fa22dc4-54c9-40eb-bd5f-5b6088c31c73"
+content_hash = "sha256:0c5316c5a957e820623dcd5997620a6d6ee2e35dd56ff76327a8379a59571e6a"
+size = 908195
+mtime_ms = 1796309721706
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/9fa22dc4-54c9-40eb-bd5f-5b6088c31c73/d46fd937-2358-44d3-9377-fd1072e5090d"
+storage_version_token = "1796309742581609"
+content_type = "video/mp4"
