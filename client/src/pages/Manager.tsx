@@ -217,10 +217,12 @@ export default function Manager({ user }: { user: AuthUser }) {
       setBulkRetryResult(data);
       toast({
         title: "Bulk retry complete",
-        description: `Checked ${data.totalChecked} videos across ${data.perHotel.length} hotel${data.perHotel.length === 1 ? "" : "s"}. ${data.totalRecovered} recovered, ${data.totalStillUnavailable} unavailable, ${data.totalUnknown} unknown.`,
+        description: `Checked ${data.totalChecked} unique videos across ${data.perHotel.length} hotel${data.perHotel.length === 1 ? "" : "s"}. ${data.totalRecovered} recovered, ${data.totalStillUnavailable} unavailable, ${data.totalUnknown} unknown.`,
       });
     },
     onError: (err: Error) => {
+      // Some checks may have saved before a later hotel failed to load.
+      refreshLibraries();
       toast({ title: "Error", description: err.message, variant: "destructive" });
     },
   });
@@ -549,7 +551,7 @@ export default function Manager({ user }: { user: AuthUser }) {
                     data-testid="button-bulk-retry-all"
                   >
                     {bulkRetryAll.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-                    {bulkRetryAll.isPending ? "Retrying..." : "Retry all hidden videos"}
+                    {bulkRetryAll.isPending ? "Retrying all hotels..." : "Retry hidden videos across all hotels"}
                   </motion.button>
                 </div>
               );
@@ -1207,6 +1209,9 @@ export default function Manager({ user }: { user: AuthUser }) {
                   <button onClick={() => setBulkRetryResult(null)} className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/5" data-testid="button-close-bulk-retry"><X className="w-5 h-5" /></button>
                 </div>
                 <div className="p-6 overflow-y-auto flex-1">
+                  <p className="text-sm text-gray-400 mb-4">
+                    Totals count each video once. Shared videos appear in every affected hotel's summary.
+                  </p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
                     <div className="bg-white/5 rounded-xl p-4 text-center" data-testid="stat-checked">
                       <div className="text-2xl font-bold text-white">{bulkRetryResult.totalChecked}</div>

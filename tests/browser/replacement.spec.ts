@@ -151,6 +151,72 @@ test("unavailable retry resolves parents and requires staff authorization", asyn
   expect(await empty.json()).toMatchObject({ checked: 0, total: 0 });
 });
 
+test("all-hotel retry reports unique totals, every hotel's results and refreshed badges", async ({ page, appUrl }) => {
+  await login(page, appUrl, "manager");
+  await expect(page.getByTestId("badge-unavailable-count-2")).toContainText("3");
+  await expect(page.getByTestId("badge-unavailable-count-3")).toContainText("3");
+  let release!: () => void;
+  const started = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/api/videos/health-check-all-unavailable", async route => {
+    await started;
+    await route.continue();
+  });
+  const retry = page.getByTestId("button-bulk-retry-all");
+  await expect(retry).toContainText("across all hotels");
+  await retry.click();
+  try {
+    await expect(retry).toBeDisabled();
+    await expect(retry).toContainText("Retrying all hotels");
+    await fits(page, "banner-bulk-retry");
+  } finally {
+    release();
+  }
+  await expect(page.getByTestId("stat-checked")).toContainText("3");
+  await expect(page.getByTestId("stat-recovered")).toContainText("1");
+  await expect(page.getByTestId("stat-still-broken")).toContainText("1");
+  await expect(page.getByTestId("stat-unknown")).toContainText("1");
+  for (const id of [2, 3]) {
+    const row = page.getByTestId(`row-bulk-result-${id}`);
+    await expect(row).toContainText(id === 2 ? "Fixture owner" : "Fixture shared");
+    for (const text of ["3 checked", "1 recovered", "1 unavailable", "1 unknown"]) {
+      await expect(row).toContainText(text);
+    }
+  }
+  await expect(page.getByTestId("row-bulk-result-4")).toHaveCount(0);
+  await page.getByTestId("button-done-bulk-retry").click();
+  await expect(page.getByTestId("badge-unavailable-count-2")).toContainText("2");
+  await expect(page.getByTestId("badge-unavailable-count-3")).toContainText("2");
+  await expect(retry).toBeEnabled();
+  for (const id of [7, 8]) {
+    expect((await page.request.patch(`${appUrl}/api/videos/manage/${id}`, {
+      data: { youtubeUrl: "https://youtu.be/visible0001" },
+    })).status()).toBe(200);
+  }
+  await page.reload();
+  await expect(page.getByTestId("text-select-user")).toBeVisible();
+  await expect(page.getByTestId("banner-bulk-retry")).toHaveCount(0);
+  await expect(page.getByTestId("badge-unavailable-count-2")).toHaveCount(0);
+  await expect(page.getByTestId("badge-unavailable-count-3")).toHaveCount(0);
+});
+
+test("all-hotel retry failure refreshes partial changes without claiming success", async ({ page, appUrl }) => {
+  await login(page, appUrl, "manager");
+  await expect(page.getByTestId("badge-unavailable-count-2")).toContainText("3");
+  await page.route("**/api/videos/health-check-all-unavailable", async route => {
+    // A hotel may fail to load after an earlier hotel's recovery was saved.
+    await page.request.patch(`${appUrl}/api/videos/manage/9`, {
+      data: { youtubeUrl: "https://youtu.be/visible0001" },
+    });
+    await route.fulfill({ status: 503, json: { message: "Later hotel could not load" } });
+  });
+  await page.getByTestId("button-bulk-retry-all").click();
+  await expect(page.getByText('503: {"message":"Later hotel could not load"}', { exact: true })).toBeVisible();
+  await expect(page.getByTestId("stat-checked")).toHaveCount(0);
+  await expect(page.getByTestId("badge-unavailable-count-2")).toContainText("2");
+  await expect(page.getByTestId("badge-unavailable-count-3")).toContainText("2");
+  await expect(page.getByTestId("button-bulk-retry-all")).toBeEnabled();
+});
+
 test("bulk outcomes, explicit approval, shared guests and playback destination", async ({ page, browser, appUrl }) => {
   // This journey repeats keyboard/player checks across three authenticated browsers.
   test.setTimeout(90_000);

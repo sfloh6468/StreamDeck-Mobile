@@ -854,6 +854,9 @@ export async function registerRoutes(
   app.post("/api/videos/health-check-all-unavailable", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
+    const actor = await storage.getUser((req.session as any)?.userId);
+    if (!actor?.isActive || !["manager", "supervisor"].includes(actor.role)) return res.status(403).json({ message: "Forbidden" });
+    res.set("Cache-Control", "no-store");
     const allUsers = await storage.getUsers();
     const hotels = allUsers.filter((u) => u.role === "hotel");
     const parentIds = Array.from(new Set(hotels.map((u) => u.parentUserId || u.id)));

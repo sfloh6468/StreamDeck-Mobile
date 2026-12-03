@@ -54,6 +54,8 @@ try {
     await run(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config=playwright.sessions.config.ts"], testEnv);
   } else if (process.argv.includes("--retry-jobs")) {
     await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/video-retry-jobs.test.ts"], testEnv);
+  } else if (process.argv.includes("--bulk-retry")) {
+    await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/bulk-video-retry.test.ts"], testEnv);
   } else {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/shared-library.test.ts"], testEnv);
   // Separate processes, sequentially: the storage suite verifies an empty cluster.
@@ -69,6 +71,7 @@ try {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/access-code-generation.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/video-health-emails.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/video-retry-jobs.test.ts"], testEnv);
+  await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/bulk-video-retry.test.ts"], testEnv);
   }
 } finally {
   cleanup();
