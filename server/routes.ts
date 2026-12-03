@@ -16,8 +16,8 @@ import { normalizeServiceUrl, validateGuestContact } from "@shared/service-links
 import { resolveGuestContact, stayReference, type StayReference } from "./guest-contact";
 import { registerRoomAccessRoutes, resolveRoomPass } from "./room-access";
 import { parseVideoUrl, probeVideo } from "./video-probe";
-import { runManualHealthCheckForUser, runHealthCheckForVideo, runHealthCheckForUnavailableVideos, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
-import type { VideoHealthStreamEvent } from "@shared/video-health-progress";
+import { runManualHealthCheckForUser, runHealthCheckForVideo, searchYouTubeByTitle, runHealthCheckForAllUnavailable } from "./video-health";
+import { listVideoRetryJobs, startVideoRetryJob } from "./video-retry-jobs";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -25,7 +25,11 @@ export async function registerRoutes(
   sessions: { store: session.Store; admit: typeof admitSession } = { store: sessionStore, admit: admitSession },
   accountLoginLimiter: typeof consumeAccountLogin = consumeAccountLogin,
   guestLoginLimiter: typeof consumeGuestLogin = consumeGuestLogin,
+  retryJobs = { list: listVideoRetryJobs, start: startVideoRetryJob },
 ): Promise<Server> {
+  if ((retryJobs.list !== listVideoRetryJobs || retryJobs.start !== startVideoRetryJob) && process.env.NODE_ENV !== "test") {
+    throw new Error("Retry job overrides are only permitted in tests");
+  }
   async function admitAccountSession(req: Request, res: Response, identity: Parameters<typeof admitSession>[1], version: number) {
     try {
       return await sessions.admit(req, identity, version);
@@ -864,45 +868,27 @@ export async function registerRoutes(
     return res.json({ ...result, perHotel: enriched });
   });
 
+  app.get("/api/videos/retry-jobs", async (req, res) => {
+    if (!(req.session as any)?.userId) return res.status(403).json({ message: "Forbidden" });
+    const actor = await storage.getUser((req.session as any).userId);
+    if (!actor?.isActive || !["manager", "supervisor"].includes(actor.role)) return res.status(403).json({ message: "Forbidden" });
+    res.set("Cache-Control", "no-store");
+    return res.json(await retryJobs.list());
+  });
+
   app.post("/api/videos/health-check/:userId/unavailable", async (req, res) => {
     const role = (req.session as any)?.role;
     if (role !== "manager" && role !== "supervisor") return res.status(403).json({ message: "Forbidden" });
-    const userId = parseInt(req.params.userId);
-    if (isNaN(userId)) return res.status(400).json({ message: "Invalid user ID" });
+    const actor = await storage.getUser((req.session as any)?.userId);
+    if (!actor?.isActive || !["manager", "supervisor"].includes(actor.role)) return res.status(403).json({ message: "Forbidden" });
+    const userId = Number(req.params.userId);
+    if (!Number.isSafeInteger(userId) || userId <= 0) return res.status(400).json({ message: "Invalid user ID" });
     const targetUser = await storage.getUser(userId);
     if (!targetUser) return res.status(404).json({ message: "User not found" });
+    if (targetUser.role !== "hotel") return res.status(400).json({ message: "A hotel library is required" });
     const libraryOwnerId = targetUser.parentUserId || targetUser.id;
-    if (req.get("Accept") === "application/x-ndjson") {
-      res.set({
-        "Content-Type": "application/x-ndjson",
-        "Cache-Control": "no-cache, no-store, no-transform",
-        "X-Accel-Buffering": "no",
-      });
-      res.flushHeaders();
-      const controller = new AbortController();
-      const disconnect = () => controller.abort();
-      res.on("close", disconnect);
-      const send = (event: VideoHealthStreamEvent) => {
-        if (!controller.signal.aborted) res.write(`${JSON.stringify(event)}\n`);
-      };
-      const heartbeat = setInterval(() => send({ type: "heartbeat" }), 15_000);
-      try {
-        const result = await runHealthCheckForUnavailableVideos(
-          libraryOwnerId, (data) => send({ type: "progress", data }), controller.signal,
-        );
-        send({ type: "complete", data: result });
-      } catch (error) {
-        console.error("[VideoHealth] Unavailable retry failed", error);
-        send({ type: "error", message: "Retry interrupted. Refresh the library and try again; completed checks have been saved." });
-      } finally {
-        clearInterval(heartbeat);
-        res.off("close", disconnect);
-        res.end();
-      }
-      return;
-    }
-    const result = await runHealthCheckForUnavailableVideos(libraryOwnerId);
-    return res.json(result);
+    res.set("Cache-Control", "no-store");
+    return res.status(202).json(await retryJobs.start(libraryOwnerId, actor.id));
   });
 
   app.post("/api/videos/health-check/:userId", async (req, res) => {

@@ -115,9 +115,29 @@ global.fetch = async input => {
 const app = express();
 app.use(express.json());
 const server = createServer(app);
+const { runHealthCheckForUnavailableVideos } = await import("../../server/video-health");
+const jobs: import("../../shared/video-health-progress").VideoRetryJob[] = [];
+const retryJobs = {
+  list: async () => [...jobs],
+  start: async (userId: number, _actor: number) => {
+    const existing = jobs.find(j => j.userId === userId && !j.finishedAt);
+    if (existing) return existing;
+    const job: import("../../shared/video-health-progress").VideoRetryJob = {
+      id: crypto.randomUUID(), userId, status: "running", checked: 0,
+      total: videos.filter(v => !v.isAvailable).length, recovered: 0,
+      createdAt: new Date().toISOString(), finishedAt: null, error: null,
+      result: { checked: 0, recovered: 0, stillBroken: 0, unknown: 0, results: [] },
+    };
+    jobs.splice(0, jobs.length, job);
+    void runHealthCheckForUnavailableVideos(userId, p => Object.assign(job, p)).then(result => {
+      job.result = result; job.status = "complete"; job.finishedAt = new Date().toISOString();
+    });
+    return job;
+  },
+};
 // Browser fixtures never connect to a database; real shared guest limits are
 // covered by the disposable-database multi-process suite.
-await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture, async () => 0);
+await registerRoutes(server, app, sessionFixture(), accountLoginLimitFixture, async () => 0, retryJobs);
 const publicDir = path.resolve(process.env.FIXTURE_PUBLIC_DIR || "dist/public");
 app.use(express.static(publicDir));
 app.get("/{*path}", (_req, res) => res.sendFile(path.join(publicDir, "index.html")));

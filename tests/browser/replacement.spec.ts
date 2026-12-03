@@ -73,10 +73,10 @@ test("retry progress updates live, prevents duplicate clicks and preserves the r
   const progress = page.getByTestId("text-retry-progress");
   await retry.click();
   await expect(retry).toBeDisabled();
-  await expect(progress).toHaveText("0 / 3 checked, 0 recovered");
-  await expect(progress).toHaveText("1 / 3 checked, 1 recovered");
+  await expect(progress).toContainText("/ 3 checked");
   await fits(page, "filter-unavailable-banner");
-  await expect(progress).toHaveText("2 / 3 checked, 1 recovered");
+  await expect(page.getByTestId("button-retry-results-2")).toBeVisible();
+  await page.getByTestId("button-retry-results-2").click();
   await expect(page.getByTestId("stat-recovered")).toContainText("1");
   await expect(page.getByTestId("stat-unknown")).toContainText("1");
   await expect(page.getByTestId("stat-still-broken")).toContainText("1");
@@ -86,20 +86,16 @@ test("retry progress updates live, prevents duplicate clicks and preserves the r
   await expect(page.getByTestId("card-video-9")).toHaveCount(0);
 });
 
-test("retry failures clear progress, re-enable retry and never show a success summary", async ({ page, appUrl }) => {
+test("retry start failures re-enable retry and never show a success summary", async ({ page, appUrl }) => {
   await login(page, appUrl, "manager");
   await page.getByTestId("badge-unavailable-count-2").click();
   const endpoint = "**/api/videos/health-check/2/unavailable";
-  for (const tail of [
-    `${JSON.stringify({ type: "error", message: "Retry interrupted after one check" })}\n`,
-    "", // Lost connection after partial progress, without a completion frame.
-  ]) {
+  for (const status of [500, 502]) {
     await page.route(endpoint, route => route.fulfill({
-      contentType: "application/x-ndjson",
-      body: `${JSON.stringify({ type: "progress", data: { checked: 1, total: 3, recovered: 0 } })}\n${tail}`,
+      status, contentType: "application/json", body: JSON.stringify({ message: "Connection failed" }),
     }));
     await page.getByTestId("button-retry-all-unavailable").click();
-    await expect(page.getByText("Retry interrupted", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("Could not confirm retry", { exact: true }).first()).toBeVisible();
     await expect(page.getByTestId("text-retry-progress")).toHaveCount(0);
     await expect(page.getByTestId("button-retry-all-unavailable")).toBeEnabled();
     await expect(page.getByTestId("stat-recovered")).toHaveCount(0);
@@ -107,19 +103,42 @@ test("retry failures clear progress, re-enable retry and never show a success su
   }
 });
 
-test("unavailable retry keeps JSON compatibility, parent resolution and stream authorization", async ({ page, appUrl }) => {
+test("retry progress reconnects after reload and a lost status connection", async ({ page, appUrl }) => {
+  await login(page, appUrl, "manager");
+  await page.getByTestId("badge-unavailable-count-2").click();
+  await page.getByTestId("button-retry-all-unavailable").click();
+  await expect(page.getByTestId("retry-job-2")).toBeVisible();
+  const before = await (await page.request.get(`${appUrl}/api/videos/retry-jobs`)).json();
+  const duplicate = await page.request.post(`${appUrl}/api/videos/health-check/4/unavailable`);
+  expect((await duplicate.json()).id).toBe(before[0].id);
+  // The manager's selection is intentionally not required to rediscover jobs.
+  await page.reload();
+  await expect(page.getByTestId("retry-job-2")).toBeVisible();
+  await page.route("**/api/videos/retry-jobs", route => route.abort());
+  await expect(page.getByRole("alert").filter({ hasText: "Cannot reconnect" })).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("stat-recovered")).toHaveCount(0);
+  await page.unroute("**/api/videos/retry-jobs");
+  await page.getByRole("button", { name: "Reconnect", exact: true }).click();
+  await expect(page.getByTestId("retry-job-progress-2")).toHaveText("Complete — 3 / 3 checked, 1 recovered");
+  await page.getByTestId("button-retry-results-2").click();
+  await expect(page.getByTestId("stat-unknown")).toContainText("1");
+  await expect(page.getByTestId("stat-recovered")).toContainText("1");
+  await expect(page.getByTestId("stat-still-broken")).toContainText("1");
+  await fits(page, "retry-job-2");
+});
+
+test("unavailable retry resolves parents and requires staff authorization", async ({ page, appUrl }) => {
   const endpoint = `${appUrl}/api/videos/health-check/4/unavailable`;
   expect((await page.request.post(endpoint, { headers: { Accept: "application/x-ndjson" } })).status()).toBe(403);
   await login(page, appUrl, "manager");
   const response = await page.request.post(endpoint, { headers: { Accept: "application/x-ndjson" } });
-  expect(response.headers()["content-type"]).toContain("application/x-ndjson");
-  const events = (await response.text()).trim().split("\n").map(line => JSON.parse(line));
-  expect(events[0]).toEqual({ type: "progress", data: { checked: 0, total: 3, recovered: 0 } });
-  expect(events.filter(e => e.type === "progress").map(e => e.data.checked)).toEqual([0, 1, 2, 3]);
-  expect(events.at(-1)).toMatchObject({ type: "complete", data: { checked: 3, recovered: 1, unknown: 1, stillBroken: 1 } });
-  const legacy = await page.request.post(endpoint);
-  expect(legacy.headers()["content-type"]).toContain("application/json");
-  expect(await legacy.json()).toMatchObject({ checked: 2, recovered: 0, unknown: 1, stillBroken: 1 });
+  expect(response.status()).toBe(202);
+  expect(response.headers()["content-type"]).toContain("application/json");
+  const job = await response.json();
+  expect(job).toMatchObject({ userId: 2, total: 3 });
+  await expect.poll(async () => (await (await page.request.get(`${appUrl}/api/videos/retry-jobs`)).json())[0].status).toBe("complete");
+  expect((await (await page.request.get(`${appUrl}/api/videos/retry-jobs`)).json())[0].result)
+    .toMatchObject({ checked: 3, recovered: 1, unknown: 1, stillBroken: 1 });
   // Make the remaining hidden videos healthy, then retry an empty library.
   for (const id of [7, 8]) {
     expect((await page.request.patch(`${appUrl}/api/videos/manage/${id}`, {
@@ -129,10 +148,7 @@ test("unavailable retry keeps JSON compatibility, parent resolution and stream a
   const empty = await page.request.post(endpoint, {
     headers: { Accept: "application/x-ndjson" },
   });
-  expect((await empty.text()).trim().split("\n").map(line => JSON.parse(line))).toEqual([
-    { type: "progress", data: { checked: 0, total: 0, recovered: 0 } },
-    { type: "complete", data: { checked: 0, recovered: 0, stillBroken: 0, unknown: 0, unavailable: 0, results: [] } },
-  ]);
+  expect(await empty.json()).toMatchObject({ checked: 0, total: 0 });
 });
 
 test("bulk outcomes, explicit approval, shared guests and playback destination", async ({ page, browser, appUrl }) => {

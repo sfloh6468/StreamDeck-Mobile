@@ -52,6 +52,8 @@ try {
   await run(process.execPath, ["node_modules/drizzle-kit/bin.cjs", "push", "--config=drizzle.config.ts"], testEnv);
   if (process.argv.includes("--browser")) {
     await run(process.execPath, ["node_modules/@playwright/test/cli.js", "test", "--config=playwright.sessions.config.ts"], testEnv);
+  } else if (process.argv.includes("--retry-jobs")) {
+    await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/video-retry-jobs.test.ts"], testEnv);
   } else {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/shared-library.test.ts"], testEnv);
   // Separate processes, sequentially: the storage suite verifies an empty cluster.
@@ -66,6 +68,7 @@ try {
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/guest-login-limit.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/access-code-generation.test.ts"], testEnv);
   await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/video-health-emails.test.ts"], testEnv);
+  await run(process.execPath, ["--import", "tsx", "--test", "tests/integration/video-retry-jobs.test.ts"], testEnv);
   }
 } finally {
   cleanup();

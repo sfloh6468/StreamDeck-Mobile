@@ -1,10 +1,10 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { RoomAccessEntry } from "@/components/RoomAccessPanel";
 import { VideoHealthEmailSettings } from "@/components/VideoHealthEmailSettings";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { readVideoHealthProgress } from "@/lib/video-health-progress";
-import type { VideoHealthProgress } from "@shared/video-health-progress";
+import { fetchVideoRetryJobs } from "@/lib/video-health-progress";
+import type { VideoRetryJob } from "@shared/video-health-progress";
 import { useLogout, type AuthUser } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { useForm } from "react-hook-form";
@@ -57,7 +57,6 @@ export default function Manager({ user }: { user: AuthUser }) {
   const [showAccessCodes, setShowAccessCodes] = useState<HotelUser | null>(null);
   const [bulkRetryResult, setBulkRetryResult] = useState<BulkRetryResult | null>(null);
   const [healthResults, setHealthResults] = useState<Record<number, VideoHealth>>({});
-  const [retryProgress, setRetryProgress] = useState<(VideoHealthProgress & { userId: number }) | null>(null);
   const [generateCount, setGenerateCount] = useState("50");
   const [generateDuration, setGenerateDuration] = useState("1");
   const [codeFilter, setCodeFilter] = useState<"all" | "unused" | "active" | "expired">("all");
@@ -130,6 +129,26 @@ export default function Manager({ user }: { user: AuthUser }) {
     },
     enabled: !!selectedUser,
   });
+
+  const retryJobsQuery = useQuery({
+    queryKey: ["/api/videos/retry-jobs"],
+    queryFn: fetchVideoRetryJobs,
+    refetchInterval: 2000,
+    refetchIntervalInBackground: true,
+  });
+  const retryJobs = retryJobsQuery.data ?? [];
+  const seenFinishedJobs = useRef(new Set<string>());
+  useEffect(() => {
+    for (const job of retryJobs) {
+      if (job.finishedAt && !seenFinishedJobs.current.has(job.id)) {
+        seenFinishedJobs.current.add(job.id);
+        refreshLibraries();
+        rememberResults(job.result.results);
+      }
+    }
+  }, [retryJobsQuery.data]);
+  const selectedRetryJob = retryJobs.find(job =>
+    job.userId === (selectedUser?.parentUserId || selectedUser?.id) && !job.finishedAt);
 
   const accessCodeUserId = showAccessCodes ? (showAccessCodes.parentUserId || showAccessCodes.id) : null;
   const { data: accessCodes, isLoading: loadingCodes } = useQuery<AccessCode[]>({
@@ -208,33 +227,17 @@ export default function Manager({ user }: { user: AuthUser }) {
 
   const retryAllUnavailable = useMutation({
     mutationFn: async (userId: number) => {
-      setRetryProgress(null);
-      const res = await fetch(`/api/videos/health-check/${userId}/unavailable`, {
-        method: "POST",
-        credentials: "include",
-        headers: { Accept: "application/x-ndjson" },
-      });
-      return readVideoHealthProgress(res, (progress) => setRetryProgress({ ...progress, userId }));
+      const res = await apiRequest("POST", `/api/videos/health-check/${userId}/unavailable`);
+      return await res.json() as VideoRetryJob;
     },
-    onSuccess: (data, userId) => {
-      refreshLibraries();
-      showHotelResults(userId, data);
-      if (data.checked === 0) {
-        toast({ title: "Nothing to retry", description: "No unavailable videos found." });
-      } else {
-        toast({
-          title: "Retry complete",
-          description: `Re-checked ${data.checked}. ${data.recovered} recovered, ${data.stillBroken} unavailable, ${data.unknown} unknown.`,
-          variant: data.stillBroken > 0 ? "destructive" : "default",
-        });
-      }
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["/api/videos/retry-jobs"] });
+      toast({ title: "Retry running on server", description: "You can refresh or close this page. Return here to see progress and results." });
     },
     onError: (err: Error) => {
       refreshLibraries();
-      toast({ title: "Retry interrupted", description: err.message, variant: "destructive" });
-    },
-    onSettled: () => {
-      setRetryProgress(null);
+      void queryClient.invalidateQueries({ queryKey: ["/api/videos/retry-jobs"] });
+      toast({ title: "Could not confirm retry", description: `${err.message} Reconnect to check whether it started before trying again.`, variant: "destructive" });
     },
   });
   const deleteVideo = useMutation({
@@ -491,6 +494,31 @@ export default function Manager({ user }: { user: AuthUser }) {
       </header>
 
       <main className="container mx-auto px-6 py-8 md:px-12">
+        {retryJobsQuery.isError && (
+          <div role="alert" className="mb-4 p-4 border border-amber-500/40 rounded-xl text-amber-200">
+            Cannot reconnect to retry progress. Jobs continue on the server.
+            <button className="ml-3 underline" onClick={() => void retryJobsQuery.refetch()}>Reconnect</button>
+          </div>
+        )}
+        {retryJobs.length > 0 && (
+          <section aria-label="Hotel retry jobs" className="mb-6 space-y-3">
+            <h2 className="text-lg font-semibold">Hotel retry jobs</h2>
+            <p className="text-sm text-gray-400">Retries continue when you refresh or close this page. Results remain available for 24 hours.</p>
+            {retryJobs.map(job => (
+              <div key={job.id} data-testid={`retry-job-${job.userId}`} className="p-4 border border-white/10 rounded-xl flex flex-wrap items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold break-words">{hotelUsers?.find(h => h.id === job.userId)?.hotelName || `Hotel #${job.userId}`}</p>
+                  <p role="status" className="text-sm" data-testid={`retry-job-progress-${job.userId}`}>
+                    {job.status === "queued" ? "Queued — " : job.status === "running" ? "Running — " : job.status === "complete" ? "Complete — " : "Failed — "}
+                    {job.checked} / {job.total} checked, {job.recovered} recovered
+                  </p>
+                  {job.error && <p className="text-sm text-amber-200">{job.error}</p>}
+                </div>
+                {job.finishedAt && <button className="px-3 py-2 rounded-lg bg-white/10" data-testid={`button-retry-results-${job.userId}`} onClick={() => showHotelResults(job.userId, job.result)}>View results</button>}
+              </div>
+            ))}
+          </section>
+        )}
         {!selectedUser && <VideoHealthEmailSettings />}
         {!selectedUser ? (
           <div>
@@ -707,17 +735,15 @@ export default function Manager({ user }: { user: AuthUser }) {
                   <AlertCircle className="w-5 h-5 text-red-400 shrink-0" />
                   <div className="text-sm text-red-300 flex-1 min-w-0">
                     <span>Showing hidden videos — unavailable or awaiting verification ({videos.filter((v) => v.isAvailable === false).length})</span>
-                    {retryAllUnavailable.isPending && retryAllUnavailable.variables === selectedUser.id && (
+                    {selectedRetryJob && (
                       <p role="status" aria-live="polite" aria-atomic="true" className="mt-1 text-white" data-testid="text-retry-progress">
-                        {retryProgress?.userId === selectedUser.id
-                          ? `${retryProgress.checked} / ${retryProgress.total} checked, ${retryProgress.recovered} recovered`
-                          : "Preparing retry…"}
+                        {`${selectedRetryJob.checked} / ${selectedRetryJob.total} checked, ${selectedRetryJob.recovered} recovered`}
                       </p>
                     )}
                   </div>
                   <button
                     onClick={() => selectedUser && retryAllUnavailable.mutate(selectedUser.id)}
-                    disabled={retryAllUnavailable.isPending || videos.filter((v) => v.isAvailable === false).length === 0}
+                    disabled={retryAllUnavailable.isPending || !!selectedRetryJob || retryJobsQuery.isPending || retryJobsQuery.isError || videos.filter((v) => v.isAvailable === false).length === 0}
                     className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-red-600/80 hover:bg-red-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold transition-colors"
                     data-testid="button-retry-all-unavailable"
                   >

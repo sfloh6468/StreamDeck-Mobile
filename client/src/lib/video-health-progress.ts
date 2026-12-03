@@ -1,4 +1,10 @@
-import type { UnavailableRetryResult, VideoHealthProgress, VideoHealthStreamEvent } from "@shared/video-health-progress";
+import type { UnavailableRetryResult, VideoHealthProgress, VideoHealthStreamEvent, VideoRetryJob } from "@shared/video-health-progress";
+
+export async function fetchVideoRetryJobs(): Promise<VideoRetryJob[]> {
+  const response = await fetch("/api/videos/retry-jobs", { credentials: "include", cache: "no-store" });
+  if (!response.ok) throw new Error("Cannot reconnect to retry progress. Jobs continue on the server; reconnect or refresh.");
+  return response.json();
+}
 
 /** NDJSON frames can be split or combined arbitrarily by the network. */
 export async function readVideoHealthProgress(

@@ -4,6 +4,16 @@ export type VideoHealthProgress = {
   recovered: number;
 };
 
+export type VideoRetryJob = VideoHealthProgress & {
+  id: string;
+  userId: number;
+  status: "queued" | "running" | "complete" | "failed";
+  createdAt: string;
+  finishedAt: string | null;
+  error: string | null;
+  result: UnavailableRetryResult;
+};
+
 export type VideoHealthResult = {
   id: number;
   userId: number;

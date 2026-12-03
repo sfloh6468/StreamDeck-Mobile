@@ -1,6 +1,21 @@
 import { pgTable, text, serial, timestamp, integer, boolean, unique, jsonb, index } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import type { UnavailableRetryResult } from "./video-health-progress";
+
+// Job creation is serialized per library by a PostgreSQL advisory transaction
+// lock. Workers use a separate session lock, including across server instances.
+export const videoRetryJobs = pgTable("video_retry_jobs", {
+  id: text("id").primaryKey(),
+  userId: integer("user_id").notNull(),
+  requestedBy: integer("requested_by").notNull(),
+  status: text("status").notNull().default("queued"),
+  videos: jsonb("videos").$type<Video[]>().notNull(),
+  result: jsonb("result").$type<UnavailableRetryResult>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  finishedAt: timestamp("finished_at", { withTimezone: true }),
+  error: text("error"),
+}, table => [index("video_retry_jobs_hotel_idx").on(table.userId)]);
 
 export const appSessions = pgTable("app_sessions", {
   sid: text("sid").primaryKey(),

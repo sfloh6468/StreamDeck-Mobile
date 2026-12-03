@@ -5,6 +5,7 @@ import { createServer } from "http";
 import { pmsManager } from "./pms/manager";
 import { startHealthCheckScheduler } from "./video-health";
 import { storage } from "./storage";
+import { startVideoRetryWorker } from "./video-retry-jobs";
 
 const app = express();
 const httpServer = createServer(app);
@@ -110,6 +111,7 @@ app.use((req, res, next) => {
         console.error("[PMS] Failed to initialize PMS manager:", err);
       });
       startHealthCheckScheduler();
+      startVideoRetryWorker();
       const purgeAudits = () => storage.purgePasswordResetAudits().catch(() => {
         console.error("[Security audit] Retention cleanup failed");
       });
