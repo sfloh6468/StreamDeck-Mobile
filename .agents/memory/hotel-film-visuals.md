@@ -32,3 +32,9 @@ Evaluate replacement dialogue against the source clip's phrase boundaries, not j
 **Why:** Repeated global-delay edits did not satisfy the user, and stacking an additional delay made the speech substantially late.
 
 **How to apply:** Compare speech onset, pauses and ending independently. Distinguish measured timing alignment from phoneme-level lip-sync; do not claim that matching phrase boundaries proves the mouth shapes match.
+
+Wi-Fi scenes may use clearly marked demonstration graphics; do not imply they connect to a real hotel network without real configuration and testing.
+
+**Why:** The user approved adding a demo QR and simulated connection display to the blank-screen scanning clip.
+
+**How to apply:** Preserve the original framing, remove unintended generated speech, and keep fingers in front of phone overlays. A tapping hand can hide most of the screen, so estimate its surface from unobscured edges rather than letting the overlay shrink to the remaining visible white area.

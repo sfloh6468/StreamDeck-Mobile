@@ -210,3 +210,17 @@ mtime_ms = 1796396843327
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/f51f463b-3a84-407a-a4dd-0c56c4b2d70f/b3fc27dd-d98f-4193-9cc9-2bba9e8e4f5e"
 storage_version_token = "1796396854851500"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "RBy6zDxf62uUApcqaydr_"
+uri = "file://generated-artifacts/wifi-demo/wifi-room-1212-demo.mp4"
+type = "video"
+title = "Wi-Fi scanning scene — QR and phone display"
+description = "Silent 8-second demonstration. Added the WiFi Room 1212 sign and QR, a tracked phone scanning display, and connecting/connected confirmation. Original framing preserved. Demo QR does not connect to a real network."
+logical_id = "e94aff35-e743-40ff-82b1-71efd9a0ccfb"
+content_hash = "sha256:48dc55c2b1ce1c1dac0ba43957c8d2354f8d2a49d978c22b675c908c7f3622c4"
+size = 1222410
+mtime_ms = 1796397271373
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/e94aff35-e743-40ff-82b1-71efd9a0ccfb/4068c264-4753-471c-8604-29ed9466f1f6"
+storage_version_token = "1796397342890955"
+content_type = "video/mp4"
