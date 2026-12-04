@@ -360,3 +360,17 @@ mtime_ms = 1796399565593
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/a4b37ed5-9d1d-4ea0-93af-35495ea9d3af/19a23c45-3a88-4497-b7b4-3079deec5804"
 storage_version_token = "1796399583699661"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "STrI30B62pwxSyVAOupS8"
+uri = "file://generated-artifacts/wifi-demo/wifi-scan-extra-soft-no-six-second-noise.mp4"
+type = "video"
+title = "Wi-Fi scene — extra quiet, sixth-second noise removed"
+description = "Background lowered by another 8 dB, with a smoothly muted section around seconds 5–7 to remove the unwanted noise. Original picture and graphics unchanged."
+logical_id = "b488a874-0834-452e-af52-c52e42a13e8e"
+content_hash = "sha256:1600baef18e8bd6730f71eb3500825dba2651aaf4799013fbcc6610d44458c5a"
+size = 1290918
+mtime_ms = 1796399738364
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/b488a874-0834-452e-af52-c52e42a13e8e/57a03368-71e5-4034-b0d3-053e88213bf3"
+storage_version_token = "1796399773442168"
+content_type = "video/mp4"

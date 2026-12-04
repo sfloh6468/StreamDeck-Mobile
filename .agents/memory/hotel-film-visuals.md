@@ -55,4 +55,4 @@ For added hotel-bedroom ambience, use the approved quiet, soft-room style rather
 
 **Why:** The user rejected the air-conditioning sample even after its volume was lowered, then approved the alternative generated for soft clothing rustles and faint room activity.
 
-**How to apply:** Keep added ambience understated and below dialogue. This approves the sound style, not automatic changes to every approved clip.
+**How to apply:** Keep added ambience barely noticeable and below dialogue; the user repeatedly requested quieter mixes. Check isolated rustles as well as average loudness, since a later Wi-Fi version still had an objectionable noise around the sixth second. This approves the sound style, not automatic changes to every approved clip.
