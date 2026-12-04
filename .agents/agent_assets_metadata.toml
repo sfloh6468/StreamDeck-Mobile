@@ -388,3 +388,25 @@ mtime_ms = 1796399909424
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/74d4710a-0a39-48bd-8b2f-f5ea9947ca69/d5a6aab5-7c60-4d22-be18-6e8cdcb35349"
 storage_version_token = "1796399926854238"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "UYAk9V7Nr9mcWkrbu4Quo"
+uri = "file://generated-artifacts/wifi-demo/hotel-distant-hallway-source.mp3"
+type = "audio"
+title = "gentle distant hotel activity"
+description = "Generated sound effect: Clean natural location recording inside a comfortable hotel bedroom, hearing faint distant footsteps and gentle hallway activity through a closed door. Calm spacious indoor ac…"
+logical_id = "14381006-0a8a-4eea-925f-a729e4147ec6"
+
+[[outputs]]
+id = "QpBzSkquXYvlM3usKUxJv"
+uri = "file://generated-artifacts/wifi-demo/wifi-scan-new-hotel-ambience.mp4"
+type = "video"
+title = "Wi-Fi scene — different hotel background sound"
+description = "A new ambience source made for faint distant hallway activity, replacing the previous fabric-rustle sound entirely. Low background level, softened loud peaks, silent first second and unchanged video."
+logical_id = "80e82f28-ffea-4b24-996c-edfd01230eb1"
+content_hash = "sha256:0a1a90a2f7ad6326877d88e396618d60006c56f1114b2828e15c4c6be0082036"
+size = 1337747
+mtime_ms = 1796400078848
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/80e82f28-ffea-4b24-996c-edfd01230eb1/d4c6c7b8-4914-4f0b-ba3a-adea3c4e166f"
+storage_version_token = "1796400094674515"
+content_type = "video/mp4"
