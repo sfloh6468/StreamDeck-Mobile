@@ -374,3 +374,17 @@ mtime_ms = 1796399738364
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/b488a874-0834-452e-af52-c52e42a13e8e/57a03368-71e5-4034-b0d3-053e88213bf3"
 storage_version_token = "1796399773442168"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "5cVY5PcQs355ZoEK83IuJ"
+uri = "file://generated-artifacts/wifi-demo/wifi-scan-background-plus-4db.mp4"
+type = "video"
+title = "Wi-Fi scene — background increased by 4 dB"
+description = "Background raised by 4 dB from the last version. Opening silence and the muted noisy section retained; picture and graphics unchanged."
+logical_id = "74d4710a-0a39-48bd-8b2f-f5ea9947ca69"
+content_hash = "sha256:72ec157696cec115d0bfbcba87ad96d6b16e5e8a007d160a9a527c8821851abc"
+size = 1290717
+mtime_ms = 1796399909424
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/74d4710a-0a39-48bd-8b2f-f5ea9947ca69/d5a6aab5-7c60-4d22-be18-6e8cdcb35349"
+storage_version_token = "1796399926854238"
+content_type = "video/mp4"
