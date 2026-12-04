@@ -318,3 +318,17 @@ mtime_ms = 1796398959588
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/cf5e5704-c2bb-4211-889a-dec87bf25016/dd00ca3e-c6a4-4b54-882c-37b45b05b8af"
 storage_version_token = "1796398981115050"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "u_kkGBtSb5wp03nEk0m47"
+uri = "file://generated-artifacts/intercom-voice/conversation-with-softer-ambience.mp4"
+type = "video"
+title = "Husband and staff — softer background sound"
+description = "Both background ambience tracks reduced by 6 dB. Original voice levels, dialogue timing and picture retained."
+logical_id = "370ea72b-7835-481e-9aad-e53ab5ec9c86"
+content_hash = "sha256:173b5d42abed12ab0d3781a0bdcdccd2631225611a19be851b6b12df0f440a6e"
+size = 2287558
+mtime_ms = 1796399126604
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/370ea72b-7835-481e-9aad-e53ab5ec9c86/e844b8af-9389-460c-9fc7-3c634acbf58b"
+storage_version_token = "1796399142474330"
+content_type = "video/mp4"
