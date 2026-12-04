@@ -26,3 +26,9 @@ The user explicitly approved the F&B speaking clip after the supplied ElevenLabs
 **Why:** This establishes an accepted approach for this film without changing the original framing or requiring a separate face-modification pass.
 
 **How to apply:** Use exact-script speaking animation followed by fitting the supplied voice as the next approach for the husband's shot. Review each result separately; do not promise precise lip-sync merely because the staff result was accepted.
+
+Evaluate replacement dialogue against the source clip's phrase boundaries, not just total duration or one global delay.
+
+**Why:** Repeated global-delay edits did not satisfy the user, and stacking an additional delay made the speech substantially late.
+
+**How to apply:** Compare speech onset, pauses and ending independently. Distinguish measured timing alignment from phoneme-level lip-sync; do not claim that matching phrase boundaries proves the mouth shapes match.

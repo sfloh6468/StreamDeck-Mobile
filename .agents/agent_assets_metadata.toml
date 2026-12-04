@@ -182,3 +182,17 @@ mtime_ms = 1796363450946
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8b615b68-df2c-4674-8f36-8048a38f9bed/23c91499-0564-44b3-b47e-3a974b34a2b1"
 storage_version_token = "1796363473264555"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "L8KPUbfwc-pNASgUQbI9x"
+uri = "file://generated-artifacts/intercom-voice/conversation-measured-timing.mp4"
+type = "video"
+title = "Conversation — measured phrase timing"
+description = "Corrected the stacked delay and aligned the husband’s opening greeting, following phrase and speech ending to the source dialogue. Original framing and approved F&B reply retained. Phrase-level timing adjustment, not AI lip-sync."
+logical_id = "636a7da0-fda0-4f19-b01c-700933d6f31d"
+content_hash = "sha256:44c3d1e1ac86311c97a83a194eb6a6761923b05ce32f0fa26d82be2edfffb58d"
+size = 2239962
+mtime_ms = 1796363762310
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/636a7da0-fda0-4f19-b01c-700933d6f31d/68e00e41-7f3c-48f4-a7b1-becf05294e8e"
+storage_version_token = "1796363834805008"
+content_type = "video/mp4"
