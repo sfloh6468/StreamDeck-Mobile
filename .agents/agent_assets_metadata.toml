@@ -98,3 +98,17 @@ mtime_ms = 1796309721706
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/9fa22dc4-54c9-40eb-bd5f-5b6088c31c73/d46fd937-2358-44d3-9377-fd1072e5090d"
 storage_version_token = "1796309742581609"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "DnM6gxhKKxB8yhvgTbWdI"
+uri = "file://generated-artifacts/intercom-voice/fnb-conversation-cutaway.mp4"
+type = "video"
+title = "F&B drinks order — conversation edit"
+description = "12.5-second 720p preview: staff listening during the guest’s order, then a phone cutaway during the F&B reply. Both supplied voices retained at natural speed. Phone screen remains a placeholder."
+logical_id = "32c7837a-7e94-40ad-b65f-3ab65c0a4965"
+content_hash = "sha256:75b7f46d67013e1ec968edb66d35d0c24ecc07f676ab29ed66d08a5f6db9ed04"
+size = 1962346
+mtime_ms = 1796360341082
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/32c7837a-7e94-40ad-b65f-3ab65c0a4965/ea233349-870b-4041-9aff-a20d2fc76598"
+storage_version_token = "1796360400515621"
+content_type = "video/mp4"
