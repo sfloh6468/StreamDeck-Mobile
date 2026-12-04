@@ -296,3 +296,25 @@ mtime_ms = 1796398702701
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8550b0ce-039f-4882-bac2-12a287fee943/10d80e58-92bd-437c-b03b-abba6a5129d2"
 storage_version_token = "1796398720845733"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "uizV825EOw98aL_Y8mhTV"
+uri = "file://generated-artifacts/intercom-voice/restaurant-ambience-source.mp3"
+type = "audio"
+title = "quiet restaurant service ambience"
+description = "Generated sound effect: Subtle quiet hotel restaurant service-station ambience: soft distant ceramic plate and glass handling, faint cloth movement and gentle indoor room tone. Sparse, refined, calm,…"
+logical_id = "0f4c2278-3b9e-4c67-bedd-887f772361a3"
+
+[[outputs]]
+id = "a6eibgbJp6jenySvArfQc"
+uri = "file://generated-artifacts/intercom-voice/conversation-with-natural-ambience.mp4"
+type = "video"
+title = "Husband and staff conversation — natural background sound"
+description = "Approved conversation with quiet soft-room ambience beneath the husband and light restaurant ambience beneath the staff. Original video unchanged; dialogue timing verified unchanged."
+logical_id = "cf5e5704-c2bb-4211-889a-dec87bf25016"
+content_hash = "sha256:836d8e257016c537a4631dc158748983756566709a374432b04be0dbbe1a855e"
+size = 2287530
+mtime_ms = 1796398959588
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/cf5e5704-c2bb-4211-889a-dec87bf25016/dd00ca3e-c6a4-4b54-882c-37b45b05b8af"
+storage_version_token = "1796398981115050"
+content_type = "video/mp4"
