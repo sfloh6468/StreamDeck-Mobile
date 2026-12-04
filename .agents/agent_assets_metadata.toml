@@ -532,3 +532,17 @@ mtime_ms = 1796405007073
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/bb19cf2b-44d1-47c5-8211-402beb00a2fe/a11a70e9-d50d-4e5e-8da2-1b252da68d7c"
 storage_version_token = "1796405041015318"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "U0fg7zT22BOQfFh06fNSj"
+uri = "file://generated-artifacts/check-in/guest-access-demo-message.mp4"
+type = "video"
+title = "Guest access — demo message on phone"
+description = "Approved Room 1212 demo guest-access message added to the phone with smoothed perspective tracking. Original framing retained; approved lobby conversation and faint piano audio copied unchanged."
+logical_id = "9388c5ac-a85b-44f3-9ed0-d8b4409c41fd"
+content_hash = "sha256:f281f09f98bb005ecbcd50eb287641464e565f86bd30144324e62b924ac8238a"
+size = 2011482
+mtime_ms = 1796406979365
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/9388c5ac-a85b-44f3-9ed0-d8b4409c41fd/c6b839fb-6e63-4c0f-ae98-9195e01a655f"
+storage_version_token = "1796407057182813"
+content_type = "video/mp4"
