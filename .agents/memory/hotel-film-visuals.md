@@ -50,3 +50,9 @@ Preserve natural background ambience in the Entertainment & Intercom scanning sc
 **Why:** The user liked the uploaded scene's background noise because it “looks real.”
 
 **How to apply:** Do not automatically mute this scene when adding graphics. Distinguish desirable room ambience from unintended generated speech; raise any speech issue separately.
+
+For added hotel-bedroom ambience, use the approved quiet, soft-room style rather than a steady air-conditioning hum.
+
+**Why:** The user rejected the air-conditioning sample even after its volume was lowered, then approved the alternative generated for soft clothing rustles and faint room activity.
+
+**How to apply:** Keep added ambience understated and below dialogue. This approves the sound style, not automatic changes to every approved clip.
