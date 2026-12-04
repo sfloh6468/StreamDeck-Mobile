@@ -154,3 +154,17 @@ mtime_ms = 1796362727518
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/a38d5599-3c5d-4463-a3c8-91d2917a1413/b8842ec9-d1b0-4ad6-9785-b0856ff77680"
 storage_version_token = "1796362772325548"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "ZJ2EB8S_-xANw5tlTUYyi"
+uri = "file://generated-artifacts/intercom-voice/husband-orders-fnb-replies.mp4"
+type = "video"
+title = "Husband orders → F&B replies"
+description = "Approximately 13 seconds, 720p. The new husband speaking clip followed by the approved F&B reply, with both supplied ElevenLabs voices and original shot framing. Audio timing adjusted; no AI mouth modification."
+logical_id = "894c03a3-8e9b-441c-93d7-ec17cb358584"
+content_hash = "sha256:2b948a696d4a497d3b1cc366650938f111caff1a3af1c85fba73ed5d469eddaf"
+size = 2238084
+mtime_ms = 1796363235218
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/894c03a3-8e9b-441c-93d7-ec17cb358584/67f145f8-bc32-44f8-85a0-c6e55fd0c87c"
+storage_version_token = "1796363279486794"
+content_type = "video/mp4"
