@@ -56,3 +56,9 @@ For added hotel-bedroom ambience, use the latest approved faint, distant hallway
 **Why:** The user rejected air-conditioning, then later rejected the quality of the fabric-rustle alternative despite volume adjustments. They approved the replacement made for faint distant hallway activity and asked to proceed with the rest.
 
 **How to apply:** Keep added ambience barely noticeable and below dialogue; the user repeatedly requested quieter mixes. Check isolated noises as well as average loudness. Preserve the silent first second on these edited clips, retain accepted speech timing, use restaurant ambience only in the staff setting, and preserve the original ambience in the entertainment-scanning scene.
+
+The check-in scene needs hotel-lobby ambience: public conversation in the background with a little echo, not bedroom ambience.
+
+**Why:** The user explicitly rejected applying the room sound to reception and specified “hotel lobby, with little echo, public talking background.”
+
+**How to apply:** Use distant, indistinct crowd conversation and gently reverberant indoor activity. Distinguish background chatter from foreground character dialogue; the supplied check-in video has no recorded dialogue.

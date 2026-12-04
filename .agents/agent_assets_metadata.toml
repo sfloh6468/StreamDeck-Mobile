@@ -438,3 +438,25 @@ mtime_ms = 1796403896636
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/ddb9548a-f853-4333-b822-c0bc96673f70/8b3e78d9-bd9f-4137-a1af-cd590c870b2e"
 storage_version_token = "1796403915359370"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "qyKT7v1H6B8Yh-39mJ7J-"
+uri = "file://generated-artifacts/check-in/hotel-lobby-murmur-source.mp3"
+type = "audio"
+title = "hotel lobby chatter with gentle echo"
+description = "Generated sound effect: Realistic upscale hotel lobby ambience in a spacious marble reception hall. A few small groups of adults conversing quietly in the distance, layered indistinct conversational …"
+logical_id = "6ddc0a7f-7011-440e-9dd1-918c87669130"
+
+[[outputs]]
+id = "4qVnLbmegZ6vn3CTSv59F"
+uri = "file://generated-artifacts/check-in/family-check-in-lobby-chatter.mp4"
+type = "video"
+title = "Family check-in — lobby chatter and gentle echo"
+description = "Replaced bedroom sound with newly generated hotel-lobby ambience: distant indistinct conversation, soft lobby activity and gentle room echo. No foreground character dialogue added; original video retained."
+logical_id = "6db9042f-9cd5-4169-aae3-6cab9b2c7f4c"
+content_hash = "sha256:63897744627ff7275ac1fcf2097d42253957849c49c44378c0ba70806d8e6358"
+size = 2680933
+mtime_ms = 1796404123417
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/6db9042f-9cd5-4169-aae3-6cab9b2c7f4c/8300a744-1585-4298-8d38-c4028dafd639"
+storage_version_token = "1796404158583644"
+content_type = "video/mp4"
