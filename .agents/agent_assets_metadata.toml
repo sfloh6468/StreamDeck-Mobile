@@ -546,3 +546,31 @@ mtime_ms = 1796406979365
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/9388c5ac-a85b-44f3-9ed0-d8b4409c41fd/c6b839fb-6e63-4c0f-ae98-9195e01a655f"
 storage_version_token = "1796407057182813"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "ELbPbbG7jBNuuCSvKP_8Y"
+uri = "file://docs/hotel-presentation/script-and-storyboard.md"
+type = "text"
+title = "3-minute video script and storyboard"
+description = "The complete 12-scene English narration, on-screen copy, timing, visual direction, and generation prompts for Task #73."
+logical_id = "4b4e54e7-2fa1-4d30-98c9-fb46339fb748"
+content_hash = "sha256:4566bde3da1365146ffd1d395a034a562a8ee041b5ba3a3910711f839558804f"
+size = 15885
+mtime_ms = 1796284856480
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/4b4e54e7-2fa1-4d30-98c9-fb46339fb748/f3ba4120-7e2b-471e-9e37-6f5ddb6f0280"
+storage_version_token = "1796422333770172"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "kAZHJoHyhgDJRyjfl6IJd"
+uri = "file://generated-artifacts/flow-production/narration-only.txt"
+type = "text"
+title = "4-minute 27-second narration script"
+description = "The full narration script aligned to the family, reception, room, app, and comparison scenes currently being produced."
+logical_id = "03ddaf22-88f5-477e-b296-8a108e09fcd9"
+content_hash = "sha256:cd0ca160923707135263d97abb229608cf15600a62794a43a5466e54aa3177c0"
+size = 4230
+mtime_ms = 1796286920620
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/03ddaf22-88f5-477e-b296-8a108e09fcd9/c77eda6d-2560-48f6-b5d0-36c8d01bdf76"
+storage_version_token = "1796422335112742"
+content_type = "text/plain"
