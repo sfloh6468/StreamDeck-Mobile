@@ -238,3 +238,25 @@ mtime_ms = 1796397640649
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/5df2650c-b2f1-4842-b611-2a35e3870e04/0ad752fb-7557-4d48-8b65-500cb8cbc02f"
 storage_version_token = "1796397679463112"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "rFOpBebluSpfLH02rhikQ"
+uri = "file://generated-artifacts/wifi-demo/hotel-room-ambience-source.mp3"
+type = "audio"
+title = "quiet hotel room ambience"
+description = "Generated sound effect: Quiet modern hotel bedroom room tone: soft steady air-conditioning ventilation, gentle diffuse indoor air, faint distant building ambience, warm enclosed acoustics. Realistic …"
+logical_id = "11971c2c-8caf-4c45-9cc2-68b038946c74"
+
+[[outputs]]
+id = "30qtK0Gt5YRWvkIVPi5zW"
+uri = "file://generated-artifacts/wifi-demo/wifi-scan-room-ambience-sample.mp4"
+type = "video"
+title = "Wi-Fi scene — background ambience sample"
+description = "Approved Wi-Fi scene with subtle generated hotel-room air-conditioning ambience and gentle audio fades. Video unchanged; no dialogue or music added."
+logical_id = "8c21b1ac-91ac-4bf6-a439-781ccb039f58"
+content_hash = "sha256:9390a3abb90ade6e982a17ac58ba63848f90a970c1c3b17d33095a851c3379c5"
+size = 1360856
+mtime_ms = 1796398292262
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8c21b1ac-91ac-4bf6-a439-781ccb039f58/695a701a-a0b6-4e22-b53f-c40c4a08155e"
+storage_version_token = "1796398322181099"
+content_type = "video/mp4"

@@ -14,3 +14,4 @@
 - [Video retry guarantees](video-retry-guarantees.md) — crash recovery can repeat an uncommitted provider check; browser independence is not an always-on worker.
 - [Presentation media rights](presentation-media-rights.md) — verify voice-specific source terms and service permissions separately before generating hotel marketing narration.
 - [Hotel film visual continuity](hotel-film-visuals.md) — approved room style and separate TV-side QR placement for the hotel presentation.
+- [Sound generation limits](sound-generation-limits.md) — ambience prompts have a service-enforced 450-character limit.
