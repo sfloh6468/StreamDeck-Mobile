@@ -488,3 +488,17 @@ mtime_ms = 1796404723703
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/88221c89-80ad-49a7-b574-12bd28c0a96f/0f6a00ec-d6f0-406c-8dbd-3b76efb64727"
 storage_version_token = "1796404742514908"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "qDeTDrZ2juO9tinDzmF2x"
+uri = "file://generated-artifacts/check-in/guest-receives-access-lobby-minus-2db.mp4"
+type = "video"
+title = "Guest receives access — background lowered 2 dB"
+description = "Lobby background reduced by 2 dB from the previous version. Picture and timing unchanged."
+logical_id = "99ee5e25-6d22-4732-9671-cce69d81283c"
+content_hash = "sha256:3dad1461f03ec0e62978856ba174aeb8ccf4b1eab96207a2b888f131574d1fbb"
+size = 1543841
+mtime_ms = 1796404823444
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/99ee5e25-6d22-4732-9671-cce69d81283c/a30ccd88-e7bf-423b-9548-e71c3f92fd22"
+storage_version_token = "1796404842295753"
+content_type = "video/mp4"
