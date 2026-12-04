@@ -196,3 +196,17 @@ mtime_ms = 1796363762310
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/636a7da0-fda0-4f19-b01c-700933d6f31d/68e00e41-7f3c-48f4-a7b1-becf05294e8e"
 storage_version_token = "1796363834805008"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "v0duiVaqgDUGFb8WyxShG"
+uri = "file://generated-artifacts/intercom-voice/wifi-scan-silent.mp4"
+type = "video"
+title = "Wi-Fi scanning scene — silent"
+description = "Original picture and framing preserved. Unwanted generated speech removed; QR and phone graphics have not been added yet."
+logical_id = "f51f463b-3a84-407a-a4dd-0c56c4b2d70f"
+content_hash = "sha256:6b8e799912cc9c396058918ac7892d46b068c6a538f328d3147c821dd3dc5906"
+size = 781363
+mtime_ms = 1796396843327
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/f51f463b-3a84-407a-a4dd-0c56c4b2d70f/b3fc27dd-d98f-4193-9cc9-2bba9e8e4f5e"
+storage_version_token = "1796396854851500"
+content_type = "video/mp4"
