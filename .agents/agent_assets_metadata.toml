@@ -346,3 +346,17 @@ mtime_ms = 1796399439285
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/3991096a-3b5c-4e4d-9717-b6757b1235f7/9a24bd9c-38e5-4e5c-89a6-17205c9b5969"
 storage_version_token = "1796399468926511"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "e9Pqrrfj_qwWYrjWlrrBx"
+uri = "file://generated-artifacts/wifi-demo/wifi-scan-approved-soft-background.mp4"
+type = "video"
+title = "Wi-Fi scanning — matching soft background sound"
+description = "Smoothed Wi-Fi scanning video with the same soft hotel-room sound and quieter level as the approved conversation. First second silent; picture and graphics unchanged."
+logical_id = "a4b37ed5-9d1d-4ea0-93af-35495ea9d3af"
+content_hash = "sha256:4828bb3a180ad81aa112198b3ef24e7939fc782c53e9124c0b147979aa6fa78a"
+size = 1338439
+mtime_ms = 1796399565593
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/a4b37ed5-9d1d-4ea0-93af-35495ea9d3af/19a23c45-3a88-4497-b7b4-3079deec5804"
+storage_version_token = "1796399583699661"
+content_type = "video/mp4"
