@@ -274,3 +274,25 @@ mtime_ms = 1796398456056
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/77602a19-6235-433e-965d-d52290a7b760/1c252c66-c5b3-4500-8949-17cac6f78c4d"
 storage_version_token = "1796398473585373"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "Fgi-6Tc_PXRVPCFZ1Js34"
+uri = "file://generated-artifacts/wifi-demo/hotel-soft-room-rustle-source.mp3"
+type = "audio"
+title = "soft natural hotel room sounds"
+description = "Generated sound effect: Natural location sound in a quiet furnished hotel bedroom. Soft occasional clothing rustles from a person gently handling a smartphone, faint distant indoor activity, warm cal…"
+logical_id = "b03e1475-da4e-43d6-8e72-0542900e65b6"
+
+[[outputs]]
+id = "TifBDQ7JSKzW1SuzgHAvO"
+uri = "file://generated-artifacts/wifi-demo/wifi-scan-soft-natural-ambience.mp4"
+type = "video"
+title = "Wi-Fi scene — alternative soft room ambience"
+description = "New ambience sample generated for soft clothing rustles and faint indoor activity instead of the steady air-conditioning sound. Kept quiet; approved picture and timing unchanged."
+logical_id = "8550b0ce-039f-4882-bac2-12a287fee943"
+content_hash = "sha256:8e6d53843d9299966c47e90528c603437c122734a77330c40b6f60ea789a7f68"
+size = 1361811
+mtime_ms = 1796398702701
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8550b0ce-039f-4882-bac2-12a287fee943/10d80e58-92bd-437c-b03b-abba6a5129d2"
+storage_version_token = "1796398720845733"
+content_type = "video/mp4"
