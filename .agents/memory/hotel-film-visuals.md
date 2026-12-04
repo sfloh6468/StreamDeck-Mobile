@@ -20,3 +20,9 @@ Preserve the original picture distance and framing for both speaking shots; do n
 **Why:** The user rejected the closer reference crops and explicitly requested the original pictures and distance.
 
 **How to apply:** Keep original video frames when replacing speech. The user reported that generating the staff's visible mouth movements for the exact reply worked; this does not establish that a separately recorded voice will have exact phoneme-level synchronization.
+
+The user explicitly approved the F&B speaking clip after the supplied ElevenLabs recording was fitted to its speaking window, calling it “perfect.”
+
+**Why:** This establishes an accepted approach for this film without changing the original framing or requiring a separate face-modification pass.
+
+**How to apply:** Use exact-script speaking animation followed by fitting the supplied voice as the next approach for the husband's shot. Review each result separately; do not promise precise lip-sync merely because the staff result was accepted.
