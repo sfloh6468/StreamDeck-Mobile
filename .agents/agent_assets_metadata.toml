@@ -474,3 +474,17 @@ mtime_ms = 1796404218760
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8c016eb3-40c5-4f44-a901-78251ec481c8/0f51c47e-f884-4de7-ae16-9d2826a6c5dd"
 storage_version_token = "1796404236145534"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "AtzFSIOT7mergE3I1Tv6V"
+uri = "file://generated-artifacts/check-in/guest-receives-access-with-lobby-sound.mp4"
+type = "video"
+title = "Guest receives access — soft lobby sound"
+description = "Original eight-second video with the exact approved softer check-in lobby audio. Phone screen remains blank for the access-message overlay; no foreground dialogue or narration added."
+logical_id = "88221c89-80ad-49a7-b574-12bd28c0a96f"
+content_hash = "sha256:7b109775f86188442fdf650dcf81e989d6f28efad59ab6ddf2d34ea1d0daa5ec"
+size = 1543268
+mtime_ms = 1796404723703
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/88221c89-80ad-49a7-b574-12bd28c0a96f/0f6a00ec-d6f0-406c-8dbd-3b76efb64727"
+storage_version_token = "1796404742514908"
+content_type = "video/mp4"
