@@ -1,0 +1,207 @@
+{
+  "totalFrames": 6480,
+  "fps": 24,
+  "totalSeconds": 270,
+  "closingFrames": 72,
+  "sceneCount": 25,
+  "narratorWords": 500,
+  "pacing": [
+    {
+      "scene": "01",
+      "seconds": 12,
+      "words": 24,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 10.29
+    },
+    {
+      "scene": "02",
+      "seconds": 8,
+      "words": 17,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 7.29
+    },
+    {
+      "scene": "03",
+      "seconds": 8,
+      "words": 17,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 7.29
+    },
+    {
+      "scene": "04",
+      "seconds": 8,
+      "words": 17,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 7.29
+    },
+    {
+      "scene": "05",
+      "seconds": 8,
+      "words": 14,
+      "narratorOffsetSeconds": 1,
+      "estimatedReadSecondsAt140Wpm": 6
+    },
+    {
+      "scene": "06",
+      "seconds": 8,
+      "words": 16,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 6.86
+    },
+    {
+      "scene": "07",
+      "seconds": 12,
+      "words": 23,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 9.86
+    },
+    {
+      "scene": "08",
+      "seconds": 15,
+      "words": 18,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 7.71
+    },
+    {
+      "scene": "09",
+      "seconds": 10,
+      "words": 21,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 9
+    },
+    {
+      "scene": "10",
+      "seconds": 16,
+      "words": 32,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 13.71
+    },
+    {
+      "scene": "11",
+      "seconds": 10,
+      "words": 20,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 8.57
+    },
+    {
+      "scene": "12",
+      "seconds": 14,
+      "words": 28,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 12
+    },
+    {
+      "scene": "13",
+      "seconds": 10,
+      "words": 21,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 9
+    },
+    {
+      "scene": "14",
+      "seconds": 14,
+      "words": 28,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 12
+    },
+    {
+      "scene": "15",
+      "seconds": 12,
+      "words": 24,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 10.29
+    },
+    {
+      "scene": "16",
+      "seconds": 8,
+      "words": 17,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 7.29
+    },
+    {
+      "scene": "17",
+      "seconds": 12.875,
+      "words": 0,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 0
+    },
+    {
+      "scene": "18",
+      "seconds": 7.125,
+      "words": 15,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 6.43
+    },
+    {
+      "scene": "19",
+      "seconds": 14,
+      "words": 29,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 12.43
+    },
+    {
+      "scene": "20",
+      "seconds": 14,
+      "words": 30,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 12.86
+    },
+    {
+      "scene": "21",
+      "seconds": 12,
+      "words": 24,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 10.29
+    },
+    {
+      "scene": "22",
+      "seconds": 14,
+      "words": 27,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 11.57
+    },
+    {
+      "scene": "23",
+      "seconds": 10,
+      "words": 20,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 8.57
+    },
+    {
+      "scene": "24",
+      "seconds": 10,
+      "words": 18,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 7.71
+    },
+    {
+      "scene": "25",
+      "seconds": 3,
+      "words": 0,
+      "narratorOffsetSeconds": 0,
+      "estimatedReadSecondsAt140Wpm": 0
+    }
+  ],
+  "lockedDialogue": {
+    "seconds": 12.875,
+    "frames": 309,
+    "masterStartFrame": 4152,
+    "staffCutFrame": 4312,
+    "masterEndExclusive": 4461
+  },
+  "sourceFilesReadAndHashed": 29,
+  "images": 18,
+  "brokenImages": 0,
+  "remoteImages": 0,
+  "horizontalOverflow": false,
+  "manifestCount": 14,
+  "noNewMediaGeneration": true,
+  "noHotelDataAccess": true,
+  "verifiedWorkingRecordings": 0,
+  "limitations": [
+    "Narration feasibility is word-count based, not a recorded timed read.",
+    "Source media inspected through metadata, frames, scripts and supplied-voice local transcription; no claim of phoneme-level lip-sync.",
+    "Software screenshots were not newly verified as live working behavior.",
+    "Final film, final subtitles, missing recordings, rights clearance and destination live check remain maker approval gates, not handoff deliverables."
+  ]
+}

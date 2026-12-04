@@ -1,5 +1,7 @@
 # StreamDeck Mobile — Google Flow production guide
 
+> **Superseded historical guide.** Room/bed references, timing, prompts and source narration below are not current instructions. Use the [authoritative 4:30 production handoff](hotel-film-handoff/README.md). Do not mix this older 26-shot plan into that master.
+
 ## Production brief
 
 **Working title:** A better stay, within reach.  

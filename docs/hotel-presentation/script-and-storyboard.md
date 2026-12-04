@@ -1,5 +1,7 @@
 # StreamDeck Mobile — script and timed animation storyboard
 
+> **Superseded historical storyboard.** Do not use this three-minute timing for the current film. Use [the authoritative 4:30 handoff](../hotel-film-handoff/README.md), including its locked Room 1212 twin-bed room and accepted dialogue.
+
 **English master · 3:00 · 16:9 · 720p · 25 fps**
 
 All screens are conceptual illustrations, not live app recordings.

@@ -1,0 +1,6 @@
+LOCKED: A05 embedded audio; raw supplied voices are provenance only.
+Master 02:53.000–03:05.875. Staff cut 02:59.667 (rounded).
+HUSBAND: Hello, could we order two orange juices and one apple juice for Room 1212, please?
+F&B STAFF: Certainly. Two orange juices and one apple juice. We'll bring them to your room.
+
+Punctuation/case editorial; accepted audio controls. Do not regenerate, retime or normalize. Keep original framing, quiet setting-specific ambience and silent opening second.

@@ -6,6 +6,7 @@ import jsQR from "jsqr";
 import { execFileSync } from "node:child_process";
 
 const out = "generated-artifacts/flow-production";
+throw new Error("Historical package retired. Run node scripts/package-hotel-film-handoff.mjs for the authoritative Room 1212 master.");
 const scenes = JSON.parse(await fs.readFile("docs/flow-shots.json", "utf8"));
 const manifest = JSON.parse(await fs.readFile(`${out}/screen-manifest.json`, "utf8"));
 if (scenes.reduce((n, s) => n + s.seconds, 0) !== 270) throw new Error("Timeline is not 270 seconds");

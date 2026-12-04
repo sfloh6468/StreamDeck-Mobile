@@ -1,0 +1,48 @@
+[00:00.000–00:12.000] A memorable stay is built from small moments. StreamDeck Mobile brings hotel branding, entertainment and everyday service contacts together on the guest's own phone.
+
+[00:12.000–00:20.000] Reception prepares access for this stay, using a guest name, a separate password and a hotel-selected expiry.
+
+[00:20.000–00:28.000] With permission, staff share access details or a printed slip. This message is illustrative, not automatically sent.
+
+[00:28.000–00:36.000] In Room twelve twelve, two separate signs sit beside the television. First, connect to the hotel's Wi-Fi.
+
+[00:36.000–00:44.000] The right-hand sign is for Wi-Fi. This approved connection display is a demonstration graphic.
+
+[00:44.000–00:52.000] Next, scan the left-hand Entertainment and Intercom sign. The room code opens the room-specific sign-in page.
+
+[00:52.000–01:04.000] The code identifies the room, not the guest. Enter the guest name and stay password from reception. No dedicated StreamDeck app is needed.
+
+[01:04.000–01:19.000] A welcome, a dining promotion and a services introduction present the hotel's story before the guest portal appears.
+
+[01:19.000–01:29.000] The hotel's logo and slogan welcome the guest. Language choices and configured service contacts appear together in one recognizable browser experience.
+
+[01:29.000–01:45.000] Choose a language, open a category and browse the hotel's collection. Search helps narrow the available choices. These sample title cards illustrate the layout; they are not the final supplied movie inventory.
+
+[01:45.000–01:55.000] Open an authorized video. The TV Casting link hands off to YouTube; it is not automatic television discovery or pairing.
+
+[01:55.000–02:09.000] On a compatible device, television and hotel network, use YouTube's available casting or TV-pairing controls. Test the correct room television and room isolation before demonstrating a successful connection.
+
+[02:09.000–02:19.000] With a supported setup, the family shares the larger screen. This scene is illustrative, not a testimonial or proof of compatibility.
+
+[02:19.000–02:33.000] For extra towels, open Housekeeping and review the guest and room details. The stay password is never included. Configured contacts help guests reach the hotel's own service process.
+
+[02:33.000–02:45.000] WhatsApp opens a prepared draft. The guest adds a request, reviews it and presses Send. Opening a link does not send or fulfil requests.
+
+[02:45.000–02:53.000] This illustrative food-and-beverage call requires a separately configured and tested intercom service. It is not WhatsApp messaging.
+
+[03:05.875–03:13.000] Requests follow the hotel's process. Delivery is illustrative, not automatic dispatch or a response-time guarantee.
+
+[03:13.000–03:27.000] Authorized staff maintain libraries, review links and control stay access. Branding and services depend on permissions. Supported PMS integration is a separate configured option, not this guest's login path.
+
+[03:27.000–03:41.000] Alongside room telephony, StreamDeck adds visual service discovery and organized entertainment on guests' phones. Keep essential calling and emergency systems. This is not a feature-for-feature replacement for an IP PBX.
+
+[03:41.000–03:53.000] Beyond basic Wi-Fi sign-in, StreamDeck offers branding, entertainment and service contacts. Advanced portals may offer similar features. StreamDeck does not replace network access control.
+
+[03:53.000–04:07.000] The proposed offer: thirty movies, with selected titles refreshed every two months. Confirm titles, provider terms and hotel-viewing permissions per property. Compare costs against actual hotel requirements.
+
+[04:07.000–04:17.000] Your brand, service contacts and entertainment for the stay. Scope rollout to your rooms, devices, network, support and content permissions.
+
+[04:17.000–04:27.000] Discover StreamDeck Mobile. Visit streamdecksuite dot live, or scan the code to explore a demonstration for your hotel.
+
+[02:53.000–03:05.875] NO NARRATOR. Preserve accepted husband/staff dialogue.
+[04:27.000–04:30.000] NO SPEECH.

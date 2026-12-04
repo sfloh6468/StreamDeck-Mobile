@@ -1,0 +1,447 @@
+{
+  "assets": [
+    {
+      "id": "A01",
+      "sourcePath": "generated-artifacts/check-in/family-check-in-softer-lobby.mp4",
+      "description": "Accepted check-in, softer lobby chatter and echo",
+      "classification": "ILLUSTRATIVE_COMPOSITE",
+      "bytes": 2680330,
+      "sha256": "6c837c2fb13f0c0a4d269b4a33f98bbcd74cea8c9714d22f36148900afbadb9d",
+      "technical": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_type": "video",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "24/1",
+            "nb_frames": "192"
+          },
+          {
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "nb_frames": "376"
+          }
+        ],
+        "format": {
+          "duration": "8.000000"
+        }
+      },
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "A02",
+      "sourcePath": "generated-artifacts/check-in/guest-access-demo-message.mp4",
+      "description": "Accepted Room 1212 illustrative access-message composite, conversation plus faint piano",
+      "classification": "ILLUSTRATIVE_COMPOSITE",
+      "bytes": 2011482,
+      "sha256": "f281f09f98bb005ecbcd50eb287641464e565f86bd30144324e62b924ac8238a",
+      "technical": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_type": "video",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "24/1",
+            "nb_frames": "192"
+          },
+          {
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "nb_frames": "376"
+          }
+        ],
+        "format": {
+          "duration": "8.000000"
+        }
+      },
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "A03",
+      "sourcePath": "generated-artifacts/wifi-demo/wifi-scan-new-hotel-ambience.mp4",
+      "description": "Accepted right Wi-Fi scan with smoothed demo graphics and quiet hallway ambience",
+      "classification": "ILLUSTRATIVE_COMPOSITE",
+      "bytes": 1337747,
+      "sha256": "0a1a90a2f7ad6326877d88e396618d60006c56f1114b2828e15c4c6be0082036",
+      "technical": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_type": "video",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "24/1",
+            "nb_frames": "190"
+          },
+          {
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "nb_frames": "373"
+          }
+        ],
+        "format": {
+          "duration": "7.916667"
+        }
+      },
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "A04",
+      "sourcePath": "attached_assets/Husband_recording_sign_with_smar…_952eb4c8_1796397992800.mp4",
+      "description": "Approved left Entertainment & Intercom scan; preserve natural original ambience; blank graphics require compositing",
+      "classification": "ILLUSTRATIVE_COMPOSITE",
+      "bytes": 1737864,
+      "sha256": "66cc2c47b33d12887907bbfb2d3e8979820e827339aa54c6fa8a94f220352b83",
+      "technical": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_type": "video",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "24/1",
+            "nb_frames": "190"
+          },
+          {
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "nb_frames": "374"
+          }
+        ],
+        "format": {
+          "duration": "7.930000"
+        }
+      },
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "A05",
+      "sourcePath": "generated-artifacts/intercom-voice/conversation-approved-hotel-ambience.mp4",
+      "description": "Locked husband then staff conversation with fitted supplied voices and accepted ambience",
+      "classification": "ILLUSTRATIVE_COMPOSITE",
+      "bytes": 2269143,
+      "sha256": "92fdb59d33849a29c85491eba83206fad449df0da02d3f6a2985e3f2808b7641",
+      "technical": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_type": "video",
+            "width": 1280,
+            "height": 720,
+            "r_frame_rate": "24/1",
+            "nb_frames": "309"
+          },
+          {
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2,
+            "r_frame_rate": "0/0",
+            "nb_frames": "605"
+          }
+        ],
+        "format": {
+          "duration": "12.875000"
+        }
+      },
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "V01",
+      "sourcePath": "attached_assets/ElevenLabs_2026-12-03T14_48_54_Deep_Bass_-_Malaysian_Soul,_Bil_1796309385256.mp3",
+      "description": "Supplied husband voice; provenance, not a timing-compatible replacement for A05 audio",
+      "classification": "SUPPLIED_VOICE",
+      "bytes": 112231,
+      "sha256": "351cd866e12a591dea28220c42c52c1d799865f1a181d711f9e20a7a913be2a4",
+      "technical": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_type": "audio",
+            "sample_rate": "44100",
+            "channels": 1,
+            "r_frame_rate": "0/0"
+          }
+        ],
+        "format": {
+          "duration": "5.955875"
+        }
+      },
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "V02",
+      "sourcePath": "attached_assets/ElevenLabs_2026-12-04T04_51_27_Roy_pvc_s50_sim75_v4_1796359923140.mp3",
+      "description": "Supplied staff voice; provenance, not a timing-compatible replacement for A05 audio",
+      "classification": "SUPPLIED_VOICE",
+      "bytes": 96767,
+      "sha256": "1372914a36e3b0595582dd09e1e80ac9ff5dc5323c20e28e437798307746426a",
+      "technical": {
+        "programs": [],
+        "streams": [
+          {
+            "codec_type": "audio",
+            "sample_rate": "44100",
+            "channels": 1,
+            "r_frame_rate": "0/0"
+          }
+        ],
+        "format": {
+          "duration": "4.989375"
+        }
+      },
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "P01",
+      "sourcePath": "attached_assets/09-phone-streamdeck-login_1796360256748.png",
+      "description": "Phone/character staging reference, not verified login software",
+      "classification": "STILL_REFERENCE",
+      "bytes": 2153815,
+      "sha256": "ed9db81b93d0e0eaa1c0641a41ab2d1196709ade8d8a1607af38afaee7f58562",
+      "technical": null,
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "P02",
+      "sourcePath": "attached_assets/12-guest-intercom-call_1796361433760.png",
+      "description": "Husband original framing reference; do not substitute closer crops",
+      "classification": "STILL_REFERENCE",
+      "bytes": 2624148,
+      "sha256": "bf62e3ba714d0edea0154bee3bb82ca2249534685c942ccd899f7bd6493b64c4",
+      "technical": null,
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "P03",
+      "sourcePath": "attached_assets/14-fnb-intercom-answer_1796361433760.png",
+      "description": "Staff original framing reference; not live intercom evidence",
+      "classification": "STILL_REFERENCE",
+      "bytes": 2665191,
+      "sha256": "89cf9d109c20b5a1b997590843be9fe98b42faa3eb8d91e2776d6c108ba30c0c",
+      "technical": null,
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "Q01",
+      "sourcePath": "generated-artifacts/flow-production/screens/website-qr.png",
+      "description": "User-supplied marketing destination; not a guest room QR",
+      "classification": "MARKETING_ARTWORK",
+      "bytes": 5164,
+      "sha256": "dfa5bcd7ccbce5ea042d07b1d0d2d52a483fc99bc1d735b74c41a7d0e0f56519",
+      "technical": null,
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    },
+    {
+      "id": "L01",
+      "sourcePath": "generated-artifacts/flow-production/screens/streamdeck-logo.png",
+      "description": "Existing StreamDeck logo; permissions still require approval",
+      "classification": "MARKETING_ARTWORK",
+      "bytes": 463846,
+      "sha256": "3ae18a8b77049ffd3f8a83fff64cc492393b8c44e2f73b86cac90a2a7fcf34ce",
+      "technical": null,
+      "includedInDocument": "Reference pictures only where illustrated; source media must be supplied separately",
+      "transferRequired": true
+    }
+  ],
+  "screens": [
+    {
+      "id": "S01",
+      "sourcePath": "generated-artifacts/flow-production/screens/01-general-login.png",
+      "description": "General guest and staff login, mobile",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "e56cfe894a79dee8de714db2d95bcef257884580b3026a35e30a30fc4861da5d"
+    },
+    {
+      "id": "S02",
+      "sourcePath": "generated-artifacts/flow-production/screens/02-room-login.png",
+      "description": "Room-specific guest-name and stay-password login",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "316a4eb77ed65cbfe217efae24e8b02675919b9b6ee83afeec413f6421abfcb1"
+    },
+    {
+      "id": "S03",
+      "sourcePath": "generated-artifacts/flow-production/screens/03-credentials-demo.png",
+      "description": "Fictional demo name and masked dummy password; never a valid pass",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "467e17565ac0d27a34153c14ae1675916b82be98cdcd7c48df580fa4a9017ed4"
+    },
+    {
+      "id": "S04",
+      "sourcePath": "generated-artifacts/flow-production/screens/04-landing-1.png",
+      "description": "Actual landing component; fictional welcome artwork",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "af79b63a5d062e9288889bdf9bc276ea76c4f0f5fb9543288fd5852efc7261c4"
+    },
+    {
+      "id": "S05",
+      "sourcePath": "generated-artifacts/flow-production/screens/05-landing-2.png",
+      "description": "Actual landing component; fictional dining artwork",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "c4c00c2f0c7ddaa4fb0f4d5c66edf5a1b7fcfa4206aff7420cb82cb776673022"
+    },
+    {
+      "id": "S06",
+      "sourcePath": "generated-artifacts/flow-production/screens/06-landing-3.png",
+      "description": "Actual landing component; fictional services artwork",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "718a95b0e7d786f9b8198ec76abae3bdd8edb0f6e449938fa2c0314971549364"
+    },
+    {
+      "id": "S07",
+      "sourcePath": "generated-artifacts/flow-production/screens/07-guest-home-mobile.png",
+      "description": "Hotel logo/slogan, language selection and service cards",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "7022cb17f5f9d09a63dd485446676b762ebccd94064c3c03e4afc44a5a2842cd"
+    },
+    {
+      "id": "S08",
+      "sourcePath": "generated-artifacts/flow-production/screens/08-housekeeping-contact.png",
+      "description": "Verified fictional guest and room in actual WhatsApp confirmation UI",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "009e4cc55856f1fdaa6d2ea5c6dd0fb0f832839de2620320bac467e8af749048"
+    },
+    {
+      "id": "S09",
+      "sourcePath": "generated-artifacts/flow-production/screens/09-whatsapp-handoff.png",
+      "description": "Prepared handoff link; no WhatsApp message sent",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "88ed23e824b02db361285bdd3ae7c155f98ffce1309d64284c7b990cf857d5d6"
+    },
+    {
+      "id": "S10",
+      "sourcePath": "generated-artifacts/flow-production/screens/10-category-selection.png",
+      "description": "English category cards",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "8e485920da93bba7b56971800f56806f7b2c9d14fc9b4c13e7255ab1bf8484bf"
+    },
+    {
+      "id": "S11",
+      "sourcePath": "generated-artifacts/flow-production/screens/11-movie-library.png",
+      "description": "Movie library with original fictional title cards",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "df1439f88217afdf8def83054cdc7eb301c4c6ba47ad2e7074a7aca6474879c9"
+    },
+    {
+      "id": "S12",
+      "sourcePath": "generated-artifacts/flow-production/screens/12-movie-search.png",
+      "description": "Library search; fictional title",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "ed4d8b79bd45e8d5d239b3ffdeb7e79bec02c68eaf3899b500747d6dd0178e69"
+    },
+    {
+      "id": "S13",
+      "sourcePath": "generated-artifacts/flow-production/screens/13-player-tv-casting.png",
+      "description": "Actual player dialog and TV Casting link; external player deliberately blocked, not proof of playback",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Provider blocked: button/layout only, no successful playback evidence.",
+      "sha256": "640a6150194ee19f7e9caa1eddfa31f8aee62a73b5b734ea0315b0633f4aca08"
+    },
+    {
+      "id": "S14",
+      "sourcePath": "generated-artifacts/flow-production/screens/14-guest-home-desktop.png",
+      "description": "Desktop branded guest portal with all languages and services",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "7842f453ecc618e098a9c05f0630c78038b951036ec155be94f509c7a0443a1f"
+    },
+    {
+      "id": "S15",
+      "sourcePath": "generated-artifacts/flow-production/screens/15-manager-portal.png",
+      "description": "Manager hotel selection portal, fictional hotel",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "50dec3e2327fcffc4a20229de535c2be50bc10456b980e525028a14e2fe93101"
+    },
+    {
+      "id": "S16",
+      "sourcePath": "generated-artifacts/flow-production/screens/16-manager-library.png",
+      "description": "Manager content library, fictional titles",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "bf3d22ee3aa6b4236e27b5961a6fb8a16af77bed3022187ab05cafc53c238e09"
+    },
+    {
+      "id": "S17",
+      "sourcePath": "generated-artifacts/flow-production/screens/17-manager-add-video.png",
+      "description": "Manager add-video dialog",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "4eac7625c1e4f41c706a3ebb965bd01cd77e82f6be5fc5efdaff4b300b73d77c"
+    }
+  ],
+  "rejectedSources": [
+    "fnb-conversation-cutaway.mp4",
+    "husband-speaking-close-reference.png",
+    "fnb-speaking-close-reference.png",
+    "husband-speaking-voice-delayed.mp4",
+    "husband-orders-fnb-replies-delayed.mp4"
+  ],
+  "rejectedReason": "Rejected cutaway/close crops or superseded timing. Reuse A05 only, not these alternate edits."
+}

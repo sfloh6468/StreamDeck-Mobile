@@ -1,0 +1,502 @@
+{
+  "room": "1212",
+  "capturedSourceAt": "2026-12-03T08:30:57.543Z",
+  "definitions": {
+    "STILL_REFERENCE": "Fictional fixture compiled UI or staging picture, not an interaction recording",
+    "ILLUSTRATIVE_COMPOSITE": "Accepted storytelling/graphic composite, not proof of software success",
+    "MISSING_RECORDING": "Required real capture not supplied",
+    "VERIFIED_WORKING_DEMONSTRATION": "Reserved for actual tested recordings with evidence; none supplied"
+  },
+  "inserts": [
+    {
+      "id": "R01",
+      "sceneIds": [
+        "02",
+        "19"
+      ],
+      "interaction": "Access, expiry, branding and service destinations",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record authorized staff creating a fictional Room 1212 stay, setting explicit expiry and reviewing permitted branding/service destinations. Show role boundaries; no live data mutations.",
+      "safety": "Separate real test setup; manager/supervisor roles; password masked; no production hotel access.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R02",
+      "sceneIds": [
+        "03"
+      ],
+      "interaction": "Manual pass sharing",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S03",
+          "sourcePath": "generated-artifacts/flow-production/screens/03-credentials-demo.png"
+        }
+      ],
+      "illustrativeSources": [
+        "A02"
+      ],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record reception manually preparing/sharing a fictional pass with consent, or providing a printed slip. A02 remains explicitly illustrative until replaced.",
+      "safety": "Use a test recipient; do not imply auto-send. Historical S03 is not WhatsApp.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R03",
+      "sceneIds": [
+        "05"
+      ],
+      "interaction": "Wi-Fi scan and join",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [],
+      "illustrativeSources": [
+        "A03"
+      ],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Capture actual right-sign scan and demo-network joining only if replacing the accepted simulated A03. Otherwise retain demonstration qualification.",
+      "safety": "Authorized non-hotel test network; hide SSID secrets and QR credentials; record OS/network configuration.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R04",
+      "sceneIds": [
+        "06"
+      ],
+      "interaction": "Left-sign scan opens room browser",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S02",
+          "sourcePath": "generated-artifacts/flow-production/screens/02-room-login.png"
+        }
+      ],
+      "illustrativeSources": [
+        "A04"
+      ],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Capture camera scanning the Entertainment & Intercom sign and opening Room 1212 sign-in. Room context only; no automatic authentication.",
+      "safety": "Correct test room QR, safe demo host, actual camera/browser recording; historical S02 must be recaptured.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R05",
+      "sceneIds": [
+        "07"
+      ],
+      "interaction": "Guest-name and stay-password login",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S02",
+          "sourcePath": "generated-artifacts/flow-production/screens/02-room-login.png"
+        },
+        {
+          "id": "S03",
+          "sourcePath": "generated-artifacts/flow-production/screens/03-credentials-demo.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record Room 1212, Alex, masked demo password, Sign in tap and success. Demonstrate valid stay access without bypassing authentication.",
+      "safety": "Fictional hotel/stay; non-usable credentials in deliverables; no PMS last-name path.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R06",
+      "sceneIds": [
+        "08"
+      ],
+      "interaction": "Three landing slides in order",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S04",
+          "sourcePath": "generated-artifacts/flow-production/screens/04-landing-1.png"
+        },
+        {
+          "id": "S05",
+          "sourcePath": "generated-artifacts/flow-production/screens/05-landing-2.png"
+        },
+        {
+          "id": "S06",
+          "sourcePath": "generated-artifacts/flow-production/screens/06-landing-3.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record the actual continuous slideshow: welcome, dining, services, five seconds each, then portal arrival. Retain app transitions inside the fifteen seconds.",
+      "safety": "Approved or explicitly fictional hotel artwork; no invented offers. A still montage is not working slideshow evidence.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R07",
+      "sceneIds": [
+        "09"
+      ],
+      "interaction": "Branded mobile home",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S07",
+          "sourcePath": "generated-artifacts/flow-production/screens/07-guest-home-mobile.png"
+        },
+        {
+          "id": "S14",
+          "sourcePath": "generated-artifacts/flow-production/screens/14-guest-home-desktop.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record portal arrival, logo/slogan, actual configured languages and service cards. S14 desktop is overview only; use mobile layout for phone.",
+      "safety": "Fictional brand/demo configuration. No claim of a separate slogan editor.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R08",
+      "sceneIds": [
+        "10"
+      ],
+      "interaction": "Languages, category, library and search",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S07",
+          "sourcePath": "generated-artifacts/flow-production/screens/07-guest-home-mobile.png"
+        },
+        {
+          "id": "S10",
+          "sourcePath": "generated-artifacts/flow-production/screens/10-category-selection.png"
+        },
+        {
+          "id": "S11",
+          "sourcePath": "generated-artifacts/flow-production/screens/11-movie-library.png"
+        },
+        {
+          "id": "S12",
+          "sourcePath": "generated-artifacts/flow-production/screens/12-movie-search.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record English selection, Documentary category, library browsing, query entry and filtered result as real transitions.",
+      "safety": "Cleared fictional sample art, no implied thirty-title inventory or unsupported languages.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R09",
+      "sceneIds": [
+        "11"
+      ],
+      "interaction": "Successful playback and external handoff",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S13",
+          "sourcePath": "generated-artifacts/flow-production/screens/13-player-tv-casting.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record an authorized video playing successfully, actual TV Casting tap, and YouTube opening. S13 may supply link-position reference only.",
+      "safety": "Provider embedding and commercial permissions; S13 blocked/error area cannot prove playback.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R10",
+      "sceneIds": [
+        "12",
+        "13"
+      ],
+      "interaction": "Actual room-TV connection",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record actual YouTube controls, available cast/TV-code pairing method, correct Room 1212 television result, room isolation and disconnect/sign-out procedure.",
+      "safety": "Log exact phone OS/browser, TV/device, provider, network and test date. No universal/native casting or checkout unpair promise.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R11",
+      "sceneIds": [
+        "14"
+      ],
+      "interaction": "Housekeeping contact confirmation",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S07",
+          "sourcePath": "generated-artifacts/flow-production/screens/07-guest-home-mobile.png"
+        },
+        {
+          "id": "S08",
+          "sourcePath": "generated-artifacts/flow-production/screens/08-housekeeping-contact.png"
+        },
+        {
+          "id": "S09",
+          "sourcePath": "generated-artifacts/flow-production/screens/09-whatsapp-handoff.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record Housekeeping tap, fictional Alex/Room 1212 confirmation and prepared handoff. No password enters contact text.",
+      "safety": "Historical room-bearing contact screenshots require recapture; do not paint over fixture data.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R12",
+      "sceneIds": [
+        "15"
+      ],
+      "interaction": "WhatsApp draft, edit and Send",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S09",
+          "sourcePath": "generated-artifacts/flow-production/screens/09-whatsapp-handoff.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record real WhatsApp draft with Alex/Room 1212, guest typing towel request and separate Send to an approved test recipient.",
+      "safety": "Hide private contacts/notifications. Handoff is not sent/delivered; never fabricate ticks or fulfillment status.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R13",
+      "sceneIds": [
+        "16",
+        "17"
+      ],
+      "interaction": "Configured F&B intercom",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [],
+      "illustrativeSources": [
+        "P01",
+        "P02",
+        "P03",
+        "A05"
+      ],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Capture actual configured F&B link, service/browser permissions, routing and a connection between two approved demo endpoints. Record both sides and disconnection.",
+      "safety": "No supplied working call UI exists; P01–P03/A05 are illustrative. Document separate service, devices and configuration; no emergency-call replacement.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    },
+    {
+      "id": "R14",
+      "sceneIds": [
+        "19"
+      ],
+      "interaction": "Manager library maintenance",
+      "classification": "MISSING_RECORDING",
+      "stillReferences": [
+        {
+          "id": "S15",
+          "sourcePath": "generated-artifacts/flow-production/screens/15-manager-portal.png"
+        },
+        {
+          "id": "S16",
+          "sourcePath": "generated-artifacts/flow-production/screens/16-manager-library.png"
+        },
+        {
+          "id": "S17",
+          "sourcePath": "generated-artifacts/flow-production/screens/17-manager-add-video.png"
+        }
+      ],
+      "illustrativeSources": [],
+      "verifiedWorkingDemonstration": null,
+      "recordingRequired": "Record selecting the fictional hotel, library and add-video form with the appropriate authorized role. Demonstrate only safe test actions.",
+      "safety": "Layout stills are not backend evidence; URL validity is not content licensing; availability checks are advisory.",
+      "compositing": "Follow C1–C8. Real portrait screen pixels, bezel-contained perspective track, temporally stable corners, hands above insert and matched reflections. Separate full-screen insert for detail; never crop approved character footage.",
+      "evidenceRequired": "Capture filename/checksum, test date/operator, actual configuration, observed result, privacy/rights sign-off; no working-demo label before approval."
+    }
+  ],
+  "screens": [
+    {
+      "id": "S01",
+      "sourcePath": "generated-artifacts/flow-production/screens/01-general-login.png",
+      "description": "General guest and staff login, mobile",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "e56cfe894a79dee8de714db2d95bcef257884580b3026a35e30a30fc4861da5d"
+    },
+    {
+      "id": "S02",
+      "sourcePath": "generated-artifacts/flow-production/screens/02-room-login.png",
+      "description": "Room-specific guest-name and stay-password login",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "316a4eb77ed65cbfe217efae24e8b02675919b9b6ee83afeec413f6421abfcb1"
+    },
+    {
+      "id": "S03",
+      "sourcePath": "generated-artifacts/flow-production/screens/03-credentials-demo.png",
+      "description": "Fictional demo name and masked dummy password; never a valid pass",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "467e17565ac0d27a34153c14ae1675916b82be98cdcd7c48df580fa4a9017ed4"
+    },
+    {
+      "id": "S04",
+      "sourcePath": "generated-artifacts/flow-production/screens/04-landing-1.png",
+      "description": "Actual landing component; fictional welcome artwork",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "af79b63a5d062e9288889bdf9bc276ea76c4f0f5fb9543288fd5852efc7261c4"
+    },
+    {
+      "id": "S05",
+      "sourcePath": "generated-artifacts/flow-production/screens/05-landing-2.png",
+      "description": "Actual landing component; fictional dining artwork",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "c4c00c2f0c7ddaa4fb0f4d5c66edf5a1b7fcfa4206aff7420cb82cb776673022"
+    },
+    {
+      "id": "S06",
+      "sourcePath": "generated-artifacts/flow-production/screens/06-landing-3.png",
+      "description": "Actual landing component; fictional services artwork",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "718a95b0e7d786f9b8198ec76abae3bdd8edb0f6e449938fa2c0314971549364"
+    },
+    {
+      "id": "S07",
+      "sourcePath": "generated-artifacts/flow-production/screens/07-guest-home-mobile.png",
+      "description": "Hotel logo/slogan, language selection and service cards",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "7022cb17f5f9d09a63dd485446676b762ebccd94064c3c03e4afc44a5a2842cd"
+    },
+    {
+      "id": "S08",
+      "sourcePath": "generated-artifacts/flow-production/screens/08-housekeeping-contact.png",
+      "description": "Verified fictional guest and room in actual WhatsApp confirmation UI",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "009e4cc55856f1fdaa6d2ea5c6dd0fb0f832839de2620320bac467e8af749048"
+    },
+    {
+      "id": "S09",
+      "sourcePath": "generated-artifacts/flow-production/screens/09-whatsapp-handoff.png",
+      "description": "Prepared handoff link; no WhatsApp message sent",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": false,
+      "limitation": "Historical room text is superseded. Recapture Room 1212; do not use these pixels as a final demo insert.",
+      "sha256": "88ed23e824b02db361285bdd3ae7c155f98ffce1309d64284c7b990cf857d5d6"
+    },
+    {
+      "id": "S10",
+      "sourcePath": "generated-artifacts/flow-production/screens/10-category-selection.png",
+      "description": "English category cards",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "8e485920da93bba7b56971800f56806f7b2c9d14fc9b4c13e7255ab1bf8484bf"
+    },
+    {
+      "id": "S11",
+      "sourcePath": "generated-artifacts/flow-production/screens/11-movie-library.png",
+      "description": "Movie library with original fictional title cards",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "df1439f88217afdf8def83054cdc7eb301c4c6ba47ad2e7074a7aca6474879c9"
+    },
+    {
+      "id": "S12",
+      "sourcePath": "generated-artifacts/flow-production/screens/12-movie-search.png",
+      "description": "Library search; fictional title",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "ed4d8b79bd45e8d5d239b3ffdeb7e79bec02c68eaf3899b500747d6dd0178e69"
+    },
+    {
+      "id": "S13",
+      "sourcePath": "generated-artifacts/flow-production/screens/13-player-tv-casting.png",
+      "description": "Actual player dialog and TV Casting link; external player deliberately blocked, not proof of playback",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Provider blocked: button/layout only, no successful playback evidence.",
+      "sha256": "640a6150194ee19f7e9caa1eddfa31f8aee62a73b5b734ea0315b0633f4aca08"
+    },
+    {
+      "id": "S14",
+      "sourcePath": "generated-artifacts/flow-production/screens/14-guest-home-desktop.png",
+      "description": "Desktop branded guest portal with all languages and services",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "7842f453ecc618e098a9c05f0630c78038b951036ec155be94f509c7a0443a1f"
+    },
+    {
+      "id": "S15",
+      "sourcePath": "generated-artifacts/flow-production/screens/15-manager-portal.png",
+      "description": "Manager hotel selection portal, fictional hotel",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "50dec3e2327fcffc4a20229de535c2be50bc10456b980e525028a14e2fe93101"
+    },
+    {
+      "id": "S16",
+      "sourcePath": "generated-artifacts/flow-production/screens/16-manager-library.png",
+      "description": "Manager content library, fictional titles",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "bf3d22ee3aa6b4236e27b5961a6fb8a16af77bed3022187ab05cafc53c238e09"
+    },
+    {
+      "id": "S17",
+      "sourcePath": "generated-artifacts/flow-production/screens/17-manager-add-video.png",
+      "description": "Manager add-video dialog",
+      "classification": "STILL_REFERENCE",
+      "verification": "Compiled UI captured with fictional browser-only fixtures; not newly verified live or end-to-end",
+      "insertReady": true,
+      "limitation": "Still appearance reference only; record actual interactions before claiming working behavior.",
+      "sha256": "4eac7625c1e4f41c706a3ebb965bd01cd77e82f6be5fc5efdaff4b300b73d77c"
+    }
+  ]
+}

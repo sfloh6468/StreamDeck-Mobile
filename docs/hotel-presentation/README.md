@@ -1,5 +1,7 @@
 # StreamDeck Mobile — hotel presentation
 
+> **Historical three-minute presentation.** For all new hotel-film production, use the [authoritative 4:30 handoff](../hotel-film-handoff/README.md). This folder's runtime, storyboard, narration, captions and creator packs are superseded; the existing video remains a historical deliverable, not the new master.
+
 ## Downloadable deliverables
 
 - [Finished English video](streamdeck-hotel-presentation-720p.mp4) — 3:00, 1280 × 720, 16:9, H.264/AAC, approximately 3.8 MB.

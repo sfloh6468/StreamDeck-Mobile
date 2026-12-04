@@ -574,3 +574,59 @@ mtime_ms = 1796286920620
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/03ddaf22-88f5-477e-b296-8a108e09fcd9/c77eda6d-2560-48f6-b5d0-36c8d01bdf76"
 storage_version_token = "1796422335112742"
 content_type = "text/plain"
+
+[[outputs]]
+id = "dOFPbY9_RAHeRErf18YmV"
+uri = "file://docs/hotel-film-handoff/illustrated-brief.pdf"
+type = "pdf"
+title = "4½-minute film production brief"
+description = "Illustrated, self-contained professional handoff with the exact 270-second timeline, all scene instructions and reference atlas."
+logical_id = "9b3a6511-f25d-4d9a-ae73-12ac85e2703d"
+content_hash = "sha256:80b3201fab453df94d73e276e77b1ec651efc9af77ce8e45882c7f597d29d6c6"
+size = 1553128
+mtime_ms = 1796423943056
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/9b3a6511-f25d-4d9a-ae73-12ac85e2703d/bf376092-3c74-403b-92c1-1d1bf9ae785e"
+storage_version_token = "1796423985680334"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "qD1whB3nfuTrIjk8aTSYh"
+uri = "file://docs/hotel-film-handoff/illustrated-brief.html"
+type = "html"
+title = "Offline illustrated production brief"
+description = "Self-contained browser version with embedded reference images and navigation; no network needed."
+logical_id = "e1b0bba4-2305-4f64-8c45-1cf856dd86e8"
+content_hash = "sha256:96711efe92f5f97c7c47e0b02118e7e36f653e95845455d0ebf41466587c2f54"
+size = 1918167
+mtime_ms = 1796423941452
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/e1b0bba4-2305-4f64-8c45-1cf856dd86e8/8b2aa2a4-ea86-4771-92e3-df66f5897815"
+storage_version_token = "1796423986977822"
+content_type = "text/html"
+
+[[outputs]]
+id = "i62ZE8F06_lw9ntyx0ug0"
+uri = "file://docs/hotel-film-handoff/editable-script.txt"
+type = "text"
+title = "Editable production brief and complete script"
+description = "Full English narration, separate locked character dialogue, editorial captions, scene directions and missing-materials checklist."
+logical_id = "c0ef81b7-e6f6-4a96-882c-bc95c4882a80"
+content_hash = "sha256:908bf8c6253e740c97f38602c4e5991e29fa6fcbf94d46e90b420472e558166f"
+size = 46857
+mtime_ms = 1796423939708
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/c0ef81b7-e6f6-4a96-882c-bc95c4882a80/3d31e90f-57af-40a9-973f-a1aa45c749f4"
+storage_version_token = "1796423988271857"
+content_type = "text/plain"
+
+[[outputs]]
+id = "e6tSOB4BaY_ay5DyJQGcL"
+uri = "file://docs/hotel-film-handoff/phone-screen-inserts.csv"
+type = "table"
+title = "Phone-screen insert manifest"
+description = "Fourteen recording requirements mapped to existing source references, with verification status, safety and compositing instructions."
+logical_id = "3d3cbf39-400d-4a46-8ad2-7a14248c2687"
+content_hash = "sha256:a5fa2086b1ecace9db4f1c32a84ed622a47348070bbe5abcbfb014c5269821b6"
+size = 9675
+mtime_ms = 1796423939708
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/3d3cbf39-400d-4a46-8ad2-7a14248c2687/830df888-5283-45ed-a508-38ebb4ef2995"
+storage_version_token = "1796423989523915"
+content_type = "text/csv"

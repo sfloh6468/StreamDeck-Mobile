@@ -1,0 +1,539 @@
+# StreamDeck Mobile — authoritative film production handoff
+
+**A better stay, within reach. • English • 4:30 exactly • Room 1212**
+
+This is the controlling production plan for the professional AI video maker. It supersedes the earlier three-minute animation storyboard, creator packs, old Flow guide, prompts and 26-shot timeline. Those are historical sources only. Do not mix their runtime, room, bed layout, casting, dialogue or audio directions into this edit. No final film, new voice or paid AI media was generated for this handoff.
+
+## Read first
+
+- Use `master-timeline.json` for exact scene boundaries and `editable-script.txt` for narration, dialogue, captions, coverage and editing instructions. They are generated from the same `master.json`.
+- Use `phone-screen-inserts.json` / `.csv` for the interaction-to-source mapping, and `asset-register.json` for source paths, measured technical details and SHA-256 checksums.
+- `illustrated-brief.html` is self-contained and readable offline; its embedded pictures are reference stills, not video demonstrations. The PDF contains the same brief, every scene, the insert manifest and illustrated reference atlas.
+- Media paths are relative to the project root. The brief embeds reference pictures, **not the full source videos or voice recordings**. Give the editor the listed A01–A05 source clips and V01–V02 voice files separately. The latter are provenance only: the accepted mixed conversation A05 supplies final dialogue.
+- Some original sources live in excluded asset folders and will not travel with a code merge. The tracked handoff remains self-contained as a document; the asset register is an explicit source-media transfer checklist. Check hashes after transfer; do not substitute an earlier similarly named edit.
+
+## What is verified, and what is not
+
+**STILL_REFERENCE:** S01–S17 were actual compiled StreamDeck UI captured locally using fictional browser-only API fixtures. Capture metadata reports no errors, but that establishes layout capture, not real backend acceptance, playback, messaging or device interoperability. These sources have not been newly exercised as working software for this handoff.
+
+**ILLUSTRATIVE_COMPOSITE:** Accepted AI hotel footage and composited Wi-Fi/access graphics show the intended story. They do not establish a real check-in, network connection, call or delivery. Preserve their accepted appearance and explicitly qualify simulated outcomes.
+
+**MISSING_RECORDING:** Every R01–R14 item requires new real capture and evidence as specified before showing its interaction as verified. **There are no supplied verified end-to-end working demonstration recordings in this package.** A working-demonstration label is reserved for a future actual recording with device/configuration, test date, operator, result, privacy review and rights evidence.
+
+Historical room-login, credential and contact screenshots contain superseded room data. Their filenames remain in the insert manifest for traceability, but their pixels are not approved final inserts. Recapture Room 1212 with fictional demo data; do not paint over room text and claim a new verified capture. The atlas deliberately excludes these room-bearing historical images.
+
+## Locked family, room and signs
+
+The approved pictures and accepted clips control faces, body proportions, outfits, phone, camera distance and lighting. Husband wears navy with beige trousers; wife olive/sage with dark trousers; son blue. Do not recast, beautify faces, mirror the shot, change clothing or introduce the older king-bed/sofa concept.
+
+Use the approved four-star-style room: **white twin beds, olive-green accents, long floating walnut media cabinet, light stone top, warm undercabinet lighting and wall-mounted TV**. Preserve furniture spacing, window direction, curtains and television position across shots. The room-wide husband speaking shot and staff counter shot keep their original picture distance. No close-reference crops.
+
+Two separate framed signs flank the TV in the TV-facing master orientation:
+
+1. **Viewer-right: “WiFi Room 1212”** — scan first.
+2. **Viewer-left: “Entertainment & Intercom”** — scan second.
+
+Required story order: **enter room → right Wi-Fi scan → left Entertainment & Intercom scan → guest name + stay password → all three landing slides → branded home → languages, library and services**. The Wi-Fi sign is not the entertainment login, the room QR supplies context rather than authentication, and the marketing end-card QR is neither.
+
+Accurate sign graphics/QRs belong in editing. The approved Wi-Fi code encodes a demonstration description, not working network credentials. Preserve its demonstration label unless replaced by an authorized tested demo-network recording. No real hotel secrets or usable guest credentials may appear.
+
+## Timing and narration
+
+Master: **6480 frames at 24 fps = 270 seconds**. Final card: frames 6408–6479, exactly 72 frames / 3 seconds. Scene boundaries use half-open frame ranges: start included, end excluded. All transitions overlap within allocations; no added transition runtime, black leader, credits or tail.
+
+The earlier narration-heavy plan is shortened to make room for the separate Wi-Fi action and the entire accepted conversation, without extending the film. The entry, management, comparisons and closing invitation are newly allocated by this master, not inherited from older cuts.
+
+Narrator: warm, clear international English, normally around 125–145 words/minute. Scene word counts and minimum read time at 140 wpm appear in the verification report. Long UI holds deliberately have less speech. Do not accelerate dialogue to fit narration. Pronounce StreamDeck as “Stream Deck Mobile,” QR as “Q R,” IP PBX as individual letters and Room 1212 as “room twelve twelve.” Record a timed read before final voice production; word-count checks are a feasibility estimate, not an audition or measured performance.
+
+Narration text is complete in each scene. It is a **new recording requirement**, not an existing approved narrator track. Do not reuse the old synthetic three-minute narration or synthesize anything under this handoff. Narration stops for the entire accepted F&B exchange and finishes before the final card.
+
+## Locked dialogue and supplied ElevenLabs voices
+
+**Husband:** “Hello, could we order two orange juices and one apple juice for Room 1212, please?”
+
+**F&B staff:** “Certainly. Two orange juices and one apple juice. We'll bring them to your room.”
+
+Transcript case and punctuation are editorial; retain the actual accepted audio verbatim, including its natural pauses. Do not replace these lines with the older towel scenario or a narrator explaining the call.
+
+- **V01:** supplied ElevenLabs file with “Deep Bass - Malaysian Soul” in its filename: husband's voice.
+- **V02:** supplied ElevenLabs “Roy” recording: F&B staff voice.
+- **A05:** `conversation-approved-hotel-ambience.mp4`: accepted picture, fitted supplied voices and scene-specific ambience. **This is the final audio/picture source to reuse.** Raw V01/V02 are not drop-in replacements because their timing differs from the accepted fitted edit.
+
+At 24 fps A05 has **309 frames / 12.875s**. Husband occupies source frames 0–159 (6⅔s); staff starts at source frame 160 and occupies the remaining 149 frames. In the master, this runs **2:53.000–3:05.875**; staff cut is **2:59.667** (frame time rounded for display). Preserve embedded picture/audio synchronization and the silent opening second. Do not shift phrases, alter playback speed, normalize the accepted dialogue, add a global delay or dissolve through a spoken phrase.
+
+The user accepted these speaking shots and fitted audio. Phrase alignment does not itself prove phoneme-perfect lip-sync; do not market it as such. No new face-modification pass, voice generation or paid lip-sync job is authorized. Keep the husband visibly speaking first, then staff visibly answering, with their original framing. Do not substitute a blank phone, off-screen voice or listener shot. A05 is an **illustrative conversation**, not evidence that an installed intercom has connected.
+
+## Phone compositing procedure — C1 to C8
+
+**C1 — Preserve the plate.** Work from an untouched copy of the approved full frame. Never enlarge/crop character footage to make a tiny phone legible. Capture software at native portrait resolution; retain its aspect ratio and browser chrome where relevant.
+
+**C2 — Track the full glass plane.** Solve a four-corner perspective / planar track for the display across the entire shot. Track the phone bezel and unobscured edges; the TV, signs and phone are different planes. Do not infer screen size from only the white area left visible around a hand.
+
+**C3 — Stabilize through time.** Review the full trajectory offline, smooth temporal noise and manually keyframe difficult motion or occlusion. Use coherent interpolation over brief occlusions, not independent corner guesses every frame. Re-check the actual device movement so smoothing does not create sliding or lag. The existing accepted Wi-Fi composite is the starting point, not the earlier jerky version.
+
+**C4 — Prepare truthful inserts.** Use original captured pixels for buttons, names, posters and controls; no AI-drawn text, generated passwords, fake menus or fabricated successful interactions. Map the manifest recording into the screen with perspective corner-pin/homography. Preserve layout, screen aspect and timing. A still must stay identified as a still reference.
+
+**C5 — Restore occlusion.** Rotoscope fingers, thumb, hand, phone case edges and foreground objects above the insert. Feather only a small antialiased edge, check contact shadows and motion blur, and maintain masks through taps. Do not paste UI over a finger or shrink the display when the hand covers it.
+
+**C6 — Match the photograph.** Clip the insert inside the bezel, match exposure, black level, focus, grain and motion blur. Preserve or rebuild subtle glass reflections above UI without obscuring text; no opaque glare patch or unnaturally luminous screen. Add accurate signs as independent wall-plane inserts, never screen-plane stickers.
+
+**C7 — Keep detailed steps readable separately.** Use the husband's original wide/medium plate to establish the action, cut to a separate full-screen software insert with safe caption space, then return to the unchanged original framing. A full-screen insert may show a captured screen at readable size; it is not permission to punch in on or reframe approved character shots.
+
+**C8 — Inspect motion, not only stills.** Watch every frame at normal speed and step across taps, hand crossings and the first/last tracking frame. Reject jitter, corner swimming, shrinking, slipping, edge flashes, UI flicker, reversed text, reflection popping and lost finger masks. A few attractive stills do not verify stability. Keep transitions and freeze handles within each scene allocation; never loop visible speech.
+
+## Sound and captions
+
+- **Check-in:** retain approved soft public conversation and slight lobby echo, no bedroom sound.
+- **Access message:** retain selected conversation plus faint piano; piano below conversation. This does not authorize music on every scene.
+- **Wi-Fi / added bedroom sound:** barely noticeable faint distant hallway activity; no rejected HVAC or fabric-rustle beds. Preserve the accepted silent opening second.
+- **Entertainment scan:** preserve desirable original natural background ambience. Do not automatically mute it when adding graphics; flag stray intelligible generated speech separately.
+- **Husband/staff conversation:** preserve accepted voice timing and gain; hallway bed only for room portion, restaurant bed only for staff portion. No new ringing, dial tone or connection-success sound claiming a working call.
+- New narrator sits above ambience. Check isolated bumps, not only average loudness. Use optional separately cleared instrumental music sparingly on comparison/closing graphics and duck under speech; no blanket wall-to-wall music.
+- Deliver narration captions and separate character dialogue captions, plus the scene's short editorial on-screen copy. Captions must match the final recorded words. Up to two lines, high contrast, readable backing and safe margins, never across faces, QR quiet zones or actionable controls. The long rights qualification can be a persistent small panel rather than three subtitle lines.
+- Scene caption copy in the script is **editorial overlay text**, not a timed transcription subtitle file. The maker must spot the final actual voice performance and accepted dialogue to create delivery SRT/VTT; do not use old three-minute subtitles.
+
+## Truthfulness, rights and privacy gates
+
+Use a fictional demonstration hotel, Room 1212 and Alex; masked, non-usable credentials. Record in a separate test setup, using real authentication without bypasses. Disable private notifications, hide contact lists, use an approved test recipient, remove real network secrets, department numbers, room pairing codes, browser identifiers and guest personal data. Preserve the non-PMS name/password route; PMS is an optional separate configured integration, never a second login procedure in the story.
+
+Successful playback requires authorized material and provider availability. S13 deliberately blocked external playback; its blank/error area is not a working player. TV Casting is a YouTube handoff, not native automatic TV discovery. Verify devices, TV, network, provider controls, correct-room isolation and disconnect/sign-out behavior. Do not promise every smart TV, all networks, one-tap pairing or automatic checkout unpairing.
+
+Housekeeping WhatsApp requires guest review and Send. Opening a prepared link is not sending, delivery, acknowledgement or dispatch. Service fulfilment and F&B dialogue are illustrative, not a response-time commitment.
+
+Configured intercom may involve a separate service, permissions, browser/device support and hotel routing. Record both endpoints and validate the exact installation before showing a live call as working. No emergency telephony, PBX-replacement or universal compatibility claim. Keep essential calling/life-safety systems.
+
+The proposed thirty-movie offer and selected-title refresh every two months are commercial scope, not a proven automated scheduling feature. State **“Subject to title and rights confirmation”** until evidence is approved. Publicly available/embeddable video does not establish hotel/commercial viewing rights. Obtain title, territory, delivery method, commercial/hotel context and term permissions, plus artwork and provider terms. No “100% legal,” blanket hotel-viewing rights, guaranteed savings or competitor illegality claim.
+
+Obtain permission for brand/logo/artwork, supplied voice use, any AI likenesses, minor representation, music, stock footage and AI-service output terms. A connected ElevenLabs account or user-supplied recording does not prove a transferable commercial licence. Preserve voice provenance; do not clone a voice or assume a library licence. Family is fictional, not a customer testimonial. No footage of real guests is required.
+
+## Delivery specification and acceptance checklist
+
+- [ ] 270.000s, 24fps constant frame rate, 6480 picture frames. Last card exactly 72 frames. No added tail.
+- [ ] 1920×1080, 16:9 target; source accepted clips are 1280×720/24fps. Scale uniformly with full-frame fit, no crop, no invented detail, no optical-flow retiming. Supply a native 720p companion if useful; do not describe upscaled footage as native 1080p.
+- [ ] H.264 high-quality MP4, yuv420p, AAC stereo 48kHz, web fast-start; suggested final video 12–20 Mbps. Optional high-quality mezzanine, editable project and packaged links available on editor handover.
+- [ ] Dialogue original timing, speaker order, picture distance, quiet ambience and silent first second preserved; no narration overlap.
+- [ ] Timed narration read fits each allocation with natural pauses; no last-second rushed website read.
+- [ ] Room 1212 everywhere; approved twin beds, cabinet, signs, clothes, family and phone consistent. Right scan precedes left scan.
+- [ ] Guest name/password then all three landing slides before portal exploration. No auto-login implication.
+- [ ] Every interaction uses an approved real recording or remains explicitly marked illustrative/still-reference. Missing proof is never silently replaced by fake UI.
+- [ ] Phone overlay stable throughout hand occlusions; fingers in front, reflections subtle, bezel contained. Watch full motion on a large display.
+- [ ] Playback, casting and intercom claims match actual tested configuration. Delivery is not portrayed as an app status feature.
+- [ ] Privacy and rights evidence approved; demo credentials not usable; no real recipients contacted.
+- [ ] Full-screen inserts readable without cropping approved character footage. Caption-safe/QR-safe placement checked on a projector.
+- [ ] Supply clean master, captioned master, correctly timed English SRT/VTT, editable timeline, linked assets, narration/dialogue/ambience/music stems where lawfully available and transfer README/checksums.
+- [ ] Check marketing QR decode and user-supplied destination before distribution; do not claim this handoff newly verified the live site.
+- [ ] Watch start to finish on presentation laptop/projector, test offline playback and online linked demonstrations separately, check audio peaks/headroom and subtitle sync.
+
+## Concise missing-materials checklist
+
+1. **Capture real software:** R04–R08 Room 1212 scan, login, continuous three landing slides, branded home, languages/categories/library/search.
+2. **Playback / TV proof:** R09 authorized player and YouTube handoff; R10 actual compatible Room 1212 TV connection, isolation and disconnect.
+3. **Services:** R11 contact confirmation; R12 actual demo WhatsApp draft/edit/Send; R13 configured two-endpoint intercom proof.
+4. **Reception / administration:** R01 access/expiry/branding/service settings and R14 permitted library management; R02 only to replace the illustrative pass message with real manual sharing.
+5. **Wi-Fi:** R03 only if replacing the approved simulation with a tested network demonstration.
+6. **Story coverage:** matching arrival, room entry, silent family watching and later service handover are missing; retain accepted clips as specified and use clearly qualified editorial cards where coverage is unavailable.
+7. **Final production:** timed narrator performance, cleared customer branding/artwork/content, final subtitle spotting, destination check and editor's export/QC. No new paid media or voice work is authorized by this document.
+
+
+# COMPLETE TIMED SCRIPT
+
+SCENE 01 | 00:00.000–00:12.000 | 12s | frames [0, 288)
+Arrival and promise
+NARRATOR: A memorable stay is built from small moments. StreamDeck Mobile brings hotel branding, entertainment and everyday service contacts together on the guest's own phone.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: A better stay, within reach.
+VISUAL: Establish the hotel, then the same approved husband, wife and son approaching reception. Names Alex and Maya are fictional script identifiers only; approved pictures, not written casting descriptions, control appearance.
+REUSE: No separately accepted arrival clip identified. Use the approved check-in frame as continuity reference, not as evidence of an exterior scene.
+MISSING: Exterior/lobby arrival coverage matching the approved family; otherwise use a restrained editorial opening card, not a different family.
+SOFTWARE INSERTS: None
+COMPOSITING: No phone UI needed. Preserve full family framing and add title outside faces.
+SOUND: Quiet distant lobby activity. Narrator alone in foreground; no invented receptionist dialogue.
+PACING: 24 narrator words; 10.29s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 02 | 00:12.000–00:20.000 | 8s | frames [288, 480)
+Reception prepares access
+NARRATOR: Reception prepares access for this stay, using a guest name, a separate password and a hotel-selected expiry.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Access for this stay
+VISUAL: Family at the desk. Stay in the original accepted composition; do not zoom onto faces or replace the workstation with a fake working dashboard.
+REUSE: A01, full 8-second accepted check-in clip.
+MISSING: R01 only if access-pass creation is shown as software; otherwise retain the accepted reception coverage.
+SOFTWARE INSERTS: R01
+COMPOSITING: Leave distant workstation unreadable. Any optional readable admin view must be a separate full-screen R01 insert inside this allocation.
+SOUND: Retain accepted softer public lobby chatter with a little echo. No bedroom ambience; source has no foreground dialogue.
+PACING: 17 narrator words; 7.29s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 03 | 00:20.000–00:28.000 | 8s | frames [480, 672)
+Guest receives the pass
+NARRATOR: With permission, staff share access details or a printed slip. This message is illustrative, not automatically sent.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: DEMO MESSAGE • Room 1212
+VISUAL: Husband checks the same phone beside reception. Preserve the existing Room 1212 demonstration message.
+REUSE: A02, full 8-second accepted guest-access message composite.
+MISSING: R02 for a real demonstration of manual pass sharing; not required to reuse the clearly marked illustrative A02.
+SOFTWARE INSERTS: R02
+COMPOSITING: Do not double-overlay the existing message. It is an illustrative composite, not captured WhatsApp. If replacing it, use the clean source and C1–C8 tracking procedure.
+SOUND: Retain the accepted conversation with faint piano. Piano remains quieter than the distant conversation; do not add another music bed.
+PACING: 17 narrator words; 7.29s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 04 | 00:28.000–00:36.000 | 8s | frames [672, 864)
+Enter the approved twin-bed room
+NARRATOR: In Room twelve twelve, two separate signs sit beside the television. First, connect to the hotel's Wi-Fi.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Room 1212 • Two separate QR signs
+VISUAL: Enter room, then establish white twin beds with olive accents, wall TV and long floating walnut cabinet, light stone top and warm underlighting. Viewer-left sign: Entertainment & Intercom. Viewer-right: WiFi Room 1212.
+REUSE: Use A04 and A05 room frames as continuity plates only; neither is an accepted entrance shot.
+MISSING: Matching doorway/entry coverage. Do not relabel a scan clip as the family entering.
+SOFTWARE INSERTS: None
+COMPOSITING: Add accurate signs in post with wall-plane tracking. Keep viewer-left/right fixed to the TV-facing master orientation; never mirror the family or room.
+SOUND: Very quiet distant hallway activity, not HVAC hum or fabric rustle. Soft door/footstep sounds only where visible.
+PACING: 17 narrator words; 7.29s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 05 | 00:36.000–00:44.000 | 8s | frames [864, 1056)
+Scan viewer-right Wi-Fi sign
+NARRATOR: The right-hand sign is for Wi-Fi. This approved connection display is a demonstration graphic.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Wi-Fi connection illustration • Not a tested hotel network
+VISUAL: Husband scans the viewer-right WiFi Room 1212 sign, keeping the approved hand motion and original camera distance.
+REUSE: A03, all 190 picture frames at 24 fps; hold the last picture for 2 frames to fill 192 frames. Do not retime the source audio.
+MISSING: R03 if claiming actual Wi-Fi joining. The approved demo QR does not configure a working network.
+SOFTWARE INSERTS: R03
+COMPOSITING: Retain the already smoothed illustrative overlay. Do not replace it with per-frame edge guesses. Hands remain in front of the display; use C1–C8 for any correction.
+SOUND: Retain accepted barely noticeable distant hallway ambience, including the silent first second. Begin narrator at scene +1.000s, not over that silent opening. No generated foreground speech or new connection chime.
+PACING: 14 narrator words; 6s at 140 wpm; narrator onset scene +1s; timing estimate only.
+
+----------------------------------------
+
+SCENE 06 | 00:44.000–00:52.000 | 8s | frames [1056, 1248)
+Scan viewer-left Entertainment & Intercom sign
+NARRATOR: Next, scan the left-hand Entertainment and Intercom sign. The room code opens the room-specific sign-in page.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Entertainment & Intercom • Scan next
+VISUAL: Use the original approved scanning scene with family and twin beds visible. It follows Wi-Fi, never precedes it.
+REUSE: A04, original Entertainment & Intercom scan, 190 picture frames; 2-frame last-picture hold only.
+MISSING: R04 camera-to-browser recording and accurate room-context QR artwork; the source blank signs are not functioning codes.
+SOFTWARE INSERTS: R04
+COMPOSITING: C1–C8: track the left sign to its wall plane and the phone to its own screen plane. Insert real scan/browser pixels only from R04. Until captured, label any graphic illustration, never animate a fabricated successful scan.
+SOUND: Preserve original natural background ambience. Do not automatically mute it; flag any unintended intelligible speech separately.
+PACING: 16 narrator words; 6.86s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 07 | 00:52.000–01:04.000 | 12s | frames [1248, 1536)
+Guest-name and stay-password sign-in
+NARRATOR: The code identifies the room, not the guest. Enter the guest name and stay password from reception. No dedicated StreamDeck app is needed.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Room 1212 → Guest name + stay password
+VISUAL: Show Room 1212, fictional guest Alex, masked dummy password and deliberate Sign in tap. Use the non-PMS path; do not mix in room-and-last-name login.
+REUSE: S02/S03 are historical fixture layout references only and need room-correct recapture.
+MISSING: R05 continuous valid demo login, with fictional data and expiry; never a real hotel account.
+SOFTWARE INSERTS: R05
+COMPOSITING: Begin with original-width phone shot, then cut to a separate readable full-screen recording. Return to unchanged character framing. Never crop the husband's shot to enlarge the UI.
+SOUND: Quiet room ambience under narration. No password read aloud or keyboard sound not tied to an action.
+PACING: 23 narrator words; 9.86s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 08 | 01:04.000–01:19.000 | 15s | frames [1536, 1896)
+All three landing slides
+NARRATOR: A welcome, a dining promotion and a services introduction present the hotel's story before the guest portal appears.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Your welcome • Your promotions • Your services
+VISUAL: Three slides in order, five seconds each: welcome 64–69s, dining 69–74s, services 74–79s. No extra transition runtime.
+REUSE: S04, S05 and S06: actual landing component with fictional artwork; still references, not a continuous slideshow recording.
+MISSING: R06 real continuous three-slide playback with approved or clearly fictional artwork, then portal arrival.
+SOFTWARE INSERTS: R06
+COMPOSITING: Prefer full-screen software footage. If using stills in a workprint, label Still reference; do not simulate auto-advance as verification. Do not redraw artwork or progress controls.
+SOUND: Soft room bed, no promotional voice or extra music competing with narrator.
+PACING: 18 narrator words; 7.71s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 09 | 01:19.000–01:29.000 | 10s | frames [1896, 2136)
+Hotel-branded home
+NARRATOR: The hotel's logo and slogan welcome the guest. Language choices and configured service contacts appear together in one recognizable browser experience.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Your logo. Your slogan. Your guest experience.
+VISUAL: Reveal header, languages, then service cards, without inventing editor controls or unconfigured languages.
+REUSE: S07 mobile home; S14 desktop home is an overview only, not phone footage.
+MISSING: R07 mobile home arrival and actual service-card labels in the demonstration configuration.
+SOFTWARE INSERTS: R07
+COMPOSITING: Phone insert at true portrait aspect ratio; separate full-screen panel for legibility. Do not stretch desktop UI onto the handset.
+SOUND: Quiet room ambience. One subtle tap only when visibly performed.
+PACING: 21 narrator words; 9s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 10 | 01:29.000–01:45.000 | 16s | frames [2136, 2520)
+Languages, categories, library and search
+NARRATOR: Choose a language, open a category and browse the hotel's collection. Search helps narrow the available choices. These sample title cards illustrate the layout; they are not the final supplied movie inventory.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Choose a language → Browse → Search
+VISUAL: English selection, Documentary category, library, search and one result, in sequence. Use cleared sample art.
+REUSE: S07, S10, S11 and S12 are compiled UI still references with browser-only fictional fixtures.
+MISSING: R08 continuous language-to-category-to-library-to-search capture; no invented transitions or title counts.
+SOFTWARE INSERTS: R08
+COMPOSITING: Keep interactions readable in separate full-screen inserts; 3s language, 3s category, 5s library, 5s search within this allocation. Do not change approved family framing.
+SOUND: Low room bed, sparse real-time taps; no rapid artificial clicks.
+PACING: 32 narrator words; 13.71s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 11 | 01:45.000–01:55.000 | 10s | frames [2520, 2760)
+Authorized playback and TV Casting link
+NARRATOR: Open an authorized video. The TV Casting link hands off to YouTube; it is not automatic television discovery or pairing.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: TV Casting → YouTube handoff
+VISUAL: Show real successful playback, then the actual TV Casting link and external handoff, only after R09 exists.
+REUSE: S13 verifies player layout and link location only. Its blocked-provider area must never be shown as playback success.
+MISSING: R09 authorized successful playback and real external handoff.
+SOFTWARE INSERTS: R09
+COMPOSITING: Do not paint a playing movie over an error frame and call it working software. Use R09 directly or a clearly marked link-only still reference.
+SOUND: No copyrighted film soundtrack unless separately cleared; narrator remains intelligible.
+PACING: 20 narrator words; 8.57s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 12 | 01:55.000–02:09.000 | 14s | frames [2760, 3096)
+Compatible room-TV setup
+NARRATOR: On a compatible device, television and hotel network, use YouTube's available casting or TV-pairing controls. Test the correct room television and room isolation before demonstrating a successful connection.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Compatible setup required • Demonstrate only after testing
+VISUAL: Real phone controls, correct Room 1212 TV selection and visible television result. If R10 is absent, show a clearly qualified explanatory card, not invented pairing menus.
+REUSE: No verified casting recording exists in this source set.
+MISSING: R10 hardware/device/network/provider test, correct-room proof and disconnect procedure.
+SOFTWARE INSERTS: R10
+COMPOSITING: Track phone and TV independently. Actual casting controls come from the tested device, never from generated graphics. Do not put the StreamDeck home page in place of a YouTube pairing screen.
+SOUND: Low room bed. No success sound without a verified matching action.
+PACING: 28 narrator words; 12s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 13 | 02:09.000–02:19.000 | 10s | frames [3096, 3336)
+Family watches together
+NARRATOR: With a supported setup, the family shares the larger screen. This scene is illustrative, not a testimonial or proof of compatibility.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Illustrative family scene • Compatible setup required
+VISUAL: Same family on twin-bed seating facing the same television. Preserve layout and daylight; do not introduce the old sofa or a different room.
+REUSE: A05 establishes seated family composition; do not loop the visible speaking section to fake watching.
+MISSING: Matching non-speaking watching coverage and cleared TV footage.
+SOFTWARE INSERTS: R10
+COMPOSITING: TV insert follows the TV plane with restrained reflection and exposure. Retain explicit illustrative qualification even if the separate software test passes.
+SOUND: Very low room ambience; use no recognizable film audio without rights.
+PACING: 21 narrator words; 9s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 14 | 02:19.000–02:33.000 | 14s | frames [3336, 3672)
+Housekeeping contact context
+NARRATOR: For extra towels, open Housekeeping and review the guest and room details. The stay password is never included. Configured contacts help guests reach the hotel's own service process.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Housekeeping • Alex • Room 1212 • No stay password
+VISUAL: Home card tap and guest-contact confirmation. Show fictional Alex and Room 1212, not source fixture room text.
+REUSE: S08 confirmation and S09 handoff are historical fixture references, not room-correct ready-to-use inserts.
+MISSING: R11 actual Housekeeping confirmation and prepared link using fictional Room 1212 data.
+SOFTWARE INSERTS: R11
+COMPOSITING: Use real mobile capture, enlarged separately if needed. Do not typeset changed room data over a fixture and call it a verified recording.
+SOUND: Quiet room ambience and one restrained tap.
+PACING: 28 narrator words; 12s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 15 | 02:33.000–02:45.000 | 12s | frames [3672, 3960)
+Guest reviews and sends in WhatsApp
+NARRATOR: WhatsApp opens a prepared draft. The guest adds a request, reviews it and presses Send. Opening a link does not send or fulfil requests.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Review → Add request → Send yourself
+VISUAL: Draft: I am Alex from Room 1212. Guest types: May we have two extra towels, please? Then a distinct Send action to an approved test recipient.
+REUSE: S09 stops at the prepared handoff; A02 is an illustrative access message, not this workflow.
+MISSING: R12 real WhatsApp draft, guest typing and Send action on a demo device; no real department contact.
+SOFTWARE INSERTS: R12
+COMPOSITING: Use screen recording rather than generated WhatsApp bubbles or fabricated delivery ticks. Hide contacts/notifications outside the approved fictional exchange.
+SOUND: Low room bed; do not add sent/received tones as proof of delivery.
+PACING: 24 narrator words; 10.29s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 16 | 02:45.000–02:53.000 | 8s | frames [3960, 4152)
+Configured F&B intercom entry
+NARRATOR: This illustrative food-and-beverage call requires a separately configured and tested intercom service. It is not WhatsApp messaging.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Illustrative call • Configured intercom required
+VISUAL: Establish the configured F&B destination, then prepare to cut to the accepted speaking sequence.
+REUSE: Attached phone and intercom character images are staging references only, not verified live call screens.
+MISSING: R13 configured intercom launch, permissions and two-endpoint connection; actual UI depends on the installed service.
+SOFTWARE INSERTS: R13
+COMPOSITING: No invented in-app dialler, connected badge or emergency-call claim. Without R13, hold a labeled explanatory card and cut to illustrative conversation. No narrated claim that StreamDeck placed a proven live call.
+SOUND: Soft room ambience; no invented ringing or connection tone.
+PACING: 17 narrator words; 7.29s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 17 | 02:53.000–03:05.875 | 12.875s | frames [4152, 4461)
+Accepted husband-to-F&B conversation — locked
+NARRATOR: (None)
+CHARACTER DIALOGUE:
+HUSBAND: Hello, could we order two orange juices and one apple juice for Room 1212, please?
+F&B STAFF: Certainly. Two orange juices and one apple juice. We'll bring them to your room.
+EDITORIAL ON-SCREEN COPY: Illustrative F&B conversation • Dialogue captions follow accepted audio
+VISUAL: Husband visibly speaks in original room-wide framing, then F&B staff visibly replies in original counter framing. No narrator, reversed listener shots, phone cutaway, face crop or zoom.
+REUSE: A05 in full, frames 0–308 inclusive at 24 fps. Husband frames 0–159; staff frames 160–308. Use existing embedded supplied ElevenLabs voices, not a regenerated or raw-source replacement.
+MISSING: No new dialogue generation or timing change authorized. R13 is a separate proof gate, not a reason to modify this accepted conversation.
+SOFTWARE INSERTS: None
+COMPOSITING: Do not cover the mouth or replace either speaking shot. Keep existing picture/audio alignment, phrase boundaries, pauses and gain intact. Transcript punctuation is editorial; accepted audio is authoritative. Timing alignment is not a claim of phoneme-level lip-sync.
+SOUND: Retain silent opening second, very quiet hallway ambience under husband, then restaurant ambience under staff. No new music, voice, speed change, global delay, crossfade through speech or automatic audio normalization.
+PACING: 0 narrator words; 0s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 18 | 03:05.875–03:13.000 | 7.125s | frames [4461, 4632)
+Illustrative service outcome
+NARRATOR: Requests follow the hotel's process. Delivery is illustrative, not automatic dispatch or a response-time guarantee.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Illustrative service outcome • No response-time guarantee
+VISUAL: Later towel delivery or discreet drinks handover at the same room door. Clearly imply elapsed time, not an instant fulfilment timer.
+REUSE: No accepted delivery footage identified.
+MISSING: Matching staff-to-guest handover coverage; use a qualified editorial card if unavailable.
+SOFTWARE INSERTS: None
+COMPOSITING: No invented ticket tracker, delivered status, SLA countdown or real guest name.
+SOUND: Quiet corridor/room ambience and subtle physical handover sounds.
+PACING: 15 narrator words; 6.43s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 19 | 03:13.000–03:27.000 | 14s | frames [4632, 4968)
+Management and stay control
+NARRATOR: Authorized staff maintain libraries, review links and control stay access. Branding and services depend on permissions. Supported PMS integration is a separate configured option, not this guest's login path.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Role-based management • Stay access • Configured integrations
+VISUAL: Hotel selection, library, add-video form; separate permitted access/expiry settings if recorded. Advisory availability checks do not guarantee playback.
+REUSE: S15, S16 and S17 actual compiled management layout references.
+MISSING: R14 manager actions; R01 permitted pass, branding and service settings. Do not stage mutations in live hotel data.
+SOFTWARE INSERTS: R14, R01
+COMPOSITING: Desktop inserts stay full-screen and readable; do not map them onto the husband's phone. Do not imply every manager has supervisor permissions or a valid URL supplies content rights.
+SOUND: Quiet office bed, minimal UI taps; no fake analytics alerts.
+PACING: 29 narrator words; 12.43s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 20 | 03:27.000–03:41.000 | 14s | frames [4968, 5304)
+Comparison — telephone-only guest contact
+NARRATOR: Alongside room telephony, StreamDeck adds visual service discovery and organized entertainment on guests' phones. Keep essential calling and emergency systems. This is not a feature-for-feature replacement for an IP PBX.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Visual discovery alongside essential calling
+VISUAL: Balanced editorial comparison: telephone calling alongside StreamDeck visual services and entertainment.
+REUSE: S07 as a labeled still-reference card.
+MISSING: No software recording required for the comparison graphic itself; R07 if animated navigation is included.
+SOFTWARE INSERTS: None
+COMPOSITING: Typeset comparison cards in editing. Do not cross out telephony or claim all IP PBX systems lack digital integrations.
+SOUND: Restrained optional cleared instrumental bed, ducked well below speech. No telephone ringing.
+PACING: 30 narrator words; 12.86s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 21 | 03:41.000–03:53.000 | 12s | frames [5304, 5592)
+Comparison — basic Wi-Fi landing page
+NARRATOR: Beyond basic Wi-Fi sign-in, StreamDeck offers branding, entertainment and service contacts. Advanced portals may offer similar features. StreamDeck does not replace network access control.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Beyond basic Wi-Fi sign-in • Complements your network
+VISUAL: Left: Basic Wi-Fi sign-in illustration. Right: StreamDeck guest portal. Neither is a network replacement diagram.
+REUSE: S14 as a labeled desktop still reference.
+MISSING: No new software recording required for static comparison cards.
+SOFTWARE INSERTS: None
+COMPOSITING: Use explicitly illustrative generic left card, not a fabricated competitor screenshot. Do not blend the right Wi-Fi QR with the left entertainment QR.
+SOUND: Continue low optional comparison bed without an increase in loudness.
+PACING: 24 narrator words; 10.29s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 22 | 03:53.000–04:07.000 | 14s | frames [5592, 5928)
+Focused content offer and rights
+NARRATOR: The proposed offer: thirty movies, with selected titles refreshed every two months. Confirm titles, provider terms and hotel-viewing permissions per property. Compare costs against actual hotel requirements.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Proposed: 30 movies • Selected-title refresh every 2 months • Subject to title and rights confirmation
+VISUAL: Offer card with original sample art and a restrained refresh-calendar illustration. Keep the rights qualification visible.
+REUSE: S11 layout only; its fictional sample count does not establish a supplied thirty-title inventory.
+MISSING: Property-specific title/rights approvals and actual commercial scope before an unqualified sales claim.
+SOFTWARE INSERTS: None
+COMPOSITING: Editorial offer graphic is not proof of an automated refresh feature. No blanket legal badge, universal hotel license, guaranteed savings or accusations about competitors.
+SOUND: Low cleared instrumental bed only if licensed; no film music.
+PACING: 27 narrator words; 11.57s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 23 | 04:07.000–04:17.000 | 10s | frames [5928, 6168)
+Property-specific rollout
+NARRATOR: Your brand, service contacts and entertainment for the stay. Scope rollout to your rooms, devices, network, support and content permissions.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: Branded • Flexible • Software-based
+VISUAL: Return to approved room continuity and a readable portal reference; no tiny multi-window collage.
+REUSE: Accepted non-speaking room coverage only where available; otherwise editorial brand/portal card.
+MISSING: Matching non-speaking family coverage if choosing a lifestyle ending.
+SOFTWARE INSERTS: None
+COMPOSITING: No new testimonial, invented price or hardware-free/maintenance-free promise. Character footage stays uncropped.
+SOUND: Very quiet room bed or restrained cleared closing music, not both competing.
+PACING: 20 narrator words; 8.57s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 24 | 04:17.000–04:27.000 | 10s | frames [6168, 6408)
+Invitation before end card
+NARRATOR: Discover StreamDeck Mobile. Visit streamdecksuite dot live, or scan the code to explore a demonstration for your hotel.
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: StreamDeck Mobile • streamdecksuite.live
+VISUAL: Clean brand and website over a soft editorial background. All spoken invitation ends before 4:27.
+REUSE: Existing brand and website-QR artwork in the legacy screen folder; user-supplied destination, not newly checked live behavior.
+MISSING: Verify website and marketing QR destination before distribution.
+SOFTWARE INSERTS: None
+COMPOSITING: Typeset exact website and use supplied real QR artwork. No model-generated QR or invented booking URL.
+SOUND: Narration ends before 267s. Quiet music tail into the last card.
+PACING: 18 narrator words; 7.71s at 140 wpm; narrator onset scene +0s; timing estimate only.
+
+----------------------------------------
+
+SCENE 25 | 04:27.000–04:30.000 | 3s | frames [6408, 6480)
+Exact three-second closing card
+NARRATOR: (None)
+CHARACTER DIALOGUE:
+(None)
+EDITORIAL ON-SCREEN COPY: StreamDeck Mobile
+Visit streamdecksuite.live
+Scan to explore.
+VISUAL: Static exact brand, website and marketing QR. Hold 4:27–4:30 inclusive of the final picture duration, with no extra black leader/tail.
+REUSE: Existing website-qr.png, destination https://streamdecksuite.live. It is never the guest room login QR.
+MISSING: Final live destination check before distribution; three seconds permits pause/replay, not a guaranteed scan opportunity.
+SOFTWARE INSERTS: None
+COMPOSITING: Exactly 72 frames. Keep a clear QR quiet zone, large high-contrast code and no animated overlay over it.
+SOUND: No speech. Gentle cleared music tail or quiet ambience ends at 270s.
+PACING: 0 narrator words; 0s at 140 wpm; narrator onset scene +0s; timing estimate only.
