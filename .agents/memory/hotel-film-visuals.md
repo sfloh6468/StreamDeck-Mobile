@@ -9,8 +9,8 @@ Keep the approved four-star-style room with a long floating walnut media cabinet
 
 **How to apply:** Use the approved room image as the visual reference for subsequent hotel-film scenes. Keep two separate framed QR signs close to either side of the TV: viewer-left Entertainment & Intercom, viewer-right WiFi Room 1212. The husband scans the right Wi-Fi sign first, then the left entertainment sign. Add accurate QR graphics and labels during editing rather than relying on AI-generated codes.
 
-For the F&B call, use off-screen dialogue over listening/reaction shots and phone cutaways rather than requiring lip-sync.
+For the F&B call, preserve the planned speaking sequence: husband speaks on the phone, then F&B staff answers and speaks. Do not substitute narration, reversed listener shots or a blank-phone cutaway for the conversation.
 
-**Why:** The user explicitly chose to skip lip-sync after the wide, side-on guest shot failed face detection. They preferred a natural replacement voice to the generated robotic speech.
+**Why:** After initially skipping lip-sync, the user rejected the off-screen cutaway edit as confusing and explicitly restated the husband-then-staff sequence. They want the natural supplied voices with synchronized speaking shots.
 
-**How to apply:** Do not resume paid lip-sync attempts unless requested. Preserve natural voice pacing and show the listener rather than an unsynchronized speaking mouth.
+**How to apply:** Use the approved character pictures and supplied voices. Explain that audio timing alone does not change mouth movements; synchronized speaking requires an actual lip-sync process. Do not describe an audio-only replacement as lip-synced. Confirm costs before external paid generation.

@@ -112,3 +112,31 @@ mtime_ms = 1796360341082
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/32c7837a-7e94-40ad-b65f-3ab65c0a4965/ea233349-870b-4041-9aff-a20d2fc76598"
 storage_version_token = "1796360400515621"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "iSDHv35Ls2psYZ0qvzxpA"
+uri = "file://generated-artifacts/intercom-voice/husband-speaking-close-reference.png"
+type = "image"
+title = "Husband — closer speaking reference"
+description = "Cropped from your approved room picture. Keeps the phone and husband’s face, with other faces excluded. Not a lip-synced video."
+logical_id = "28c30fea-84b3-45f7-850a-280d573a9f98"
+content_hash = "sha256:5e2d11743aab044c66ff3682e1765e402e08c29d1def143a00159e5093436265"
+size = 1327875
+mtime_ms = 1796361515958
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/28c30fea-84b3-45f7-850a-280d573a9f98/b96a2c04-ce0c-435f-8b76-65057a6b8593"
+storage_version_token = "1796361558577937"
+content_type = "image/png"
+
+[[outputs]]
+id = "-CX26g0lvM_49hcS7iGlJ"
+uri = "file://generated-artifacts/intercom-voice/fnb-speaking-close-reference.png"
+type = "image"
+title = "F&B staff — closer speaking reference"
+description = "Cropped from your approved staff picture for the reply shot. Not a lip-synced video."
+logical_id = "b90a8ca3-8600-45b4-ac0a-d20201e8e8ae"
+content_hash = "sha256:6ffc0b574b521eaeed826d8bccb34b345313ea73f48ef32311141c873e3a78cb"
+size = 1873009
+mtime_ms = 1796361516697
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/b90a8ca3-8600-45b4-ac0a-d20201e8e8ae/e801434f-1eb1-4f30-89e0-a94fd331df41"
+storage_version_token = "1796361559991748"
+content_type = "image/png"
