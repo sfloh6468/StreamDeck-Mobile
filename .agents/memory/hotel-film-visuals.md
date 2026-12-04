@@ -61,4 +61,6 @@ The check-in scene needs hotel-lobby ambience: public conversation in the backgr
 
 **Why:** The user explicitly rejected applying the room sound to reception and specified “hotel lobby, with little echo, public talking background.”
 
+The user liked the resulting lobby chatter and echo, requesting only a softer level. Preserve that sound character in subsequent reception edits.
+
 **How to apply:** Use distant, indistinct crowd conversation and gently reverberant indoor activity. Distinguish background chatter from foreground character dialogue; the supplied check-in video has no recorded dialogue.

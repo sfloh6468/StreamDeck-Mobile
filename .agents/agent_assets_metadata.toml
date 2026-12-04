@@ -460,3 +460,17 @@ mtime_ms = 1796404123417
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/6db9042f-9cd5-4169-aae3-6cab9b2c7f4c/8300a744-1585-4298-8d38-c4028dafd639"
 storage_version_token = "1796404158583644"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "tlWjG2u96hIDBgcHxK6jU"
+uri = "file://generated-artifacts/check-in/family-check-in-softer-lobby.mp4"
+type = "video"
+title = "Family check-in — softer lobby background"
+description = "Same hotel-lobby chatter and gentle echo, reduced by 4 dB. Original picture and timing unchanged."
+logical_id = "8c016eb3-40c5-4f44-a901-78251ec481c8"
+content_hash = "sha256:6c837c2fb13f0c0a4d269b4a33f98bbcd74cea8c9714d22f36148900afbadb9d"
+size = 2680330
+mtime_ms = 1796404218760
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8c016eb3-40c5-4f44-a901-78251ec481c8/0f51c47e-f884-4de7-ae16-9d2826a6c5dd"
+storage_version_token = "1796404236145534"
+content_type = "video/mp4"
