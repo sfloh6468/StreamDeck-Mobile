@@ -502,3 +502,33 @@ mtime_ms = 1796404823444
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/99ee5e25-6d22-4732-9671-cce69d81283c/a30ccd88-e7bf-423b-9548-e71c3f92fd22"
 storage_version_token = "1796404842295753"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "AIl2NiFnPRsrG-27_l4HL"
+uri = "file://generated-artifacts/check-in/guest-access-new-lobby-conversation.mp3"
+type = "audio"
+title = "soft spacious lobby conversation"
+description = "Generated sound effect: Quiet upscale hotel lobby, soft distant adult conversation murmur from a few small groups, gentle spacious room echo. Smooth natural public-space ambience without any prominen…"
+logical_id = "8e14b3d5-7787-4072-a841-fcb603965cbc"
+
+[[outputs]]
+id = "Kwam15StF1JmcJ7T-Q9JJ"
+uri = "file://generated-artifacts/check-in/guest-access-faint-piano.mp3"
+type = "audio"
+title = "subtle hotel lounge piano"
+description = "Generated music: A very understated solo acoustic piano phrase for a calm upscale hotel lobby. Slow, sparse, warm, simple and unobtrusive, like a distant lounge pianist. Original instrumental only. N…"
+logical_id = "d1d5de16-f698-4ffc-9cf8-574bb3d4aa97"
+
+[[outputs]]
+id = "W5GLthan1n6gHFZkOZDSf"
+uri = "file://generated-artifacts/check-in/guest-access-lobby-conversation-faint-piano.mp4"
+type = "video"
+title = "Guest access — soft conversation and faint piano"
+description = "New lobby background combining distant conversation with very faint original piano. Quiet mix, gentle fades, original video and timing preserved. No character dialogue added."
+logical_id = "bb19cf2b-44d1-47c5-8211-402beb00a2fe"
+content_hash = "sha256:6414175e6dbaf98740a1246a9ad418c18b740f648284fa4c2a849672b21a1fa3"
+size = 1541444
+mtime_ms = 1796405007073
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/bb19cf2b-44d1-47c5-8211-402beb00a2fe/a11a70e9-d50d-4e5e-8da2-1b252da68d7c"
+storage_version_token = "1796405041015318"
+content_type = "video/mp4"

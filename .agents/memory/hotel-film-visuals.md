@@ -64,3 +64,9 @@ The check-in scene needs hotel-lobby ambience: public conversation in the backgr
 The user liked the resulting lobby chatter and echo, requesting only a softer level. Preserve that sound character in subsequent reception edits.
 
 **How to apply:** Use distant, indistinct crowd conversation and gently reverberant indoor activity. Distinguish background chatter from foreground character dialogue; the supplied check-in video has no recorded dialogue.
+
+For the guest-receives-access scene, the user selected conversation with faint piano as the replacement lobby background.
+
+**Why:** They rejected the reused conversation-only track and explicitly chose this combination.
+
+**How to apply:** Keep the piano quieter than the distant conversation. This is a scene-specific exception to earlier no-music prompts, not permission to add music to every clip.
