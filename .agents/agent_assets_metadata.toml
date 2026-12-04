@@ -424,3 +424,17 @@ mtime_ms = 1796400238429
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/5c0ed844-c6c4-4992-bdc4-de3a365cd087/bd6047dd-0c2c-4267-8380-c721563f4626"
 storage_version_token = "1796400276039846"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "yq0KRqMcGSzINw2ey8LO8"
+uri = "file://generated-artifacts/check-in/family-check-in-with-soft-ambience.mp4"
+type = "video"
+title = "Family check-in — soft hotel ambience"
+description = "Eight-second check-in scene with the approved subtle indoor ambience added. Original video unchanged, first second silent, no dialogue or music added."
+logical_id = "ddb9548a-f853-4333-b822-c0bc96673f70"
+content_hash = "sha256:83f3c49f8bd6cdd62e588c5b482ab58c80c76b24e9c438fbfc04dd3dee49a0fb"
+size = 2679227
+mtime_ms = 1796403896636
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/ddb9548a-f853-4333-b822-c0bc96673f70/8b3e78d9-bd9f-4137-a1af-cd590c870b2e"
+storage_version_token = "1796403915359370"
+content_type = "video/mp4"
