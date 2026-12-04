@@ -168,3 +168,17 @@ mtime_ms = 1796363235218
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/894c03a3-8e9b-441c-93d7-ec17cb358584/67f145f8-bc32-44f8-85a0-c6e55fd0c87c"
 storage_version_token = "1796363279486794"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "T_o0G13PEJqSVdJzoRCM1"
+uri = "file://generated-artifacts/intercom-voice/husband-orders-fnb-replies-delayed.mp4"
+type = "video"
+title = "Conversation — husband’s voice delayed 1.5 seconds"
+description = "Husband’s voice shifted 1.5 seconds later than the previous edit. Full husband shot retained to avoid cutting off the sentence; staff reply unchanged."
+logical_id = "8b615b68-df2c-4674-8f36-8048a38f9bed"
+content_hash = "sha256:cb59c773e8685c9c9397446c874a3a4f4b36f453c5c628573d6d0b1073d7a7eb"
+size = 2361901
+mtime_ms = 1796363450946
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8b615b68-df2c-4674-8f36-8048a38f9bed/23c91499-0564-44b3-b47e-3a974b34a2b1"
+storage_version_token = "1796363473264555"
+content_type = "video/mp4"
