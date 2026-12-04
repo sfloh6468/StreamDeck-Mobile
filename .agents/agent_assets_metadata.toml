@@ -410,3 +410,17 @@ mtime_ms = 1796400078848
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/80e82f28-ffea-4b24-996c-edfd01230eb1/d4c6c7b8-4914-4f0b-ba3a-adea3c4e166f"
 storage_version_token = "1796400094674515"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "QWyKN1prBQO4w2MNTHbdh"
+uri = "file://generated-artifacts/intercom-voice/conversation-approved-hotel-ambience.mp4"
+type = "video"
+title = "Conversation — matching approved hotel ambience"
+description = "Husband scene now uses the newly approved distant-hotel ambience. Staff restaurant ambience retained at the accepted quiet level. Original picture, voice levels and dialogue timing preserved; opening second remains silent."
+logical_id = "5c0ed844-c6c4-4992-bdc4-de3a365cd087"
+content_hash = "sha256:92fdb59d33849a29c85491eba83206fad449df0da02d3f6a2985e3f2808b7641"
+size = 2269143
+mtime_ms = 1796400238429
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/5c0ed844-c6c4-4992-bdc4-de3a365cd087/bd6047dd-0c2c-4267-8380-c721563f4626"
+storage_version_token = "1796400276039846"
+content_type = "video/mp4"

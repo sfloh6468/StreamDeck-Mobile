@@ -51,8 +51,8 @@ Preserve natural background ambience in the Entertainment & Intercom scanning sc
 
 **How to apply:** Do not automatically mute this scene when adding graphics. Distinguish desirable room ambience from unintended generated speech; raise any speech issue separately.
 
-For added hotel-bedroom ambience, use the approved quiet, soft-room style rather than a steady air-conditioning hum.
+For added hotel-bedroom ambience, use the latest approved faint, distant hallway-activity style rather than steady air-conditioning or fabric-rustle sounds.
 
-**Why:** The user rejected the air-conditioning sample even after its volume was lowered, then approved the alternative generated for soft clothing rustles and faint room activity.
+**Why:** The user rejected air-conditioning, then later rejected the quality of the fabric-rustle alternative despite volume adjustments. They approved the replacement made for faint distant hallway activity and asked to proceed with the rest.
 
-**How to apply:** Keep added ambience barely noticeable and below dialogue; the user repeatedly requested quieter mixes. Check isolated rustles as well as average loudness, since a later Wi-Fi version still had an objectionable noise around the sixth second. This approves the sound style, not automatic changes to every approved clip.
+**How to apply:** Keep added ambience barely noticeable and below dialogue; the user repeatedly requested quieter mixes. Check isolated noises as well as average loudness. Preserve the silent first second on these edited clips, retain accepted speech timing, use restaurant ambience only in the staff setting, and preserve the original ambience in the entertainment-scanning scene.
