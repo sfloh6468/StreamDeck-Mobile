@@ -44,3 +44,9 @@ Check phone composites across consecutive frames, not only isolated stills.
 **Why:** The first composite looked acceptable in sampled stills but the user reported the phone display jerking. Independent frame-by-frame edge estimates introduced visible movement.
 
 **How to apply:** Use an offline, temporally smoothed screen trajectory and antialiased graphics. Verify overlay movement through the tapping sequence while preserving the original hand motion.
+
+Preserve natural background ambience in the Entertainment & Intercom scanning scene.
+
+**Why:** The user liked the uploaded scene's background noise because it “looks real.”
+
+**How to apply:** Do not automatically mute this scene when adding graphics. Distinguish desirable room ambience from unintended generated speech; raise any speech issue separately.
