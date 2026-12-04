@@ -332,3 +332,17 @@ mtime_ms = 1796399126604
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/370ea72b-7835-481e-9aad-e53ab5ec9c86/e844b8af-9389-460c-9fc7-3c634acbf58b"
 storage_version_token = "1796399142474330"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "OcCO9yJCwOvhpHZ4Qsgb1"
+uri = "file://generated-artifacts/intercom-voice/conversation-no-opening-noise.mp4"
+type = "video"
+title = "Conversation — opening noise removed"
+description = "First second silenced, followed by a gentle 0.15-second audio fade before the husband speaks. Picture, dialogue timing and remaining soft ambience retained."
+logical_id = "3991096a-3b5c-4e4d-9717-b6757b1235f7"
+content_hash = "sha256:afe7f42ebc00cbe23fc57f03aab56868f82d9c6bed1f2a1f0f1715d83ec20577"
+size = 2266892
+mtime_ms = 1796399439285
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/3991096a-3b5c-4e4d-9717-b6757b1235f7/9a24bd9c-38e5-4e5c-89a6-17205c9b5969"
+storage_version_token = "1796399468926511"
+content_type = "video/mp4"

@@ -5,7 +5,7 @@ const dir = 'generated-artifacts/intercom-voice';
 const conversation = `${dir}/conversation-measured-timing.mp4`;
 const room = 'generated-artifacts/wifi-demo/hotel-soft-room-rustle-source.mp3';
 const restaurant = `${dir}/restaurant-ambience-source.mp3`;
-const output = `${dir}/conversation-with-softer-ambience.mp4`;
+const output = `${dir}/conversation-no-opening-noise.mp4`;
 for (const file of [conversation, room, restaurant]) {
   if (!existsSync(file)) throw new Error(`Missing source: ${file}`);
 }
@@ -20,7 +20,7 @@ const filters = [
   '[2:a]aresample=48000,aformat=channel_layouts=stereo,atrim=duration=6.208333,asetpts=PTS-STARTPTS,volume=-12.5dB,' +
     'afade=t=in:st=0:d=0.2,afade=t=out:st=5.858333:d=0.35,' +
     'adelay=6667:all=1,asetpts=N/SR/TB[restaurant]',
-  '[dialogue][room][restaurant]amix=inputs=3:duration=first:normalize=0,apad,atrim=duration=12.875,asetpts=N/SR/TB[a]',
+  '[dialogue][room][restaurant]amix=inputs=3:duration=first:normalize=0,apad,atrim=duration=12.875,asetpts=N/SR/TB,afade=t=in:st=1:d=0.15[a]',
 ];
 execFileSync('ffmpeg', [
   '-y', '-hide_banner', '-loglevel', 'error',
