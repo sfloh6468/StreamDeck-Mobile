@@ -38,3 +38,9 @@ Wi-Fi scenes may use clearly marked demonstration graphics; do not imply they co
 **Why:** The user approved adding a demo QR and simulated connection display to the blank-screen scanning clip.
 
 **How to apply:** Preserve the original framing, remove unintended generated speech, and keep fingers in front of phone overlays. A tapping hand can hide most of the screen, so estimate its surface from unobscured edges rather than letting the overlay shrink to the remaining visible white area.
+
+Check phone composites across consecutive frames, not only isolated stills.
+
+**Why:** The first composite looked acceptable in sampled stills but the user reported the phone display jerking. Independent frame-by-frame edge estimates introduced visible movement.
+
+**How to apply:** Use an offline, temporally smoothed screen trajectory and antialiased graphics. Verify overlay movement through the tapping sequence while preserving the original hand motion.

@@ -224,3 +224,17 @@ mtime_ms = 1796397271373
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/e94aff35-e743-40ff-82b1-71efd9a0ccfb/4068c264-4753-471c-8604-29ed9466f1f6"
 storage_version_token = "1796397342890955"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "_tPL00I0b9nq1jtmRbhbR"
+uri = "file://generated-artifacts/wifi-demo/wifi-room-1212-smooth-display.mp4"
+type = "video"
+title = "Wi-Fi scene — smoothed phone display"
+description = "Revised version with smoothed screen tracking and reduced graphics shimmer. Original framing, finger movement, QR sign and silent audio retained."
+logical_id = "5df2650c-b2f1-4842-b611-2a35e3870e04"
+content_hash = "sha256:bc0422df8410ed9312da1613c2d8e162e9448980cd93fb40c372b8b52d425736"
+size = 1165787
+mtime_ms = 1796397640649
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/5df2650c-b2f1-4842-b611-2a35e3870e04/0ad752fb-7557-4d48-8b65-500cb8cbc02f"
+storage_version_token = "1796397679463112"
+content_type = "video/mp4"

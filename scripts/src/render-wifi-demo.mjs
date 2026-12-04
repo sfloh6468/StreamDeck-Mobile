@@ -104,7 +104,7 @@ function screenQuad(frame) {
   const left = line(upper.map(r => [r.y, r.lo]));
   const right = line(upper.map(r => [r.y, r.hi]));
   const quad = [[left(top), top], [right(top), top], [right(bottom), bottom], [left(bottom), bottom]];
-  if (bottom - top < 90 || bottom - top > 165) throw new Error(`Invalid phone tracking bounds: ${top}..${bottom}, frame ${n}`);
+  if (bottom - top < 90 || bottom - top > 165) throw new Error(`Invalid phone tracking bounds: ${top}..${bottom}`);
   return quad;
 }
 // Solve the projective transform from destination pixels to texture UVs.
@@ -137,45 +137,94 @@ function composite(frame, original, texture, quad, preserveHands = false) {
     const u = (h[0] * x + h[1] * y + h[2]) / d, v = (h[3] * x + h[4] * y + h[5]) / d;
     if (u < 0 || u > 1 || v < 0 || v > 1) continue;
     if (preserveHands && !white(original, x, y)) continue;
-    const fx = Math.min(texture.width - 1.001, Math.max(0, u * (texture.width - 1)));
-    const fy = Math.min(texture.height - 1.001, Math.max(0, v * (texture.height - 1)));
-    const sx = Math.floor(fx), sy = Math.floor(fy), ax = fx - sx, ay = fy - sy;
     const edge = Math.min(u, 1 - u, v, 1 - v);
     const alpha = Math.min(1, edge * 160);
     const dst = (y * width + x) * 3;
+    // Area sampling prevents the small QR/text from shimmering as the phone
+    // crosses pixel boundaries. Keep this independent of tracking smoothing.
+    const values = [0, 0, 0];
+    const offsets = preserveHands ? [-1 / 3, 0, 1 / 3] : [0];
+    for (const oy of offsets) for (const ox of offsets) {
+      const xx = x + ox, yy = y + oy, dd = h[6] * xx + h[7] * yy + 1;
+      const uu = (h[0] * xx + h[1] * yy + h[2]) / dd;
+      const vv = (h[3] * xx + h[4] * yy + h[5]) / dd;
+      const fx = Math.min(texture.width - 1.001, Math.max(0, uu * (texture.width - 1)));
+      const fy = Math.min(texture.height - 1.001, Math.max(0, vv * (texture.height - 1)));
+      const sx = Math.floor(fx), sy = Math.floor(fy), ax = fx - sx, ay = fy - sy;
+      for (let c = 0; c < 3; c++) {
+        const sample = (ix, iy) => texture.data[(iy * texture.width + ix) * 4 + c];
+        values[c] += sample(sx, sy) * (1 - ax) * (1 - ay) + sample(sx + 1, sy) * ax * (1 - ay) +
+          sample(sx, sy + 1) * (1 - ax) * ay + sample(sx + 1, sy + 1) * ax * ay;
+      }
+    }
     for (let c = 0; c < 3; c++) {
-      const sample = (ix, iy) => texture.data[(iy * texture.width + ix) * 4 + c];
-      const val = sample(sx, sy) * (1 - ax) * (1 - ay) + sample(sx + 1, sy) * ax * (1 - ay) +
-        sample(sx, sy + 1) * (1 - ax) * ay + sample(sx + 1, sy + 1) * ax * ay;
+      const val = values[c] / offsets.length ** 2;
       frame[dst + c] = Math.round(frame[dst + c] * (1 - alpha) + val * alpha * .94);
     }
   }
 }
-const output = `${dir}/wifi-room-1212-demo.mp4`;
-const decoder = spawn('ffmpeg', ['-v', 'error', '-i', input, '-map', '0:v:0', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1']);
+async function* frames() {
+  const decoder = spawn('ffmpeg', ['-v', 'error', '-i', input, '-map', '0:v:0', '-f', 'rawvideo', '-pix_fmt', 'rgb24', 'pipe:1']);
+  decoder.stderr.pipe(process.stderr);
+  const done = once(decoder, 'close');
+  let pending = Buffer.alloc(0);
+  try {
+    for await (const chunk of decoder.stdout) {
+      pending = Buffer.concat([pending, chunk]);
+      while (pending.length >= width * height * 3) {
+        const frame = pending.subarray(0, width * height * 3);
+        pending = pending.subarray(width * height * 3);
+        yield frame;
+      }
+    }
+    const [code] = await done;
+    if (code || pending.length) throw new Error('Incomplete video decode');
+  } finally {
+    if (decoder.exitCode === null) decoder.kill();
+  }
+}
+const rawTrack = [];
+for await (const frame of frames()) rawTrack.push({ frame: rawTrack.length, quad: screenQuad(frame) });
+// A centered offline filter has no causal lag. Reject isolated edge-fit
+// errors before smoothing; never smooth the actual hands or source footage.
+function medianAt(i, corner, axis) {
+  const values = [];
+  for (let j = Math.max(0, i - 2); j <= Math.min(rawTrack.length - 1, i + 2); j++)
+    values.push(rawTrack[j].quad[corner][axis]);
+  values.sort((a, b) => a - b);
+  return values[Math.floor(values.length / 2)];
+}
+const track = rawTrack.map((entry, i) => ({
+  frame: i,
+  quad: entry.quad.map((point, corner) => point.map((_, axis) => {
+    let sum = 0, weights = 0;
+    for (let j = Math.max(0, i - 15); j <= Math.min(rawTrack.length - 1, i + 15); j++) {
+      const weight = Math.exp(-((j - i) ** 2) / (2 * 5 ** 2));
+      sum += medianAt(j, corner, axis) * weight;
+      weights += weight;
+    }
+    return sum / weights;
+  })),
+}));
+const output = `${dir}/wifi-room-1212-smooth-display.mp4`;
 const encoder = spawn('ffmpeg', ['-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${width}x${height}`, '-r', `${fps}`, '-i', 'pipe:0', '-an', '-c:v', 'libx264', '-crf', '18', '-preset', 'fast', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', output]);
-decoder.stderr.pipe(process.stderr);
 encoder.stderr.pipe(process.stderr);
 const encoderDone = once(encoder, 'close');
-const decoderDone = once(decoder, 'close');
-let pending = Buffer.alloc(0), n = 0;
-const track = [];
-for await (const chunk of decoder.stdout) {
-  pending = Buffer.concat([pending, chunk]);
-  while (pending.length >= width * height * 3) {
-    const original = pending.subarray(0, width * height * 3);
+let n = 0;
+try {
+  for await (const original of frames()) {
     const frame = Buffer.from(original);
-    pending = pending.subarray(width * height * 3);
-    const quad = screenQuad(original);
-    track.push({ frame: n, quad });
+    const quad = track[n].quad;
     composite(frame, original, sign, [[392, 251], [502, 255], [501, 365], [392, 369]]);
     composite(frame, original, n < 84 ? scanning : n < 120 ? joining : connected, quad, true);
     if (!encoder.stdin.write(frame)) await once(encoder.stdin, 'drain');
     n++;
   }
+  encoder.stdin.end();
+  const [encodeCode] = await encoderDone;
+  if (encodeCode || n !== 190) throw new Error(`Render incomplete: ${encodeCode}, ${n} frames`);
+} finally {
+  if (encoder.exitCode === null) encoder.kill();
 }
-encoder.stdin.end();
-const [[decodeCode], [encodeCode]] = await Promise.all([decoderDone, encoderDone]);
-if (decodeCode || encodeCode || n !== 190) throw new Error(`Render incomplete: ${decodeCode}, ${encodeCode}, ${n} frames`);
-writeFileSync(`${dir}/tracking.json`, JSON.stringify(track, null, 2));
+writeFileSync(`${dir}/tracking-smooth.json`, JSON.stringify(track, null, 2));
 console.log(`Rendered ${n} frames: ${output}`);
