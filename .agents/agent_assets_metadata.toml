@@ -260,3 +260,17 @@ mtime_ms = 1796398292262
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/8c21b1ac-91ac-4bf6-a439-781ccb039f58/695a701a-a0b6-4e22-b53f-c40c4a08155e"
 storage_version_token = "1796398322181099"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "ZKCNhU7KVb8UywJl8Ex01"
+uri = "file://generated-artifacts/wifi-demo/wifi-scan-room-ambience-quieter.mp4"
+type = "video"
+title = "Wi-Fi scene — quieter background ambience"
+description = "Room ambience reduced by 6 dB from the first sample. Picture and timing unchanged, with no dialogue or music added."
+logical_id = "77602a19-6235-433e-965d-d52290a7b760"
+content_hash = "sha256:6b8b37223457321dd40484e38de06c75d6724bba191c74b32969daa0c1b90243"
+size = 1360645
+mtime_ms = 1796398456056
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/77602a19-6235-433e-965d-d52290a7b760/1c252c66-c5b3-4500-8949-17cac6f78c4d"
+storage_version_token = "1796398473585373"
+content_type = "video/mp4"
