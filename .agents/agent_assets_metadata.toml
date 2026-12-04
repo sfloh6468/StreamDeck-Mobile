@@ -140,3 +140,17 @@ mtime_ms = 1796361516697
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/b90a8ca3-8600-45b4-ac0a-d20201e8e8ae/e801434f-1eb1-4f30-89e0-a94fd331df41"
 storage_version_token = "1796361559991748"
 content_type = "image/png"
+
+[[outputs]]
+id = "rOcZjZY7T6RV4CfPhH9Kv"
+uri = "file://generated-artifacts/intercom-voice/fnb-reply-elevenlabs-voice.mp4"
+type = "video"
+title = "F&B reply with ElevenLabs voice"
+description = "Your new speaking video with the Roy recording. Original framing and video frames preserved. Audio slowed 6% without pitch change and delayed 0.39 seconds to approximate the speaking window; not AI lip-sync."
+logical_id = "a38d5599-3c5d-4463-a3c8-91d2917a1413"
+content_hash = "sha256:12fef940cfe7b5ae67249d18409e5e1dfc3454d0f5ef2123bf0b8012b5f9bd20"
+size = 1428809
+mtime_ms = 1796362727518
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:cb794505-df21-46e0-8f33-cfea8a319816/a38d5599-3c5d-4463-a3c8-91d2917a1413/b8842ec9-d1b0-4ad6-9785-b0856ff77680"
+storage_version_token = "1796362772325548"
+content_type = "video/mp4"

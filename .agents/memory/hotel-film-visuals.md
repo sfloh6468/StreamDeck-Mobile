@@ -14,3 +14,9 @@ For the F&B call, preserve the planned speaking sequence: husband speaks on the 
 **Why:** After initially skipping lip-sync, the user rejected the off-screen cutaway edit as confusing and explicitly restated the husband-then-staff sequence. They want the natural supplied voices with synchronized speaking shots.
 
 **How to apply:** Use the approved character pictures and supplied voices. Explain that audio timing alone does not change mouth movements; synchronized speaking requires an actual lip-sync process. Do not describe an audio-only replacement as lip-synced. Confirm costs before external paid generation.
+
+Preserve the original picture distance and framing for both speaking shots; do not crop or zoom to close-ups.
+
+**Why:** The user rejected the closer reference crops and explicitly requested the original pictures and distance.
+
+**How to apply:** Keep original video frames when replacing speech. The user reported that generating the staff's visible mouth movements for the exact reply worked; this does not establish that a separately recorded voice will have exact phoneme-level synchronization.
